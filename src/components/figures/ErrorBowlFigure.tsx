@@ -104,21 +104,21 @@ const TITLE = 'Which way is downhill, and what is left at the bottom?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   descend: {
     predict:
-      'The filter starts silent, so the error $e$ is the whole target $d$. The red arrow is $E\\{\\mathbf{x}e\\}$, what the error still shares with the two inputs $x(n)$ and $x(n-1)$. Step along it, or drag $\\mathbf{h}$, and watch $e$ in the side view.',
+      'The filter starts at $(0, 0)$, so its error $e$ is the full target $d$. The red arrow plots $E\\{\\mathbf{x}e\\}$, the remaining correlation between the error and the two inputs $x(n)$ and $x(n-1)$. Step along the arrow or drag $\\mathbf{h}$, and watch $e$ shrink in the side view.',
     compare:
-      'The bottom $\\mathbf{h}_{opt}$ is marked, and each ring joins filters with the same error power. In the side view $e$ now shows two legs. One lies in the plane of the inputs and a better filter removes it. The other stands at $90^\\circ$ on that plane and no filter reaches it. Move $\\mathbf{h}$ and see which leg changes.',
+      'The bottom $\\mathbf{h}_{opt}$ is now marked inside the level rings of constant error power. In the side view, the error splits into two orthogonal legs: a red leg inside the input plane that vanishes at the bottom, and a green leg perpendicular to that plane that stays fixed as you drag $\\mathbf{h}$.',
   },
   unplug: {
     predict:
-      'The unknown system is unplugged. The target $d$ is now only its measurement noise, which shares nothing with the input. Your filter is where you left it. Step along the arrow again.',
+      'The unknown system is unplugged, leaving only measurement noise in $d$ that shares nothing with the input. Starting from where you left $\\mathbf{h}$, step along the red arrow again.',
     compare:
-      'With nothing shared, the bottom is the silent filter and the floor is the whole target. In the side view the leg in the plane is now the output $y$ itself: whatever the filter says only adds to the error.',
+      'With zero correlation between input and target, the bottom sits at the silent filter $\\mathbf{h} = \\mathbf{0}$ and the floor equals the whole target power. In the side view, any nonzero output $y$ only lengthens the red horizontal leg and raises the error.',
   },
   noise: {
     predict:
-      'The system is plugged back in, and noise now rides on the filter input. The ring marks the true system $\\mathbf{c}$, where the bottom sat without that noise. Set the noise, then follow the arrow.',
+      'The system is reconnected while noise now rides on the filter input, and the open ring marks the true system $\\mathbf{c}$. Set the input noise power, then follow the red arrow.',
     compare:
-      'Input noise pulls the bottom off $\\mathbf{c}$, toward the silent filter. Change the noise and the probe, and watch whether the bottom stays on the line from the origin to $\\mathbf{c}$.',
+      'Input noise pulls the bottom off $\\mathbf{c}$ toward the silent filter. Switch between the white and colored probes while varying input noise to watch when the bottom stays on the line from the origin to $\\mathbf{c}$.',
   },
 }
 
@@ -134,7 +134,7 @@ const UNPLUG_PREDICTION: PredictionRecord = {
     { label: 'Nowhere, every filter is equally bad', correct: false },
   ],
   answer:
-    'When input and target share nothing, $\\mathbf{r}_{xd} = \\mathbf{0}$: the arrow at the silent filter is zero and the descent ends there. Any output only adds its own power, $E\\{e^2\\} = E\\{d^2\\} + E\\{y^2\\}$, so the floor is the whole target, $\\xi_{\\min} = P_d$. Filtering cannot create correlation.',
+    'With zero cross-correlation $\\mathbf{r}_{xd} = \\mathbf{0}$, the arrow vanishes at the silent filter and every step moves toward $\\mathbf{h} = \\mathbf{0}$. Any nonzero output adds its own power via $E\\{e^2\\} = E\\{d^2\\} + E\\{y^2\\}$, leaving the floor at $\\xi_{\\min} = P_d$.',
 }
 
 const NOISE_PREDICTION: PredictionRecord = {
@@ -146,7 +146,7 @@ const NOISE_PREDICTION: PredictionRecord = {
     { label: 'No, it moves out past $\\mathbf{c}$', correct: false },
   ],
   answer:
-    'The filter cannot tell the probe from the noise riding on it, so it trusts its input less and shrinks every weight. With a white probe all directions shrink by the same factor, and the bottom slides along the line to $\\mathbf{c}$. With a colored probe each principal direction of the input shrinks by its own factor, so the bottom also turns.',
+    'Because the filter cannot separate the probe from input noise, it shrinks every weight toward zero. A white probe shrinks all directions by the same factor along the line to $\\mathbf{c}$, whereas a colored probe shrinks each principal axis differently and turns the bottom off that line.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

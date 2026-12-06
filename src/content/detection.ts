@@ -5,10 +5,9 @@ export const detectionLesson: LessonRecord = {
   ordinal: '02',
   title: 'Detection',
   thesis:
-    'A detector never discovers the truth. It spends a false-alarm budget where the evidence is strongest, and every formula in Topic 2 is bookkeeping for that purchase.',
+    'A detector spends a fixed false-alarm budget where the evidence for a signal is strongest, and every decision rule balances the two mistakes that overlap creates.',
   intro: [
-    'Radar, anemia screening, stored bits, covert transmissions: in every exam problem two machines could have dealt the trace you hold, and a rule must pick one while owning its mistakes. The likelihood ratio, the Q function, the matched filter and the chi-squared tail are all shadows of one picture: two overlapping piles and a boundary you are free to move.',
-    'This lesson builds the picture first. Each module hands you the piles and makes you move the boundary. The Neyman-Pearson lemma then reads like a description of what your hands already did.',
+    'Whenever a signal hides in noise, two competing sources could have produced the trace you observe, and a decision rule must pick one while owning both mistakes it can make. Every test in this topic comes from one geometric picture: two overlapping distributions and a boundary you move to trade false alarms against misses.',
   ],
   modules: [
     {
@@ -16,27 +15,27 @@ export const detectionLesson: LessonRecord = {
       title: 'One trace, two machines',
       question:
         'Why does even a good detector make mistakes, and what can more data do about them?',
-      trap: 'A binary detector chooses between two hypotheses, $\\mathcal{H}_0$ (nothing there) and $\\mathcal{H}_1$ (something there), with a rule like “decide $\\mathcal{H}_1$ if $x > \\gamma$”, where $\\gamma$ is a threshold. Written that way, it sounds as if the detector knew something. It knows nothing about the trace in front of it, because both hypotheses can produce every value of $x$. And the reflex “large $x$ means signal present” is one the exams exploit on purpose. In the anemia screen below the sick population has the lower blood ferritin, so the rule points the other way.',
+      trap: 'A binary detector chooses between two hypotheses, $\\mathcal{H}_0$ (absent) and $\\mathcal{H}_1$ (present), using a cutoff $\\gamma$. Because both hypotheses can generate the same readings, assuming large values always mean $\\mathcal{H}_1$ fails whenever the target group has lower values, as in blood-ferritin screening for anemia.',
       object:
-        'Picture two dealing machines and the piles of numbers they produce. Under $\\mathcal{H}_0$ the machine deals from a Gaussian centred at $m_0$, and under $\\mathcal{H}_1$ from one centred at $m_1$. Where the two piles overlap, a single number is honestly compatible with both machines, and that overlap is where every false alarm and every miss is made. A detector is nothing more than a cutoff drawn through this picture.',
+        'In the figure, the blue curve shows healthy ferritin readings centered at $m_0 = 58$, and the amber curve shows anemic readings centered at $m_1 = 42$. Where the two curves overlap, a single reading fits both groups, and the dashed cutoff separates the values you call anemia on the left from healthy on the right.',
       payoff:
-        'The two shaded areas are the two error probabilities. The red one is the share of the healthy pile below the cutoff, $P_{FA}$, and the amber one the share of the anemic pile above it, $P_M = 1 - P_D$. Moving the cutoff trades one for the other, and where the piles overlap no cutoff removes both. Averaging changes the piles themselves. The sample mean $T(\\mathbf{x}) = \\frac{1}{N}\\sum_n x_n$ has the two laws $\\mathcal{N}(m_0, \\sigma^2/N)$ and $\\mathcal{N}(m_1, \\sigma^2/N)$, so each pile narrows by $\\sqrt{N}$ around its own mean while no single reading gets cleaner. That only helps a cutoff that stands between the two means: with the cutoff at 30 the narrower anemic pile lies almost whole on the wrong side. Even the direction of the inequality comes from the picture and not from habit. The $\\mathcal{H}_1$ pile sits on the left, $m_1 < m_0$, so the test decides $\\mathcal{H}_1$ for small averages. The two dots on the cutoff are the heights of the two piles there, and their ratio is the likelihood ratio of the first equation.',
+        'The red shaded area is the false-alarm probability $P_{FA}$, the share of healthy patients below the cutoff, and the amber shaded area is the miss probability $P_M = 1 - P_D$, the share of anemic patients above it. Dragging the cutoff trades one area for the other wherever the curves overlap. Averaging $N$ daily readings produces the sample mean $T(\\mathbf{x}) = \\frac{1}{N}\\sum_n x_n$, which narrows both curves around their means by $\\sqrt{N}$ without cleaning any single day’s reading. That tightening lowers both error rates only when the cutoff sits between $m_1$ and $m_0$, while a cutoff outside both means grows more certain of the wrong call. Because the anemic curve sits to the left ($m_1 < m_0$), the test calls $\\mathcal{H}_1$ for small averages, matching the likelihood ratio formed by the two dots on the cutoff.',
       equations: [
         {
           sentence:
-            'Evidence is comparative: how ordinary is this trace under $\\mathcal{H}_1$ versus under $\\mathcal{H}_0$.',
+            'A detector compares how plausible the observation is under $\\mathcal{H}_1$ relative to $\\mathcal{H}_0$ through the likelihood ratio.',
           latex:
             'L(\\mathbf{x}) = \\frac{f(\\mathbf{x}\\mid\\mathcal{H}_1)}{f(\\mathbf{x}\\mid\\mathcal{H}_0)} \\;\\underset{\\mathcal{H}_0}{\\overset{\\mathcal{H}_1}{\\gtrless}}\\; \\eta',
           caption:
-            '$\\eta$ is a threshold on the ratio, not on ferritin. Because $m_1 < m_0$, $L(\\mathbf{x}) > \\eta$ is the same test as $T(\\mathbf{x}) < \\gamma$, the cutoff of the figure. The readout under the figure gives $L$ at the cutoff.',
+            'Here $\\eta$ sets the threshold on the ratio of curve heights. Because $m_1 < m_0$, testing $L(\\mathbf{x}) > \\eta$ is equivalent to testing $T(\\mathbf{x}) < \\gamma$ on the cutoff of the figure.',
         },
         {
           sentence:
-            'For Gaussian means the likelihood ratio collapses the whole vector to the sample mean.',
+            'For Gaussian distributions with shifted means and equal variance, the likelihood ratio reduces to the sample mean.',
           latex:
             'T(\\mathbf{x}) = \\tfrac{1}{N}\\mathbf{1}^T\\mathbf{x} \\sim \\mathcal{N}\\!\\left(m_i,\\ \\tfrac{\\sigma^2}{N}\\right) \\text{ under } \\mathcal{H}_i',
           caption:
-            'In the figure $\\sigma = 11$ and the piles of the second step have spread $11/\\sqrt{N}$. The $\\sqrt{N}$ tightening is the processing gain: the energy-to-noise ratio $ENR = N(m_1 - m_0)^2/\\sigma^2$ grows linearly with $N$.',
+            'In the figure $\\sigma = 11$, so averaging $N$ days narrows each curve to spread $11/\\sqrt{N}$ and grows the energy-to-noise ratio $ENR = N(m_1 - m_0)^2/\\sigma^2$ linearly with $N$.',
         },
       ],
       prediction: {
@@ -47,10 +46,10 @@ export const detectionLesson: LessonRecord = {
           { label: 'Up, toward the healthy mean', correct: true },
         ],
         answer:
-          'Up. A higher cutoff calls anemia on a wider range of readings, so fewer anemic patients slip past it. The price is paid on the other pile: more healthy patients now fall below the cutoff and are alarmed. Where the two piles overlap, a cutoff can only trade one mistake for the other.',
+          'Moving the cutoff upward expands the anemia region to cover more of the amber curve, reducing missed anemic patients. The trade-off appears on the blue curve, where more healthy patients now fall below the cutoff and trigger false alarms.',
       },
       transfer:
-        'Midterm Apr 2025: ferritin screen with $m_0 > m_1$. Write the test, note the flipped inequality, and give $P_{FA}$ and $P_D$ as $Q$-functions of the threshold on the sample mean.',
+        'In a ferritin screen with $m_0 > m_1$, write the likelihood-ratio test, show why the inequality flips for the sample mean, and express $P_{FA}$ and $P_D$ as $Q$-functions of the threshold.',
       examRefs: [
         'Midterm Apr 2025, Ex. 1: anemia screening, N-day average, flipped threshold',
         'Slides T2, Exercise 1: DC level in white Gaussian noise',
@@ -61,27 +60,27 @@ export const detectionLesson: LessonRecord = {
       title: 'The false-alarm budget',
       question:
         'Neyman-Pearson says “fix $P_{FA}$, maximize $P_D$.” What is actually being spent?',
-      trap: 'The exam asks for “the threshold for $P_{FA} \\leq \\alpha$” and the answer comes out as a formula with an inverse $Q$ function in it, which looks like an incantation. Name its parts first. $\\alpha$ is the false-alarm probability you are willing to tolerate, a number like 0.05 that someone in authority hands you. $Q(u)$ is the area of the tail of a standard Gaussian to the right of $u$. So $Q^{-1}(\\alpha)$ answers one question: how many spreads out must I stand for the tail beyond me to have area $\\alpha$? Named, the formula is less magic, but it is still not a picture.',
+      trap: 'Setting a threshold so that $P_{FA} \\leq \\alpha$ yields a formula with the inverse tail function $Q^{-1}(\\alpha)$, which can feel opaque if read purely as symbols. Here $\\alpha$ is the allowed false-alarm rate and $Q(u)$ is the area of a standard Gaussian tail to the right of $u$, so $Q^{-1}(\\alpha)$ simply counts how many standard deviations out the tail shrinks to area $\\alpha$.',
       object:
-        'Here is the picture. The noise pile is a reservoir of probability, and $\\alpha$ is the fraction of it you are licensed to spill. The threshold is a dam. Whatever lies beyond it under $\\mathcal{H}_0$ is spilled budget, the false alarms. Whatever lies beyond it under $\\mathcal{H}_1$ is caught signal, the detections.',
+        'On the left plot, the blue noise curve holds a fixed reservoir of probability, and the hatched red area beyond the dashed threshold is the fraction $\\alpha$ you are allowed to spill as false alarms. The green area beyond that same threshold under the amber signal curve is your detection rate $P_D$, plotted as one rose point on the ROC curve to the right.',
       payoff:
-        'The hatched red area is $\\alpha$ and the green area is $P_D$. The dam rests where the red area equals the budget, $Q^{-1}(\\alpha)$ spreads above the centre of the noise pile, and that is all the threshold formula says: $\\gamma = \\sigma_y\\,Q^{-1}(\\alpha)$ for a statistic with zero mean and spread $\\sigma_y$ under $\\mathcal{H}_0$. Under the axis the separation $\\sqrt{\\mathrm{ENR}}$ splits at the threshold into $Q^{-1}(\\alpha)$ and what is left, and the green area is the tail beyond that remainder: $P_D = Q(Q^{-1}(\\alpha) - \\sqrt{\\mathrm{ENR}})$. Every threshold is one point of the other plot, and together they draw the ROC, the receiver operating characteristic: the complete menu of exchanges this sensor offers. Its slope where you stand is the likelihood ratio at the threshold, so the first false alarms buy the most. No choice of threshold leaves the menu. Only more energy buys a better one, through more samples, less noise or means further apart, and then the point rises straight up, because the budget fixes the threshold from the noise pile alone. The last step counts both mistakes in one number, $P_e = (1-p)\\,\\alpha + p\\,(1 - P_D)$, where $p$ is the share of the time the signal is there. Energy shortens the second term for every prior and cannot touch the first.',
+        'Setting the hatched red tail equal to $\\alpha$ fixes the threshold from the noise distribution alone at $\\gamma = \\sigma_y\\,Q^{-1}(\\alpha)$ for zero-mean noise of spread $\\sigma_y$. Underneath the axis, that threshold splits the separation $\\sqrt{\\mathrm{ENR}}$ into $Q^{-1}(\\alpha)$ and the remainder, giving $P_D = Q(Q^{-1}(\\alpha) - \\sqrt{\\mathrm{ENR}})$. Sweeping every threshold traces the receiver operating characteristic (ROC), whose slope at your point equals the likelihood ratio of the two curve heights, so the earliest false alarms buy the steepest gain in detections. Moving the threshold only travels along one ROC curve, whereas collecting more samples or raising the signal energy shifts the signal curve right and lifts the rose point straight up onto a higher curve. When a signal appears with prior probability $p$, the total error $P_e = (1-p)\\,\\alpha + p\\,(1 - P_D)$ shrinks in its miss term as energy grows while keeping the budgeted false-alarm floor.',
       equations: [
         {
           sentence:
-            'Spend the budget exactly, then read the detection probability from the same geometry.',
+            'Spending the full false-alarm budget $\\alpha$ fixes the threshold from noise alone and determines $P_D$ from the separation.',
           latex:
             '\\gamma_y = \\sigma_y\\, Q^{-1}(\\alpha), \\qquad P_D = Q\\!\\left(Q^{-1}(\\alpha) - \\sqrt{\\mathrm{ENR}}\\right)',
           caption:
-            'Real data: $ENR = NA^2/\\sigma^2$ for a DC level, $d_M^2 = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a}$ for a known difference in colored noise. Complex pulse in complex noise: $SNR_y = 2|A|^2\\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{p}$, the 2 because $\\mathrm{Re}\\{z\\}$ keeps half the noise power.',
+            'For real data, $ENR = NA^2/\\sigma^2$ for a DC level and $d_M^2 = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a}$ in colored noise. For a complex pulse in circular complex noise, $SNR_y = 2|A|^2\\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{p}$ because taking the real part keeps half the noise power.',
         },
         {
           sentence:
-            'Count both mistakes, each weighted by how often its hypothesis occurs, and the total error depends only on the prior, the budget and the distance.',
+            'Weighting false alarms and misses by the signal prior $p$ expresses total error in terms of $p$, the budget $\\alpha$, and the separation $d_M$.',
           latex:
             'P_e = (1-p)\\,\\alpha + p\\,(1 - P_D) = (1-p)\\,\\alpha + p\\,Q\\!\\left(d_M - Q^{-1}(\\alpha)\\right)',
           caption:
-            '$p = \\Pr\\{\\mathcal{H}_1\\}$ and $d_M = \\sqrt{\\mathrm{ENR}}$ is the Mahalanobis distance, the separation in the figure. With $\\alpha$ fixed, $d_M$ appears only inside the $Q$, which is a decreasing function, so a larger distance lowers $P_e$ for every prior $p \\in (0, 1)$, known or not. What remains when $d_M \\to \\infty$ is $(1-p)\\,\\alpha$, the false alarms you allowed.',
+            'Here $p = \\Pr\\{\\mathcal{H}_1\\}$ and $d_M = \\sqrt{\\mathrm{ENR}}$ is the separation between the two curves. With $\\alpha$ fixed, increasing $d_M$ lowers $P_e$ for every $p \\in (0, 1)$, approaching the floor $(1-p)\\,\\alpha$.',
         },
       ],
       prediction: {
@@ -96,10 +95,10 @@ export const detectionLesson: LessonRecord = {
           { label: 'To the right: the budget grows with $N$', correct: false },
         ],
         answer:
-          'The budget fixes the threshold from the noise pile alone, so the false alarms cannot change. Doubling $N$ doubles the energy collected and moves the signal pile away by a factor $\\sqrt{2}$, so more of it lies above the same threshold. The point rises straight up, and no choice of threshold on the old curve could have reached it.',
+          'Because the false-alarm budget fixes the threshold from the noise curve alone, $P_{FA}$ stays unchanged. Doubling $N$ doubles the signal energy and shifts the signal curve right by $\\sqrt{2}$, lifting the operating point straight up onto a higher ROC curve.',
       },
       transfer:
-        'Every NP exam question ends the same way: “obtain the threshold for $P_{FA} \\leq \\alpha$ and the resulting $P_D$.” Practice reading both areas before touching algebra. The algebra only names the two areas.',
+        'Whenever an exam asks for the Neyman-Pearson threshold at $P_{FA} \\leq \\alpha$ and the resulting $P_D$, sketch the two curves and read both tail areas before writing the $Q$-function algebra.',
       examRefs: [
         'Midterm Oct 2025, Ex. 1(f): $P_e$ with unknown priors as a function of $p$, $\\alpha$ and $d_M^2$',
         'Final Jun 2026, Ex. 3(f): Gaussian-approximated test, $P_D$ vs $P_{FA}$ under $\\sigma_w^2 \\gg P$',
@@ -111,27 +110,27 @@ export const detectionLesson: LessonRecord = {
       title: 'Whiten, then match',
       question:
         'A known pulse hides in noise that is louder in some directions than in others. Which way should the detector listen?',
-      trap: 'When the signal is a known pulse, a fixed vector of samples $\\mathbf{p}$ scaled by an amplitude $A$, the formula sheet gives the optimal detector as one line of matrix algebra with the inverse of the noise covariance $\\mathbf{C}_w$ in the middle. Memorized, it is the output of a symbol-pushing machine, and it leaves you helpless the moment the exam changes the noise or asks you to design the pulse. The natural guess is simpler: correlate the data with the pulse you are looking for. Whether that guess survives noise that is louder in some directions than in others is what the figure lets you test.',
+      trap: 'For a known pulse $\\mathbf{p}$ scaled by amplitude $A$ in colored noise with covariance $\\mathbf{C}_w$, the optimal detector inserts $\\mathbf{C}_w^{-1}$ between the pulse and the data. Treating that inverse matrix as a black box hides why simply correlating the data with the pulse $\\mathbf{p}$ fails when noise is louder along some directions than others.',
       object:
-        'Move to signal space, where the whole observation vector is one point. The noise turns that point into a cloud around the centre of each hypothesis, around $\\mathbf{0}$ when there is no pulse and around $A\\mathbf{p}$ when there is. White noise makes a round cloud. Colored noise makes a tilted ellipse, louder along some directions than along others. A linear detector is nothing but a direction to project onto, a line on which the two clouds cast their shadows. It is chosen so that the two shadows stand as far apart as possible, counted in widths of the noise shadow.',
+        'On the left plane, each blue dot is a noise-only trial and each amber dot adds the pulse $A\\mathbf{p}$, forming two tilted clouds when the noise is colored. Your rose detector line projects every dot onto itself, casting the two score piles on the right, and the faint cross-lines space one noise width apart so the amber shadow measures the separation directly.',
       payoff:
-        'A detector is scored by the gap between its two piles of scores, counted in noise widths, and the square of that gap is its output SNR. Along the pulse the shadow of the pulse is longest, but the detector also collects the loud noise, so the widest gap lies toward the quiet axis. The other steps reach that direction without a search. Whitening, $\\mathbf{y} = \\mathbf{C}_w^{-1/2}\\mathbf{x}$, is a change of coordinates. A detector carried along keeps every score, so whitening by itself gains nothing. What it changes is the picture: in round noise every direction is one width wide, the gap is the length of the shadow of the pulse, and the best detector points straight at the whitened pulse $\\mathbf{C}_w^{-1/2}\\mathbf{p}$. That is the matched filter. Carried back to the original plane it is multiplied by $\\mathbf{C}_w^{-1/2}$ once more and becomes $\\mathbf{h} \\propto \\mathbf{C}_w^{-1}\\mathbf{p}$, each part of the pulse divided by the noise power along its axis. One move, make the noise round and then match, gives the whole family. The matched filter is the white case, $\\mathbf{h} \\propto \\mathbf{p}$. The generalized matched filter is the colored case. The Mahalanobis distance is length measured after whitening, and the widest gap of the figure is $d_M = \\sqrt{A^2\\,\\mathbf{p}^T\\mathbf{C}_w^{-1}\\mathbf{p}}$. Pulse design follows too: put the transmit energy along the eigenvector where the noise is quietest, which gives $SNR_{opt} = 2|A|^2 E_p/\\lambda_{\\min}$ for complex data.',
+        'A linear detector is judged by the gap between its two score piles measured in noise widths, whose square is the output SNR. Aiming straight along the pulse maximizes the signal shadow while also pulling in loud noise, so leaning toward the quiet axis widens the gap. Whitening changes coordinates via $\\mathbf{y} = \\mathbf{C}_w^{-1/2}\\mathbf{x}$, squeezing the tilted ellipse into a circle while carrying the detector along so every trial keeps its score. Because round noise has width 1 in every direction, the largest gap now points straight along the whitened pulse $\\mathbf{C}_w^{-1/2}\\mathbf{p}$, which is the matched filter. Mapping that detector back multiplies by $\\mathbf{C}_w^{-1/2}$ a second time to yield $\\mathbf{h} \\propto \\mathbf{C}_w^{-1}\\mathbf{p}$, dividing each component of the pulse by the noise power along its axis and achieving the Mahalanobis separation $d_M = \\sqrt{A^2\\,\\mathbf{p}^T\\mathbf{C}_w^{-1}\\mathbf{p}}$.',
       equations: [
         {
           sentence:
-            'The NP detector for a known pulse in complex Gaussian noise $\\mathcal{CN}(\\mathbf{0}, \\mathbf{C}_w)$ projects the data onto the whitened-then-matched direction.',
+            'For a known pulse in circular complex Gaussian noise $\\mathcal{CN}(\\mathbf{0}, \\mathbf{C}_w)$, the Neyman-Pearson detector projects the data onto the whitened-then-matched direction.',
           latex:
             'y = \\mathrm{Re}\\{A^*\\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{x}\\} \\;\\gtrless\\; \\gamma_y, \\qquad \\mathrm{SNR}_y = 2|A|^2\\,\\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{p}',
           caption:
-            'The figure above is the real case, where the best separation is $d_M^2 = A^2\\mathbf{p}^T\\mathbf{C}_w^{-1}\\mathbf{p}$. With complex data, $\\mathrm{Re}\\{\\cdot\\}$ keeps half the noise power and the 2 appears.',
+            'The figure draws the real case with squared separation $d_M^2 = A^2\\mathbf{p}^T\\mathbf{C}_w^{-1}\\mathbf{p}$. For complex data, taking $\\mathrm{Re}\\{\\cdot\\}$ halves the noise power and introduces the factor of 2.',
         },
         {
           sentence:
-            'If the phase of A is unknown, project and take the magnitude instead. The exponential tail replaces the Q function.',
+            'When the phase of $A$ is unknown, taking the squared magnitude replaces the Gaussian tail with an exponential tail.',
           latex:
             'y = |\\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{x}|^2, \\qquad \\gamma_{|\\cdot|} = -\\sigma_z^2 \\ln P_{FA}',
           caption:
-            'Here $z = \\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{x}$ and $\\sigma_z^2 = \\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{p}$. $|z|^2$ of a complex Gaussian is exponential, a chi-squared with 2 degrees of freedom.',
+            'With $z = \\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{x}$ and $\\sigma_z^2 = \\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{p}$, the squared magnitude $|z|^2$ follows an exponential distribution, equivalent to a chi-squared law with 2 degrees of freedom.',
         },
       ],
       prediction: {
@@ -143,10 +142,10 @@ export const detectionLesson: LessonRecord = {
           { label: 'No, turn toward the loud axis', correct: false },
         ],
         answer:
-          'Along the pulse the shadow of the pulse is longest, but the detector still collects part of the loud noise. Turning toward the quiet axis shortens the shadow a little and shrinks the noise width much more, so the gap counted in noise widths grows. Only when the pulse lies exactly on an axis of the noise, an eigenvector of $\\mathbf{C}_w$, is the pulse direction itself the best.',
+          'Aiming along the pulse maximizes the raw pulse shadow while also collecting loud noise. Turning toward the quiet axis shortens the shadow slightly and shrinks the noise width much more, widening the gap unless the pulse already aligns with an eigenvector of $\\mathbf{C}_w$.',
       },
       transfer:
-        'Midterm Oct 2025: two codewords in colored noise. Whiten, reduce to a distance comparison, then argue where codewords should be placed. All three parts are the same squeeze.',
+        'For two codewords in colored noise, whiten the space to reduce detection to Euclidean distance, then place the codeword difference along the quietest noise eigenvector.',
       examRefs: [
         'Midterm Apr 2025, Ex. 2: radar amplitude with colored noise (same $\\mathbf{C}_w^{-1}$ machinery)',
         'Midterm Oct 2025, Ex. 1: codeword detection and design in colored noise',
@@ -158,23 +157,23 @@ export const detectionLesson: LessonRecord = {
       title: 'Detecting loudness',
       question:
         'What can a detector do when the waveform is unknown and only the power tells the two hypotheses apart?',
-      trap: 'Sometimes the detector does not know the waveform at all. It only knows that a transmission would raise the received power from the noise floor $\\sigma_w^2$ to $\\sigma_w^2 + P$. The one thing left to measure is energy, $y = \\sum_n x^2(n)$, and its thresholds come from chi-squared tables, which look like a separate theory. A second listener makes the comparison sharp: the receiver the transmission is meant for, who knows the waveform and reads the same samples.',
+      trap: 'When the receiver does not know the transmitted waveform and only knows that a signal raises the received power from $\\sigma_w^2$ to $\\sigma_w^2 + P$, the only available statistic is the total energy $y = \\sum_n x^2(n)$. Its chi-squared thresholds can seem disconnected from earlier detectors until you set this energy detector beside a matched receiver reading the same samples.',
       object:
-        'Picture a loudness gauge. It squares every sample and adds the squares, and its reading is a random bump, near $N\\sigma_w^2$ with noise alone and near $N(\\sigma_w^2 + P)$ with the signal. Chi-squared is the honest name for the law of a sum of squared Gaussians, skewed and wide when few samples have been added. The figure sets this gauge beside the receiver that knows the waveform, and both spend the same budget of false alarms.',
+        'The upper row of the left plot shows the energy detector, which squares and sums $N$ samples so its reading shifts from $N\\sigma_w^2$ under noise to $N(\\sigma_w^2 + P)$ under a signal, following a skewed chi-squared law at small $N$. The lower row shows a receiver that knows the waveform on the same $N$ samples, both sharing the hatched red false-alarm budget.',
       payoff:
-        'Both detectors are read the same way, by the gap between their two piles counted in noise widths. Averaging $N$ squares leaves the two piles of the energy $P$ apart and narrows them like $1/\\sqrt{N}$, so the gap of the energy detector is $\\sqrt{N/2}\\,P/\\sigma_w^2$. The receiver adds up the waveform itself, and its gap is $\\sqrt{NP/\\sigma_w^2}$. Both grow like $\\sqrt{N}$, but one goes with the power and the other with its square root, and at low SNR $\\sqrt{P/\\sigma_w^2}$ is far larger than $P/\\sigma_w^2$. That difference is the square-root law of covert communications. Let the power fade as the record grows, $P \\propto N^{-2/3}$, and the gap of the energy detector goes like $N^{-1/6}$ and closes, while the gap of the receiver goes like $N^{1/6}$ and opens. The detection probability of a warden who only measures power sinks toward his false-alarm rate, and that of the receiver climbs toward 1. Both approaches are slow, and the plot of detections against the record length shows how slow, up to a million samples. The chi-squared tables were never exotic. They are the shape a sum of squares must have, and for long records the Gaussian approximation of the second equation replaces them.',
+        'Both detectors depend on the gap between their noise and signal distributions measured in noise widths. Averaging $N$ squared samples leaves a gap of $\\sqrt{N/2}\\,P/\\sigma_w^2$ for the energy detector, whereas correlating with a known waveform yields a gap of $\\sqrt{NP/\\sigma_w^2}$. Both scale as $\\sqrt{N}$, yet at low SNR the energy detector pays linearly in $P/\\sigma_w^2$ while the matched receiver scales with its much larger square root. That difference drives the square-root law of covert communications: fading the transmit power as $P \\propto N^{-2/3}$ shrinks the energy detector’s gap as $N^{-1/6}$ toward its false-alarm floor while growing the intended receiver’s gap as $N^{1/6}$ toward certain detection. At large $N$, summing many squares turns the skewed chi-squared curve into the dashed Gaussian approximation.',
       equations: [
         {
           sentence:
-            'With only power to go on, the Neyman–Pearson (NP) test compares the measured energy with a chi-squared tail.',
+            'When only received power changes, the Neyman-Pearson test compares the sample energy against a chi-squared tail.',
           latex:
             'y = \\sum_{n=0}^{N-1} x^2(n), \\qquad P_D = Q_{\\chi^2_N}\\!\\left(\\frac{Q_{\\chi^2_N}^{-1}(P_{FA})}{1 + \\mathrm{SNR}}\\right)',
           caption:
-            '$SNR = P/\\sigma_w^2$. For complex data the degrees of freedom double.',
+            'Here $SNR = P/\\sigma_w^2$, and complex samples double the degrees of freedom.',
         },
         {
           sentence:
-            'For large $N$ the test statistic is approximately Gaussian. With low SNR ($P \\ll \\sigma_w^2$) both hypotheses have about the same spread, and the separation is $\\sqrt{N/2}\\,P/\\sigma_w^2$ for real samples ($\\sqrt{N}\\,P/\\sigma_w^2$ for complex ones).',
+            'For large $N$ and low SNR ($P \\ll \\sigma_w^2$), the energy distribution becomes approximately Gaussian with separation $\\sqrt{N/2}\\,P/\\sigma_w^2$ for real samples.',
           latex:
             'P_D \\approx Q\\!\\left(Q^{-1}(P_{FA}) - \\sqrt{\\tfrac{N}{2}}\\,\\frac{P}{\\sigma_w^2}\\right)',
         },
@@ -188,10 +187,10 @@ export const detectionLesson: LessonRecord = {
           { label: 'About 3 in 10', correct: true },
         ],
         answer:
-          'With two real samples the energy over the noise power is a chi-squared with two degrees of freedom, which is an exponential. Its tail above $\\gamma$ is $e^{-\\gamma/2}$ without the signal and $e^{-\\gamma/4}$ with it, so $P_D = P_{FA}^{\\sigma_0^2/\\sigma_1^2} = P_{FA}^{1/2}$: 0.32 at a budget of 0.1. Detecting by power alone is hungry for samples.',
+          'With two real samples, normalized energy follows a chi-squared law with 2 degrees of freedom, which is exponential. Its upper tail is $e^{-\\gamma/2}$ under noise and $e^{-\\gamma/4}$ under the signal, giving $P_D = P_{FA}^{\\sigma_0^2/\\sigma_1^2} = P_{FA}^{1/2} \\approx 0.32$ at a 10% budget.',
       },
       transfer:
-        'Final Jun 2026, Ex. 3: derive the test of the warden, apply the Gaussian approximation, then show that $P \\propto N^{-2/3}$ defeats the warden but not the receiver. Every step is a picture from this module.',
+        'In a covert-communication problem, derive the warden’s energy test, apply the Gaussian approximation at large $N$, and show why fading power as $P \\propto N^{-2/3}$ defeats the warden while letting the intended receiver succeed.',
       examRefs: [
         'Final Jun 2026, Ex. 3: covert communications, energy detector, square-root law',
         'Slides T2, Ex. 2.1: power-increase detection, chi-squared ROC $P_D = P_{FA}^{\\sigma_0^2/\\sigma_1^2}$',
@@ -202,23 +201,23 @@ export const detectionLesson: LessonRecord = {
       title: 'Priors put a thumb on the scale',
       question:
         'What changes when hypotheses have prior probabilities and mistakes have prices?',
-      trap: 'So far the two hypotheses were treated as equals. But often you know beforehand that one is more probable, the prior probabilities $P_0$ and $P_1$, and that the two kinds of mistake carry different prices, written $C_{ij}$ for the cost of deciding $i$ when the truth was $j$. The criteria that follow, MAP (choose the hypothesis most probable after seeing the data) and minimum Bayes risk, arrive with a threshold formula of their own and look like a second theory of detection to memorize.',
+      trap: 'When one hypothesis occurs more often than the other, with prior probabilities $P_0$ and $P_1$, or when the two errors carry different costs $C_{ij}$ for deciding $i$ under truth $j$, the resulting MAP (maximum a posteriori) and minimum Bayes risk rules introduce new threshold expressions that can look like separate detection theories.',
       object:
-        'Make it concrete. A single bit is stored five times on an unreliable disk that flips each copy independently with probability $\\varepsilon$. The detector reads the five copies and counts the ones, and the count $k$ is all the evidence there is. A rule is a cut on that count: read a 1 from so many ones on. What a rule pays is the sum of its mistakes, each weighed by how often it happens and by its price.',
+        'In the figure, one bit is stored in five copies on an unreliable disk that flips each copy with probability $\\varepsilon$, and the detector counts how many of the five copies read 1. Above every count $k$ stand a blue bar for a stored 0 and an amber bar for a stored 1, each scaled by its prior and error cost, while the solid bars mark the mistakes your cutoff pays for.',
       payoff:
-        'Over every count stand two bars: how often that count arises with a stored 0 and with a stored 1, each weighed by its prior and by the price of misreading it. A rule pays one of the two at each count, and the cheapest rule pays the shorter one everywhere. So the cut belongs where the shorter bar changes colour, which is where the likelihood ratio of the count crosses $\\eta = \\frac{P_0\\,(C_{10} - C_{00})}{P_1\\,(C_{01} - C_{11})}$. With equal priors and equal prices that is the middle, the majority vote. Make ones rare and three ones stop being convincing. Make a miss expensive and the cut slides back. A price moves the threshold exactly as a prior does, because each of them only multiplies one set of bars. Neyman–Pearson, MAP and minimum Bayes risk are one detector with three stories about where the threshold sits: a false-alarm budget, the prior odds, or the prior odds times the price ratio. The likelihood-ratio side of the test never changes. On an exam, “equally likely bits” or “a miss costs ten times more” are instructions for where to put $\\eta$.',
+        'At each count $k$, your cutoff chooses either 0 or 1 and pays the height of the bar for the opposite hypothesis, so the cheapest rule always pays the shorter bar at every count. Placing the cutoff where the shorter bar switches color sets the likelihood ratio threshold at $\\eta = \\frac{P_0\\,(C_{10} - C_{00})}{P_1\\,(C_{01} - C_{11})}$. Equal priors and equal costs put that switch at three ones, the majority vote. Making ones rarer shrinks every amber bar and moves the cutoff higher so a rare bit requires stronger evidence, while raising the cost of a missed one scales the amber bars back up and shifts the cutoff lower. Neyman-Pearson, MAP, and minimum Bayes risk all share the same likelihood ratio and differ only in whether a false-alarm budget, prior odds, or cost-weighted odds sets the threshold $\\eta$.',
       equations: [
         {
           sentence:
-            'Same likelihood ratio, threshold set by priors and prices rather than by a budget.',
+            'Minimum Bayes risk uses the same likelihood ratio and sets the threshold $\\eta_{MRB}$ from prior odds and error costs.',
           latex:
             '\\frac{f(\\mathbf{x}\\mid\\mathcal{H}_1)}{f(\\mathbf{x}\\mid\\mathcal{H}_0)} \\;\\underset{\\mathcal{H}_0}{\\overset{\\mathcal{H}_1}{\\gtrless}}\\; \\frac{P_0\\,(C_{10}-C_{00})}{P_1\\,(C_{01}-C_{11})} = \\eta_{MRB}',
           caption:
-            'Minimum Bayes risk, MRB in the slides, which write this threshold $\\gamma_{MRB}$. With equal costs it reduces to MAP, and MAP with equal priors reduces to maximum likelihood. In the figure $\\eta$ is the ratio that the weights ask for, with no cost for a right decision.',
+            'Equal error costs reduce this threshold to MAP, and equal priors reduce MAP further to maximum likelihood. In the figure, correct decisions have zero cost so $\\eta$ equals the ratio of weighted error penalties.',
         },
         {
           sentence:
-            'For $n$ repeated copies with flip probability $\\varepsilon$ the sufficient statistic is the count of ones $k$, binomial with $q_0 = \\varepsilon$ and $q_1 = 1 - \\varepsilon$, the chance that one copy reads 1 under each hypothesis.',
+            'For $n$ repeated copies with flip probability $\\varepsilon$, the count of ones $k$ follows a binomial distribution with single-copy probability $q_0 = \\varepsilon$ or $q_1 = 1 - \\varepsilon$.',
           latex:
             '\\Pr(k \\mid \\mathcal{H}_i) = \\binom{n}{k} q_i^{\\,k} (1-q_i)^{\\,n-k}',
         },
@@ -232,10 +231,10 @@ export const detectionLesson: LessonRecord = {
           { label: 'No, two ones are enough now', correct: false },
         ],
         answer:
-          'No. Three ones are 4 times likelier with a stored 1, but zeros are stored 9 times more often, so a count of three still comes more often from a 0. Four ones are 64 times likelier with a stored 1, and that beats the 9. The cut moves to four: a rare bit needs louder evidence.',
+          'Three ones are 4 times more likely from a stored 1 than from a stored 0, yet stored zeros occur 9 times more often, so three ones still come more frequently from a 0. Four ones are 64 times more likely from a stored 1, beating the 9-to-1 prior odds and shifting the cheapest cut to four ones.',
       },
       transfer:
-        'Final Jun 2025, Ex. 1: unreliable disk with repetition code. Derive the count test, then answer how the threshold moves when the read-error probability or the bit prior changes.',
+        'For an unreliable disk using a repetition code, derive the binomial count test and trace how the optimal cutoff shifts as either the flip probability or the prior probability of a 1 changes.',
       examRefs: [
         'Final Jun 2025, Ex. 1: repeated-bit storage, binomial test, MAP threshold',
         'Slides T2 §3: minimum Bayes risk and MAP detectors',

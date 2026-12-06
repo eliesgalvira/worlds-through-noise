@@ -84,21 +84,21 @@ const TITLE = 'How sharply do the readings point at one value?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   assumed: {
     predict:
-      'Five readings of one level, the dots under the axis. A model that says each reading is the level plus Gaussian noise of spread $\\sigma$ rates every candidate level: the curve is the logarithm of how well each candidate explains these readings, counted down from its best. Drag a candidate along it, then change the noise the model assumes.',
+      'Five readings sit under the axis, and the blue curve plots the log-likelihood drop of each candidate level under Gaussian noise of spread $\\sigma$. Drag the rose candidate along the axis, then adjust the noise spread $\\sigma$ that the model assumes.',
     compare:
-      'The faint curve is the hill of the same readings for a model that assumes twice the noise. Both peak on the mean of the readings. At your candidate the two drops are marked: the model that trusts each reading half as much sees a quarter of the drop.',
+      'The faint curve shows the same five readings under a model assuming twice the noise. Both hills peak at the sample mean, yet at your candidate the wider model drops only a quarter as far.',
   },
   readings: {
     predict:
-      'Now the readings arrive one by one. The first ones are the five you had. Add readings and watch the hill of all of them.',
+      'Starting from those same five readings, add more observations from the same experiment and watch the blue hill tighten around the true level.',
     compare:
-      'The faint curves are the hill after fewer readings. Each reading adds the same curvature, $1/\\sigma^2$, so the hill narrows around a peak that wanders less and less. The amber bar is its width where it has dropped half a unit, and the strip below is its slope at each candidate, a straight line through zero at the peak.',
+      'The faint curves trace the hill at smaller sample counts. Each reading adds curvature $1/\\sigma^2$, shrinking the amber half-width at half a unit down while turning the slope strip below into a steeper straight line through the peak.',
   },
   repeat: {
     predict:
-      'One experiment gave one peak. Somebody else, with the same instrument, would have drawn other readings and found another peak. The model still assumes $\\sigma$. The readings are generated with a noise $\\sigma_0$ of their own, which you now control too.',
+      'Now compare the model’s assumed spread $\\sigma$ against the true generating noise $\\sigma_0$ across 200 repeated experiments. Adjust either slider to see whether the model’s curvature matches the real scatter of peaks.',
     compare:
-      'Each dot is the peak of one of 200 repeated experiments. The ink bracket is their measured spread around the true level. The amber bar is what the model promises, the width of its hill half a unit down. The dots obey the noise that made them, and the bar obeys the model.',
+      'Each dot under the axis is the peak of one of the 200 experiments, with its measured spread marked by the ink bracket. The amber bar obeys the model’s assumed $\\sigma$, while the cloud of peaks obeys the true noise $\\sigma_0$.',
   },
 }
 
@@ -111,7 +111,7 @@ const READINGS_PREDICTION: PredictionRecord = {
     { label: 'It stays: the noise is the same', correct: false },
   ],
   answer:
-    'Each reading adds the same curvature, $1/\\sigma^2$, so twenty readings curve the hill four times as much as five. The width where it has dropped half a unit is $\\sigma/\\sqrt{N}$, and four times the readings halve it. That width is the Cramér–Rao bound, as a standard deviation: no unbiased estimate of the level can spread less under this model.',
+    'Each reading adds curvature $1/\\sigma^2$, so 20 readings quadruple the curvature of 5 readings and halve the half-width $\\sigma/\\sqrt{N}$ at half a unit below the peak. That half-width equals the square root of the Cramér–Rao variance bound.',
 }
 
 const REPEAT_PREDICTION: PredictionRecord = {
@@ -122,7 +122,7 @@ const REPEAT_PREDICTION: PredictionRecord = {
     { label: 'No, the cloud is twice as wide', correct: true },
   ],
   answer:
-    'A peak is the mean of the readings of its experiment, and means spread by the noise that generated them, $\\sigma_0/\\sqrt{N}$. The hill is drawn by the model and knows only the $\\sigma$ it was told. The two agree when the model assumes the true noise. Then the mean of the readings spreads exactly as the bound allows, which makes it the efficient estimator of this model.',
+    'Because each peak is the sample mean of its experiment, the cloud spreads by the true generating noise $\\sigma_0/\\sqrt{N}$, whereas the amber bar reflects only the assumed $\\sigma$. When $\\sigma = \\sigma_0$, the two widths match and the sample mean achieves the Cramér–Rao floor.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

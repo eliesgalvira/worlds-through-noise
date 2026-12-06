@@ -104,26 +104,26 @@ const TITLE = 'Which filter of a fixed length is loudest?'
 
 /** The comparison on the circle when no tone is left: a round terrain. */
 const ROUND_COMPARED =
-  'The blue arrow is the slope of the power, $\\nabla f = 2\\mathbf{R}_x\\mathbf{h}$, and the grey one the slope of the constraint, $\\nabla g = 2\\mathbf{h}$, both drawn at one scale. With no tone left the two are parallel wherever you stand, so the rose arrow never appears: every direction of the circle is as loud as any other, and there are no two special lines to draw.'
+  'The blue arrow is the power gradient $\\nabla f = 2\\mathbf{R}_x\\mathbf{h}$ and the grey arrow is the constraint gradient $\\nabla g = 2\\mathbf{h}$, drawn to the same scale. With the tone amplitude at zero, both arrows stay parallel everywhere on the circle, so every direction gives the same power.'
 
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   lengthen: {
     predict:
-      'Every point of this plane is a filter with two weights, $\\mathbf{h} = (h_0, h_1)$. It listens to two neighbouring samples of a tone in noise, and its output power is measured wherever you put it. Drag $\\mathbf{h}$ and make the output as loud as you can.',
+      'Every point on the left plane is a two-tap filter $\\mathbf{h} = (h_0, h_1)$ listening to a tone in noise, and the right panel plots its output power. Drag the rose point $\\mathbf{h}$ outward or around the plane to see how its output power changes.',
     compare:
-      'The rings join filters of equal output power. Along your direction the power grows as the square of the length, and the same holds along any other. Loudness can be bought with length alone, so the question only makes sense once the length is fixed.',
+      'The blue rings join filters of equal output power, and the curve on the right grows with the square of the filter length along your direction. Because stretching $\\mathbf{h}$ increases the power without bound in every direction, choosing the best filter requires fixing its length first.',
   },
   circle: {
     predict:
-      'The length is now fixed at 1: your filter stays on the dashed circle. The blue ring joins the filters as loud as yours. The rose arrow is what one small step along the circle would gain. Go around and look for the directions where it disappears.',
+      'Your filter now stays on the dashed unit circle $\\|\\mathbf{h}\\| = 1$, and the blue ring passes through all filters with the same output power. The rose tangent arrow shows how much power a small step along the circle would gain, so drag around the circle to find where that arrow vanishes.',
     compare:
-      'The blue arrow is the slope of the power, $\\nabla f = 2\\mathbf{R}_x\\mathbf{h}$, and the grey one the slope of the constraint, $\\nabla g = 2\\mathbf{h}$, both drawn at one scale. Where the rose arrow disappears the two are parallel, and the blue one is the grey one times the power itself. That happens on two lines at right angles, drawn in green.',
+      'The blue arrow is the power gradient $\\nabla f = 2\\mathbf{R}_x\\mathbf{h}$ and the grey arrow is the constraint gradient $\\nabla g = 2\\mathbf{h}$. Wherever the rose arrow vanishes, those two arrows align along one of the two perpendicular green eigenvector lines, and the ratio of their lengths equals the output power.',
   },
   noise: {
     predict:
-      'A new plane. The dots are draws of a colored noise, and the rings join the points at the same distance from the origin when distance is counted in units of that noise. The vector $\\mathbf{a}$ is the difference between two codewords and has length 1. Turn it until the codewords stand as far apart as the noise allows.',
+      'The grey dots are draws of colored noise, and the faint rings mark equal noise-scaled distance from the origin. The rose unit vector $\\mathbf{a}$ is the difference between two codewords, so rotate it around the circle to place the codewords as far apart in noise units as possible.',
     compare:
-      'The same walk, on the terrain of $\\mathbf{C}^{-1}$. The green lines are the axes of the noise. The distance is largest along the quiet one and smallest along the loud one: inverting the matrix kept the axes and swapped their roles.',
+      'This walk runs on the terrain of the inverse covariance $\\mathbf{C}^{-1}$, whose green axes match the axes of the noise. Inverting $\\mathbf{C}$ keeps the same axes while swapping largest and smallest eigenvalues, so maximum distance lies along the quiet axis.',
   },
 }
 
@@ -136,7 +136,7 @@ const LENGTHEN_PREDICTION: PredictionRecord = {
     { label: 'It depends on the direction', correct: false },
   ],
   answer:
-    'The output is $y = \\mathbf{h}^T\\mathbf{x}$, so doubling both weights doubles every output sample and multiplies its power by 4, in any direction. Power can be bought with length alone, without end. To ask which filter is best the length has to be fixed first, and that is the constraint $\\|\\mathbf{h}\\| = 1$.',
+    'Because the filter output is $y = \\mathbf{h}^T\\mathbf{x}$, doubling both weights doubles every output sample and multiplies its power by 4 in every direction. Fixing the norm at $\\|\\mathbf{h}\\| = 1$ removes that scaling so you can compare directions fairly.',
 }
 
 const NOISE_PREDICTION: PredictionRecord = {
@@ -148,7 +148,7 @@ const NOISE_PREDICTION: PredictionRecord = {
     { label: 'Halfway between the two', correct: false },
   ],
   answer:
-    'Distance in noise is counted in units of the noise itself, $d_M^2 = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a}$. The walk on the circle now runs on $\\mathbf{C}^{-1}$, which has the eigenvectors of $\\mathbf{C}$ and the inverse eigenvalues, so loud and quiet trade places. The best direction is the eigenvector of $\\mathbf{C}$ with the smallest eigenvalue, and the distance there is $1/\\lambda_{\\min}(\\mathbf{C})$.',
+    'Noise-scaled distance is $d_M^2 = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a}$, so the unit-circle walk maximizes the quadratic form of $\\mathbf{C}^{-1}$. Because $\\mathbf{C}^{-1}$ shares the eigenvectors of $\\mathbf{C}$ with inverted eigenvalues, its largest value $1/\\lambda_{\\min}(\\mathbf{C})$ lies along the quietest axis of $\\mathbf{C}$.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

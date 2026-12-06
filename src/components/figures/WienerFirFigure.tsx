@@ -95,27 +95,27 @@ const TITLE = 'What is one more tap worth?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   tap: {
     predict:
-      'A signal with memory, $s(n) = 0.8\\,s(n-1) + v(n)$, is heard through white noise: $x(n) = s(n) + w(n)$. The filter rebuilds $s(n)$ from the latest $M$ samples heard, $\\hat{s}(n) = \\sum_k h_k\\,x(n-k)$. These are the numbers of Exercise 4.1, and it opens on a single tap. Add taps and watch the error of the best filter of each length.',
+      'A correlated signal $s(n) = 0.8\\,s(n-1) + v(n)$ is observed in white noise as $x(n) = s(n) + w(n)$, and an $M$-tap filter rebuilds $s(n)$ from the $M$ latest samples. Starting from one tap, add taps and watch the optimal weights on the left and the error dots on the right.',
     compare:
-      'Every dot is the error of the best filter of that length, and the dashed line is the floor that no length gets under. The faint stems beside the taps are what each sample would be given if it were the only one heard: its own share of the signal, which fades as $0.8^k$.',
+      'Every dot on the right plots the optimal error for that filter length above the dashed infinite-length floor. Beside the taps on the left, the faint stems show each sample’s standalone weight, which decays as $0.8^k$.',
   },
   memory: {
     predict:
-      'One thing changes: how long the signal remembers. Its power stays the same and the pole $a$ of $s(n) = a\\,s(n-1) + v(n)$ is yours. Slide it down to zero with all ten taps in place, and watch them.',
+      'Keep the signal power fixed with all ten taps active and slide the pole $a$ of $s(n) = a\\,s(n-1) + v(n)$ down toward zero to see how the tap stems respond.',
     compare:
-      'The faint stems are what each sample shares with the signal now, $a^k$ of the first one. Without memory they vanish beyond the first, and the taps with them. The dots are the error of the best filter of every length at this memory.',
+      'The faint stems show each sample’s standalone share, decaying as $a^k$. At $a = 0$ every past sample loses its correlation with $s(n)$, so all nine older taps collapse to zero and the right-hand error dots flatten.',
   },
   undo: {
     predict:
-      'Another job for the same equations. A channel smears each symbol into the next, $x(n) = s(n) + 0.6\\,s(n-1) + w(n)$, and the filter must give the symbol back one sample late. Start with the filter that undoes the channel as well as its taps allow and ignores the noise, the zero-forcer. Lower the SNR and watch its output.',
+      'Here a channel smears each symbol into the next via $x(n) = s(n) + 0.6\\,s(n-1) + w(n)$, and the equalizer must recover $s(n-1)$. Starting with a zero-forcer that inverts the channel while ignoring noise, lower the channel SNR and watch the output.',
     compare:
-      'The bar is the error of the zero-forcer, split in two. The amber part is the interference between symbols it leaves, and the red part is the noise it lets through. On the left, a lone symbol after channel and filter comes out as nearly one clean spike.',
+      'The stacked bar splits the zero-forcer’s error into amber residual intersymbol interference and red amplified noise, while the left panel shows that a lone symbol emerges as nearly one sharp spike.',
   },
   price: {
     predict:
-      'The same channel, the same noise, the same number of taps. Beside the zero-forcer now stands the Wiener filter, designed for the channel and for the noise. Its bar is drawn whole. Move the SNR and compare the two heights.',
+      'For the same channel, noise and tap count, the Wiener equalizer now stands beside the zero-forcer with its total error bar on the right. Vary the channel SNR and compare the two bar heights.',
     compare:
-      'Both bars are split the same way. The Wiener filter lets a little interference stand, the amber part, and in exchange passes far less noise. On the left its spike is lower and less clean than the one of the zero-forcer, in grey.',
+      'Both bars now split into amber interference and red noise. The Wiener equalizer accepts a small amount of interference to cut the red noise bar sharply, producing a slightly broader spike than the grey zero-forcer on the left.',
   },
 }
 
@@ -128,7 +128,7 @@ const MEMORY_PREDICTION: PredictionRecord = {
     { label: 'Weighs all ten alike', correct: false },
   ],
   answer:
-    'An old sample helps only through what it shares with the signal now, and a signal without memory shares nothing with its past. Averaging would dilute the noise and put something unrelated in place of the signal. So every old tap is zero and the first is $P_s/(P_s + \\sigma_w^2)$, the share of the signal in what is heard. A Wiener filter spends its taps where the correlation is.',
+    'An older sample helps only through its correlation with the current signal $s(n)$, and a memoryless signal shares nothing with its past. Averaging unrelated samples would smear the signal itself, so the nine old taps drop to zero and the first tap equals $P_s/(P_s + \\sigma_w^2)$.',
 }
 
 const UNDO_PREDICTION: PredictionRecord = {
@@ -139,7 +139,7 @@ const UNDO_PREDICTION: PredictionRecord = {
     { label: 'It rises by about 20 dB, with the noise', correct: true },
   ],
   answer:
-    'The zero-forcer is designed as if there were no noise, so its taps stay the same when the noise changes. Whatever noise comes in is filtered by those taps and leaves with power $\\sigma_w^2\\|\\mathbf{h}\\|^2$. Undoing a channel means amplifying what the channel weakened, so $\\|\\mathbf{h}\\|^2$ exceeds one and the noise leaves louder than it came.',
+    'Because the zero-forcer ignores noise, its taps stay fixed as input noise grows, passing noise power $\\sigma_w^2\\|\\mathbf{h}\\|^2$ straight to the output. Boosting what the channel attenuated makes $\\|\\mathbf{h}\\|^2 > 1$, so the output error climbs alongside the noise.',
 }
 
 const PRICE_PREDICTION: PredictionRecord = {
@@ -151,7 +151,7 @@ const PRICE_PREDICTION: PredictionRecord = {
     { label: 'The same error, split another way', correct: false },
   ],
   answer:
-    'The error of any equalizer is the interference it leaves plus the noise it lets through, $\\|\\mathbf{c} * \\mathbf{h} - \\boldsymbol{\\delta}\\|^2 + \\sigma_w^2\\|\\mathbf{h}\\|^2$. The zero-forcer minimizes the first term alone. The Wiener filter minimizes the sum, so it gives up part of the inversion to keep its taps small. As the noise grows it ends as the channel reversed, a matched filter that only gathers the energy of each symbol.',
+    'Total equalizer error is residual interference plus output noise, $\\|\\mathbf{c} * \\mathbf{h} - \\boldsymbol{\\delta}\\|^2 + \\sigma_w^2\\|\\mathbf{h}\\|^2$. While the zero-forcer minimizes only the first term, the Wiener equalizer minimizes their sum by keeping its taps smaller, trading a little interference for a large drop in noise.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

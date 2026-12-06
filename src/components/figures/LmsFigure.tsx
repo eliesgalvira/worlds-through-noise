@@ -110,21 +110,21 @@ const TITLE = 'Where does one sample send the gain?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   kick: {
     predict:
-      'The curve is the error power that the canceller of Topic 4 leaves at each gain $h$ when its reference is clean: music and jackhammer of power 1, so the floor is the music. The rose ball is held at one gain. LMS never sees the curve. From sample $n$ it reads the reference $y(n)$ and the output $z(n)$, on the right, and adds $\\mu\\, y(n)\\, z(n)$ to the gain. Hold the ball at several gains and watch the output.',
+      'The left parabola plots the clean-reference canceller’s error power above the unit-power music floor, with the rose ball held at one gain $h$. Without seeing the parabola, LMS reads the reference $y(n)$ and output $z(n)$ on the right and updates the gain by $\\mu\\,y(n)\\,z(n)$. Drag the ball to several gains and watch the output strip.',
     compare:
-      'Each rose dot under the curve is where one of the first 60 samples, alone, would send the ball, and the stems on the right are the products that send it there. The dashed rose line is where the ball is held. The ink line is the mean landing of all 3000 samples, and its distance from the dashed one is the step that steepest descent would take.',
+      'Each rose dot beneath the curve shows where one of the first 60 samples alone would send the ball, matching the right-hand product stems. The ink line marks the mean landing across all 3000 samples, displaced from the dashed held gain by the exact steepest-descent step.',
   },
   walk: {
     predict:
-      'One thing changes: the ball is let go at $h = 0$, and each sample moves it from where the last one left it. The rose trace is the gain along 3000 samples, and the dots under the curve are where it stood at 60 instants of the last third. Try a few step sizes.',
+      'Releasing the ball at $h = 0$ lets each sample update the gain from where the previous sample left it. The rose trace tracks the gain over 3000 samples while the dots mark 60 settled instants, so try several step sizes.',
     compare:
-      'The trace reaches the bottom and does not stay there, because the kick of a sample is not zero at the bottom. The blue band is the spread that the exact law gives for this step, one standard deviation each way, and the ink ticks at its end are what 25 walks measure. The ink chord across the curve is the error power the walking gain leaves on average: the floor plus that variance.',
+      'Even after reaching the bottom, nonzero sample kicks keep the gain moving inside the blue band showing one exact standard deviation each way alongside the 25-walk ticks. The ink chord across the parabola marks the resulting average error power, equal to the floor plus that variance.',
   },
   track: {
     predict:
-      'One thing changes: the best gain now drifts slowly, the ink line on the right, and the walk has to follow it. The left panel keeps one mark for each step size you try: how far the gain stays from the best one, as a root mean square over the second half of 25 walks. Try several step sizes.',
+      'Here the optimal gain drifts slowly along the ink curve on the right while the walk chases it. Each step size you try leaves a left-hand mark showing the root-mean-square tracking distance over the second half of 25 walks.',
     compare:
-      'The blue curve joins every step size of the slider. On its left the gain lags behind the target. On its right it jitters around it. The least distance is in between, and the blue trace on the right walks the same record with that step.',
+      'The blue curve connects every slider step size: small steps on the left lag behind the drifting target, while large steps on the right jitter around it. The minimum sits in between, tracked by the blue trace on the right.',
   },
 }
 
@@ -137,7 +137,7 @@ const KICK_PREDICTION: PredictionRecord = {
     { label: 'Always to the same side', correct: false },
   ],
   answer:
-    'The kick of one sample is $\\mu\\, y(n)\\, z(n)$, and the output always carries the music, which no gain can remove. At the bottom the kick is $\\mu\\, w(n)\\, s(n)$: positive or negative as the two signs agree or not, and zero only on average. Away from the bottom the average is $\\mu(h_{opt} - h)$, the step of steepest descent, and each sample still lands off it.',
+    'At the bottom $h = h_{opt}$, the output still contains the music $s(n)$, so each single-sample kick $\\mu\\,y(n)\\,z(n) = \\mu\\,w(n)\\,s(n)$ pushes left or right according to their signs and averages to zero only across many samples.',
 }
 
 const TRACK_PREDICTION: PredictionRecord = {
@@ -152,7 +152,7 @@ const TRACK_PREDICTION: PredictionRecord = {
     { label: 'One in between', correct: true },
   ],
   answer:
-    'A small step averages over about $1/\\mu$ samples. That makes the gain steady and slow: by the time it has moved, the target is elsewhere, and the distance is mostly lag. A large step follows at once and pays in jitter, the spread of the step before. One part falls with $\\mu$ and the other rises, so the least sum is in between, and it moves up when the target drifts faster.',
+    'A tiny step averages over roughly $1/\\mu$ samples and lags behind the moving target, whereas a large step follows immediately at the cost of steady-state jitter. Because lag falls with $\\mu$ while jitter rises, an intermediate step minimizes their combined distance.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

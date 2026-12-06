@@ -85,21 +85,21 @@ const TITLE = 'How many past samples pin down a tone?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   one: {
     predict:
-      'A pure tone of unknown frequency. The predictor guesses each sample from the two before it, $\\hat{x}(n) = h_1\\,x(n-1) + h_2\\,x(n-2)$, and what it misses is the error $e(n)$. Seen from input to error, the filter is a polynomial with two zeros, drawn as crosses on the right. Slide them around the circle and watch the error.',
+      'This two-tap predictor estimates each sample of an unknown pure tone from the two before it, $\\hat{x}(n) = h_1\\,x(n-1) + h_2\\,x(n-2)$, leaving error $e(n)$. Its input-to-error polynomial has two zeros drawn as crosses on the right circle, so slide them around the circle and watch the error drop.',
     compare:
-      'The black marks are where the tone lives: a real tone of frequency $f_0$ is two points of the unit circle, at angles $\\pm 2\\pi f_0$. With the two zeros on those two points the error is exactly zero. The curve on the left is the error power for every place the zeros could stand.',
+      'The black marks show where the tone sits on the unit circle at angles $\\pm 2\\pi f_0$, and placing the two crosses on them drives the error exactly to zero. The curve on the lower left plots the error power across every frequency of the zeros.',
   },
   two: {
     predict:
-      'A second tone is added, at another frequency. From here the predictor is designed for you, as the Wiener filter of $Q$ taps, from the autocorrelation alone. The crosses are the $Q$ zeros it chose. Change $Q$ and watch the error.',
+      'A second tone joins the record, and the $Q$-tap Wiener predictor now places the $Q$ crosses automatically from the autocorrelation alone. Vary $Q$ and watch the error trace and lower bars.',
     compare:
-      'Two tones are four points of the circle. The error vanishes when every one of them has a zero on it, and each tap brings one zero. The bars are the error power that each length leaves on this record.',
+      'Two real tones place four black marks on the unit circle, so the error vanishes once all four have a cross on them at $Q = 4$. The lower bars plot the measured error power for each predictor length.',
   },
   noise: {
     predict:
-      'One thing changes: white noise is added to the two tones, the same record with noise on top. The predictor is still the Wiener filter of $Q$ taps, now designed for tones in noise. Set the noise and the number of taps.',
+      'White noise now rides on top of the two tones while the $Q$-tap Wiener predictor adapts to both. Adjust the tone-over-noise ratio and predictor length $Q$.',
     compare:
-      'The dashed line is the power of the noise. The bars are the measured error of each length, with the error its design promises marked on top. The zeros have left the circle: a zero exactly on a tone would let too much noise through.',
+      'The dashed line marks the white-noise power floor, and each bar compares measured error against the design value marked on top. The crosses pull slightly inside the unit circle because placing a zero directly on a tone lets more past noise through.',
   },
 }
 
@@ -112,7 +112,7 @@ const ONE_PREDICTION: PredictionRecord = {
     { label: 'Only with many more taps', correct: false },
   ],
   answer:
-    'A cosine of frequency $f_0$ obeys $x(n) = \\allowbreak {2\\cos(2\\pi f_0)\\,x(n-1)} - x(n-2)$ at every sample, whatever its amplitude and phase. So the taps $h_1 = 2\\cos 2\\pi f_0$ and $h_2 = -1$ predict it without error. The error filter $1 - h_1z^{-1} - h_2z^{-2}$ then has its two zeros on the unit circle at $e^{\\pm j2\\pi f_0}$. Nobody has to tell the Wiener predictor that frequency: the autocorrelation of the signal holds it.',
+    'Every cosine of frequency $f_0$ obeys $x(n) = \\allowbreak {2\\cos(2\\pi f_0)\\,x(n-1)} - x(n-2)$ regardless of amplitude or phase, so $h_1 = 2\\cos 2\\pi f_0$ and $h_2 = -1$ predict it with zero error. The resulting error filter $1 - h_1 z^{-1} - h_2 z^{-2}$ places its two zeros at $e^{\\pm j2\\pi f_0}$, which the Wiener predictor recovers from the autocorrelation alone.',
 }
 
 const NOISE_PREDICTION: PredictionRecord = {
@@ -124,7 +124,7 @@ const NOISE_PREDICTION: PredictionRecord = {
     { label: 'It falls to half the noise power', correct: false },
   ],
   answer:
-    'White noise has no memory: no past sample says anything about the next one, so its power $\\sigma_w^2$ passes straight into the error. The predictor can only remove what repeats. More taps still help, because the filter can spread its weights and carry in less of the noise of the past samples, so the error falls toward $\\sigma_w^2$ from above and never reaches it.',
+    'White noise has no correlation from sample to sample, so its power $\\sigma_w^2$ passes directly into the prediction error. Adding taps lets the predictor spread its weights and admit less noise from past samples, bringing the error down toward $\\sigma_w^2$ from above without reaching it.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

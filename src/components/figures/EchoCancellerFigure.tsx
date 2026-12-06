@@ -95,21 +95,21 @@ const TITLE = 'What does the canceller hold at this instant?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   learn: {
     predict:
-      'A hands-free call. The loudspeaker plays the far-end voice, the room returns it as an echo, and the microphone hears that echo with the near-end voice on top, 15 dB below it. A filter of six taps learns to subtract the echo, and what is left is sent to the far end. On the left is the whole call. On the right is the instant you choose: what is sent around it, and the six taps in use at that sample. Drag the instant from the start of the call.',
+      'In this hands-free call, the microphone hears the room’s echo of the far-end voice together with the near-end voice 15 dB below it, while a six-tap filter subtracts its echo estimate from what is sent. The left panel spans the whole call and the right panel inspects your selected instant and its six tap bars, so drag the instant forward from the start.',
     compare:
-      'On the right, the ink trace is the near-end voice, and the ink outlines are the room: the six taps that turn the far-end voice into the echo at that sample. Under the call, the green curve is how much of the echo the filter removes. The dot on it and everything on the right belong to the same sample.',
+      'On the right, the ink trace overlays the true near-end voice and the ink outlines mark the six true room taps at your instant. Below the call on the left, the green curve plots echo removal (ERLE) across the entire call, with its dot locked to the same sample.',
   },
   room: {
     predict:
-      'One thing changes: at sample 1200 the room becomes another one, with an echo just as loud. The call up to there is the same. Drag the instant across the change and watch the taps.',
+      'At sample 1200 the room switches to a new echo path of equal loudness after an identical first half. Drag the instant across sample 1200 and watch the six tap bars chase the change.',
     compare:
-      'The outlines are the room at the sample you chose, and they change all at once at sample 1200. The bars are the taps in use at that same sample, and they get there one update at a time. In between, the filter subtracts an echo that is no longer there.',
+      'The ink outlines jump immediately at sample 1200 to the new room taps, whereas the filter bars adapt one sample at a time and briefly subtract the outdated echo.',
   },
   voice: {
     predict:
-      'One thing changes: the room stays as it was, and from sample 1200 on the near-end speaker talks 10 dB louder. The call up to there is the same. Drag the instant across the change.',
+      'Here the room stays fixed while the near-end speaker talks 10 dB louder from sample 1200 onward. Drag the instant across the change and watch both the close-up and the tap bars.',
     compare:
-      'The outlines have not moved: the room is the same, and so are the best taps. The bars shake harder around them. Under the call, the dashed curve is the same call without the louder voice, sample for sample.',
+      'The ink outlines stay put because the optimal taps have not changed, yet the filter bars jitter more widely around them. Under the call, the dashed curve overlays the original quieter call sample for sample.',
   },
 }
 
@@ -122,7 +122,7 @@ const LEARN_PREDICTION: PredictionRecord = {
     { label: 'Mostly echo: the voice confuses the filter', correct: false },
   ],
   answer:
-    'The filter can only build combinations of the far-end samples $\\mathbf{x}(n)$, the ones the loudspeaker played. The echo is such a combination, $\\mathbf{c}^T\\mathbf{x}(n)$, so the taps can imitate it, and the error is least at $\\mathbf{h} = \\mathbf{c}$: the taps become the room. The near-end voice $v(n)$ is uncorrelated with $\\mathbf{x}(n)$, so no choice of taps removes any of it. What is sent is $e(n) = v(n) + (\\mathbf{c} - \\mathbf{h}(n))^T\\mathbf{x}(n)$: the voice, plus the echo that the taps still miss.',
+    'Because the filter only combines far-end samples $\\mathbf{x}(n)$, it can match the room echo $\\mathbf{c}^T\\mathbf{x}(n)$ at $\\mathbf{h} = \\mathbf{c}$ while leaving the uncorrelated near-end voice $v(n)$ untouched. What is sent is $e(n) = v(n) + (\\mathbf{c} - \\mathbf{h}(n))^T\\mathbf{x}(n)$, mostly the clean voice once the taps settle.',
 }
 
 const ROOM_PREDICTION: PredictionRecord = {
@@ -134,7 +134,7 @@ const ROOM_PREDICTION: PredictionRecord = {
     { label: 'Zeros: it starts again', correct: false },
   ],
   answer:
-    'The taps only change through their updates, one small hop per sample. At the sample of the change they are still the old room, so the filter subtracts an echo that is no longer there, and what is sent is mostly echo again. From there it learns as it did at the start of the call, while both people talk: the echo removed falls to a few decibels and climbs back as the taps close in on the new room.',
+    'The filter adapts only through incremental sample updates, so right after sample 1200 its taps still hold the old room and subtract an echo that no longer exists. ERLE drops sharply until subsequent updates steer the taps onto the new room path.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

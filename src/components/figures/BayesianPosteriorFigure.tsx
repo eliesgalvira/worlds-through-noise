@@ -116,27 +116,27 @@ const TITLE = 'One curve of belief, one number to report'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   multiply: {
     predict:
-      'Six vaccinated people are followed, and $\\theta$ is the probability that one falls ill. Before the trial, the dashed curve says how plausible each $\\theta$ was: the prior. After it, the amber curve says how well each $\\theta$ explains what was seen: the likelihood. Belief after the data is their product, value by value. Move the pointer and read the two heights.',
+      'Six vaccinated people are followed, and $\\theta$ is the chance of falling ill. The dashed curve is the prior before the trial and the amber curve is the likelihood of the observed count, so drag the rose pointer to read both heights at each $\\theta$.',
     compare:
-      'The blue curve is the product of the two heights at every $\\theta$, rescaled to unit area: the posterior. Its peak lies between the peak of the data and the region the prior favoured. Try the other priors and other counts.',
+      'The blue posterior curve multiplies the dashed prior by the amber likelihood at every $\\theta$ and rescales the area to 1. Its peak settles between the data peak and the region favored by the prior.',
   },
   square: {
     predict:
-      'The posterior is all that is known about $\\theta$ now. But somebody wants one number. Suppose that reporting $c$ when the truth is $\\theta$ costs $(\\theta - c)^2$. Drag your report along the axis and watch what it costs on average over the posterior.',
+      'Reporting one value $c$ when the truth is $\\theta$ incurs squared error $(\\theta - c)^2$. Drag your rose report along the axis and watch the average cost over the blue posterior in the strip below.',
     compare:
-      'The ink curve is the average cost of every report. It is a parabola whose lowest point stands under the balance point of the posterior, its mean. The peak of the posterior is another point of the same parabola, a little higher up.',
+      'The ink parabola shows the expected squared error of every report, reaching its minimum under the posterior mean where the curve balances. Because this posterior is lopsided, its peak sits slightly higher on the cost parabola.',
   },
   hit: {
     predict:
-      'One thing changes: the price. A report now counts only if it lands within $\\varepsilon$ of the truth, and misses all cost the same. The shaded slice of the posterior around your report is its chance of counting. Drag the report and look for the largest slice.',
+      'Now a report scores a hit whenever it lands within $\\varepsilon$ of $\\theta$, marked by the shaded slice of the blue posterior. Drag your report along the axis to maximize the area inside that window.',
     compare:
-      'The ink curve is the chance of a hit at every report. For a narrow window it is highest where the posterior itself is highest. Widen the window and watch the best report leave the peak.',
+      'The ink curve traces the hit probability of every report. For a narrow window the highest chance sits at the posterior peak, and widening $\\varepsilon$ shifts the best report away from the peak.',
   },
   wall: {
     predict:
-      'Another experiment. A voltage is known to lie between 0 and the 5 V of the supply, and nothing more: the prior is the dashed box. Four noisy readings average $\\bar{x}$, and the amber curve is the likelihood of that average. Drag $\\bar{x}$ past a wall.',
+      'A circuit voltage is bounded between 0 V and 5 V, giving the dashed box prior, while the amber likelihood tracks the average $\\bar{x}$ of four noisy readings. Drag $\\bar{x}$ past either wall.',
     compare:
-      'The posterior is the likelihood cut at the walls and rescaled. Where the average of the readings lies outside, the highest point left is on the wall itself, while the mean must stay inside, with the area.',
+      'Multiplying by the box prior slices the amber likelihood at 0 V and 5 V to form the blue posterior. When $\\bar{x}$ lies outside the supply range, the posterior peak clamps onto the wall while the mean stays strictly inside.',
   },
 }
 
@@ -149,7 +149,7 @@ const MULTIPLY_PREDICTION: PredictionRecord = {
     { label: 'Where the prior is highest, at 0', correct: false },
   ],
   answer:
-    'The product is high only where both curves are. The prior is lower at 0.83 than a little to its left, so it tips the peak toward smaller values, but the likelihood is close to zero where the prior is highest, and that end of the axis stays empty. With the decreasing prior the product is $\\theta^5(1-\\theta)^2$, which peaks at $5/7$.',
+    'The product is large only where both curves are substantial. Because the decreasing prior slopes upward to the left of $5/6$, it pulls the peak down to $5/7$ on $\\theta^5(1-\\theta)^2$, while the near-zero likelihood near 0 keeps that edge empty.',
 }
 
 const HIT_PREDICTION: PredictionRecord = {
@@ -161,7 +161,7 @@ const HIT_PREDICTION: PredictionRecord = {
     { label: 'The value the data alone give, 5/6', correct: false },
   ],
   answer:
-    'The chance of a hit is the area of the posterior inside the window around the report. A narrow window holds the most area where the curve is highest, so the best report tends to the peak as $\\varepsilon$ shrinks. That is what the name maximum a posteriori means. It also explains why this estimate is cheap: the peak can be found without rescaling the product to unit area.',
+    'Hit probability equals the posterior area inside the window around your report. As $\\varepsilon$ narrows, the most area concentrates under the highest point of the curve, approaching the MAP peak without needing the normalizing integral.',
 }
 
 const WALL_PREDICTION: PredictionRecord = {
@@ -173,7 +173,7 @@ const WALL_PREDICTION: PredictionRecord = {
     { label: 'The peak on the wall, the mean inside', correct: true },
   ],
   answer:
-    'Outside the walls the prior is zero, so the posterior is the likelihood cut at the walls and rescaled. With the average beyond the wall, the highest point left is the wall itself. The mean must lie strictly inside, because all of the area does. The value the data alone give is not a possible voltage at all.',
+    'Because the prior vanishes outside $[0, 5]$, the posterior is the likelihood truncated at the walls and renormalized. With $\\bar{x} = 6$ V beyond the wall, the highest surviving point sits on the 5 V wall while the mean stays strictly inside where the area lives.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

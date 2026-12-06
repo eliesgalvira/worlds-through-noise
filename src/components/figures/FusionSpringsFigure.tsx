@@ -85,21 +85,21 @@ const TITLE = 'Where do three unequal sensors agree?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   balance: {
     predict:
-      'Three sensors measure the same humidity. Each bar spans the reading of a sensor give or take its noise $\\sigma_i$: the first sensor is the sharpest and the third the vaguest. Your estimate opens on their plain average. Drag it to where you think the truth is.',
+      'Three horizontal bars show three humidity sensors, each spanning its reading give or take its noise spread $\\sigma_i$, with sensor 1 sharpest and sensor 3 widest. Starting from their plain average, drag the rose estimate to where you expect the true humidity.',
     compare:
-      'Each reading pulls your estimate toward itself with the distance between them divided by the variance of its sensor. The amber arrows are those pulls, drawn to one scale, and the ink arrow is their sum. Drag the estimate until the ink arrow vanishes.',
+      'Each amber arrow pulls your estimate toward its reading by the distance divided by $\\sigma_i^2$, and the ink arrow shows their sum. Drag your estimate until the ink net pull vanishes.',
   },
   repeat: {
     predict:
-      'One measurement cannot tell a good rule from a lucky one. So the true humidity is now held at 50 and the three sensors read it again and again. The marks are the first of those measurements, combined in three ways. Make sensor 1 worse and watch them.',
+      'Hold the true humidity at 50 and compare three combination rules on the same sensors. Raise the noise of sensor 1 to watch how each rule responds on the first trial.',
     compare:
-      'Each strip holds the same repetitions combined by one rule, and its bracket is the measured spread of that rule around the true humidity. Slide the noise of sensor 1 up and down and compare the three brackets.',
+      'Each strip collects 2000 repeated estimates for one rule, with its spread bracket around 50. Slide the noise of sensor 1 up and down to compare the three brackets.',
   },
   prior: {
     predict:
-      'The three sensors are as in the first step. One thing is added: old records say that the humidity is usually near 46, give or take a spread $\\sigma_\\theta$. That belief is drawn as a fourth bar. Your estimate opens on the balance of the three sensors.',
+      'The three sensors return with a fourth violet bar for old records centered at 46 with spread $\\sigma_\\theta$. Starting from the three-sensor balance, adjust $\\sigma_\\theta$ or drag your estimate.',
     compare:
-      'The belief pulls like a reading: its distance to your estimate divided by its variance. The violet arrow is that pull and the ink arrow is the sum of all four. The ring marks where the three sensors alone balanced.',
+      'The violet arrow adds one more pull weighted by $1/\\sigma_\\theta^2$, and the ink arrow sums all four pulls. The open ring marks where the three sensors balanced without the prior.',
   },
 }
 
@@ -112,7 +112,7 @@ const PRIOR_PREDICTION: PredictionRecord = {
     { label: 'All the way to 46', correct: false },
   ],
   answer:
-    'A Gaussian prior acts as one more reading, placed at its mean $\\mu_\\theta$ with stiffness $1/\\sigma_\\theta^2$. The new balance is the old one moved toward $\\mu_\\theta$ by the share of the total stiffness that the prior holds: $\\hat{\\theta}_{MAP} = \\alpha\\,\\hat{\\theta}_{ML} + (1 - \\alpha)\\,\\mu_\\theta$, with $\\alpha$ the share of the data. A vague prior holds a small share and a stubborn one a large share.',
+    'A Gaussian prior acts like one extra measurement at $\\mu_\\theta$ with precision $1/\\sigma_\\theta^2$. The MAP balance $\\hat{\\theta}_{MAP} = \\alpha\\,\\hat{\\theta}_{ML} + (1 - \\alpha)\\,\\mu_\\theta$ moves part of the way toward 46 in proportion to the prior’s share of total precision.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

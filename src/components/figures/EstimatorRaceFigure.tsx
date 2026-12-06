@@ -109,27 +109,27 @@ const TITLE = 'How far are the readings from their centre?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   distances: {
     predict:
-      'Six readings of one level, each off by noise of variance $\\sigma^2 = 1$. To estimate that variance you measure how far the readings lie from a centre and add the squares. Drag the centre and watch the sum under it.',
+      'Six noisy readings of one level sit on the top axis, each drawn with variance $\\sigma^2 = 1$. Drag the rose centre line to measure their squared distances and watch the sum drop in the strip underneath.',
     compare:
-      'The amber curve is the sum at every centre you could have chosen. It is lowest at the mean of the readings, $\\bar{x}$, and from there it rises by $N$ times the squared shift. The true level $m$ is one more centre on that curve, never the lowest.',
+      'The amber curve traces the sum of squared distances at every centre. It bottoms out at the sample mean $\\bar{x}$ and rises by $N$ times the squared shift from there, placing the true level $m$ higher on the curve.',
   },
   bias: {
     predict:
-      'In practice the true level is unknown, so the distances are measured from $\\bar{x}$. Call their sum of squares $S$. One experiment gives one estimate of the variance, $S$ divided by something. Draw more experiments and watch where $S/N$ and $S/(N-1)$ fall.',
+      'Because the true level is unknown, every experiment measures its sum of squares $S$ from its own sample mean $\\bar{x}$. Slide Experiments drawn to collect repeated estimates from $S/N$ and $S/(N - 1)$ against the dashed true variance.',
     compare:
-      'Each pile holds the 2000 estimates of one divisor, on the same sums. The bracket over a pile marks its centre and its spread. The distance from a centre to the dashed line is the bias of that divisor.',
+      'Each pile gathers all 2000 estimates for one divisor, with a bracket showing its mean and spread. The gap between a pile’s centre and the dashed line at 1 is the bias of that divisor.',
   },
   error: {
     predict:
-      'Now the divisor is yours. Every estimate is the same sum $S$ divided by $d$, so a larger divisor pulls the whole pile toward zero and narrows it. Drag the divisor and look for the smallest mean squared error.',
+      'Vary the divisor $d$ applied to every sum $S$ across the same 2000 experiments. Larger divisors pull the pile left toward zero while narrowing its width, so drag the rose point to search for the smallest mean squared error.',
     compare:
-      'The ink curve is the mean squared error of $S/d$, measured on the same 2000 sums. It is the amber band, the squared bias, plus the blue band, the variance. The amber band closes where the bias is zero, and the sum keeps falling past it.',
+      'The ink curve traces the total mean squared error across divisors, split into the amber squared-bias band and the blue variance band. Even though the amber band closes at $N - 1$, total error keeps falling past it.',
   },
   law: {
     predict:
-      'One thing changes: the noise is now uniform, bounded between two walls, with the same variance as before. The 2000 experiments are the same draws, reshaped. Drag the divisor again.',
+      'The same 2000 experiments are now reshaped into bounded uniform noise with the exact same variance $\\sigma^2 = 1$. Drag the divisor again to see whether the minimum shifts.',
     compare:
-      'The faint curve is the error under Gaussian noise, from the step before. The bias band has not moved: the centre of the pile depends on the variance alone. The variance band is thinner, and the lowest point of the curve has moved with it.',
+      'The faint curve recalls the Gaussian MSE from the previous step. While the amber bias band stays identical, uniform noise narrows the blue variance band and pulls the optimal divisor closer to $N$.',
   },
 }
 
@@ -142,7 +142,7 @@ const DISTANCES_PREDICTION: PredictionRecord = {
     { label: 'Midway between the two', correct: false },
   ],
   answer:
-    'The average of the readings is, by construction, the centre that makes the sum of squared distances smallest. Any other centre, the true level included, adds $N$ times its squared shift from $\\bar{x}$. So distances measured from $\\bar{x}$ come out too short, and their squares add up to less than the noise really spread.',
+    'The sample mean $\\bar{x}$ always minimizes the sum of squared distances, and any other centre adds $N(\\bar{x} - c)^2$ on top. Measuring from $\\bar{x}$ therefore understates the spread around the true mean $m$.',
 }
 
 const BIAS_PREDICTION: PredictionRecord = {
@@ -154,7 +154,7 @@ const BIAS_PREDICTION: PredictionRecord = {
     { label: 'Above the true variance', correct: false },
   ],
   answer:
-    'The gap of the first step, $N(\\bar{x} - m)^2$, averages one whole $\\sigma^2$, because $\\bar{x}$ has variance $\\sigma^2/N$. So the sum around $\\bar{x}$ averages $(N-1)\\sigma^2$ and not $N\\sigma^2$: fitting the centre to the data used up one of the $N$ readings. Dividing by $N$ centres on $\\frac{N-1}{N}\\sigma^2$, and dividing by $N - 1$ centres on $\\sigma^2$.',
+    'Because $N(\\bar{x} - m)^2$ averages to $\\sigma^2$, the centred sum $S$ averages to $(N - 1)\\sigma^2$ rather than $N\\sigma^2$. Dividing by $N$ therefore centres below the truth at $\\frac{N - 1}{N}\\sigma^2$, while dividing by $N - 1$ removes that bias.',
 }
 
 const LAW_PREDICTION: PredictionRecord = {
@@ -165,7 +165,7 @@ const LAW_PREDICTION: PredictionRecord = {
     { label: 'No, it moves with the law of the noise', correct: true },
   ],
   answer:
-    'Bounded noise has no far tails, so its sums of squares vary less from one experiment to the next. With less variance to buy off, shrinking the estimates pays less, and the best divisor comes down to about $N$. The bias did not change, since it depends on the variance alone. The best estimator is a property of the formula and the law together.',
+    'Bounded uniform noise lacks heavy tails, so its sums of squares vary less from experiment to experiment. With less variance to trade against bias, the optimal divisor shifts down toward $N$, showing that the best estimator depends on the noise distribution as well as the formula.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

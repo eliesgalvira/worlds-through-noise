@@ -111,27 +111,27 @@ const TITLE = 'How much does a signal resemble its own past?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   pair: {
     predict:
-      'Eight samples of a tone that repeats every 4 samples, in blue. The rose row is a copy of the same record, free to slide. Each sample of the copy faces one sample of the record, and the samples that stick out at the ends face nothing. Drag the copy, or use the arrow keys.',
+      'The blue stems are eight samples of a tone that repeats every 4 samples, and the rose row is a copy you can slide left or right. Overlapping samples face each other while samples past either end have no partner. Drag the rose copy or use the arrow keys to shift it.',
     compare:
-      'Under every pair stands the product of its two samples. Their sum is one number for this shift, drawn as a stem on the lag plot, with shifts to the left on the negative side. Slide to the other side and the same couples meet again.',
+      'The black bars show the product of each facing pair, and their sum divided by 8 becomes one blue stem on the lag plot below. Shifting left pairs the exact same couples as shifting right, so the stems stay symmetric around zero.',
   },
   divide: {
     predict:
-      'Each stem is a sum of products divided by 8, the length of the record. Slide the copy to shift 4 and set its stem against the one at shift 0.',
+      'Every blue stem divides its sum of pair products by 8, the full record length. Slide the rose copy to shift 4 and set that stem against the one at shift 0.',
     compare:
-      'The rings are the same sums divided by the number of pairs that made them. They sit on the memory of the tone, which never fades. The stems fall inside the dashed lines because fewer pairs face each other while the divisor stays at 8.',
+      'The green rings divide each sum by the number of overlapping pairs instead of 8, restoring the full repeating amplitude of the tone. The blue stems shrink inside the dashed green triangle because fewer pairs overlap while the divisor stays fixed at 8.',
   },
   spectrum: {
     predict:
-      'Now ask the lags a question by frequency. The rose curve on the lag plot is a cosine of the frequency you choose. Each stem is multiplied by the cosine above it and the results are added up: one height on the last plot. Drag the rose point there to try frequencies.',
+      'The rose cosine over the lag plot oscillates at the frequency $f$ you pick. Multiplying each stem by the cosine above it and summing the results gives one height on the bottom plot, so drag the rose point there to sweep across frequencies.',
     compare:
-      'The amber curve is that sum at every frequency, made from the stems divided by 8. It never goes below zero, and its area is the stem at shift 0. The thin green curve is made from the rings and goes negative where it is shaded red.',
+      'The amber curve sums the stems divided by 8 across every frequency, staying nonnegative everywhere with an area equal to the stem at shift 0. The thin green curve sums the rings divided by pair count instead and dips below zero in the red-shaded regions.',
   },
   signals: {
     predict:
-      'The same instrument on a longer record of 64 samples. Choose a signal, slide the copy and collect its stems one shift at a time. Then try frequencies on the last plot.',
+      'The same three plots now run on a 64-sample record. Pick one of the three signals below, slide the copy to trace its stems, and sweep the rose frequency probe along the bottom panel.',
     compare:
-      'All the stems at once. The rings are what the law of the signal expects of them. White noise keeps one stem, filtered noise a few, and the tone in noise all of them. By frequency that reads flat, low and narrow.',
+      'The green rings mark what the theoretical law expects at each shift. White noise keeps a single spike at shift 0 and a flat spectrum, filtered noise decays over a few lags with low-frequency power, and the tone in noise rings across all shifts with a sharp spectral peak.',
   },
 }
 
@@ -144,7 +144,7 @@ const PAIR_PREDICTION: PredictionRecord = {
     { label: 'No pattern, the products cancel', correct: false },
   ],
   answer:
-    'Half a period later a tone is its own mirror image. Every pair multiplies a positive sample by a negative one, or two zeros, so no product is positive and the sum is as negative as it can get. That sum, one per shift, is what the lag plot records.',
+    'Shifted by half a period, the tone mirrors itself in sign. Every facing pair multiplies opposite signs or two zeros, so every nonzero product is negative and their sum drops to its lowest value.',
 }
 
 const SPECTRUM_PREDICTION: PredictionRecord = {
@@ -156,7 +156,7 @@ const SPECTRUM_PREDICTION: PredictionRecord = {
     { label: 'Yes, with either divisor', correct: false },
   ],
   answer:
-    'With the divisor $N$ the total equals the squared size of the match between the record and a tone of frequency $f$, divided by $N$, and a square cannot be negative. Its area over one period is the lag at shift 0, the power of the record. Divided by the pairs, the lags are no longer the autocorrelation of any signal, and their total can sink below zero.',
+    'When every lag is divided by $N$, the cosine-weighted sum equals the squared magnitude of the signal’s match to a tone at frequency $f$ divided by $N$, so it can never be negative and its area equals the power at shift 0. Dividing each lag by its own pair count breaks that square identity and lets the curve dip below zero.',
 }
 
 const SIGNALS_PREDICTION: PredictionRecord = {
@@ -168,7 +168,7 @@ const SIGNALS_PREDICTION: PredictionRecord = {
     { label: 'For every shift, like the tone', correct: false },
   ],
   answer:
-    'Each sample of white noise is independent of the others, so its law gives $r(m) = 0$ for every $m \\neq 0$ and a flat spectrum. Filtered noise remembers for a few lags and its spectrum leans toward the low frequencies. A tone never forgets, and its spectrum piles up on one frequency. A finite record only approaches these laws: every stem away from shift 0 carries some chance.',
+    'Because white noise draws each sample independently, its true autocorrelation vanishes for every $m \\neq 0$ and its spectrum is flat. Filtered noise keeps correlation over several lags with energy at low frequencies, while a tone keeps oscillating across every lag and concentrates its spectrum at one frequency.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

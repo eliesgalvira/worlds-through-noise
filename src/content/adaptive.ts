@@ -5,10 +5,9 @@ export const adaptiveLesson: LessonRecord = {
   ordinal: '05',
   title: 'Adaptive filtering',
   thesis:
-    'Steepest descent rolls a ball down the Wiener bowl. LMS rolls the same ball in fog, NLMS and RLS pay for better eyesight, and Topic 5 is the price list.',
+    'Steepest descent walks down the Wiener bowl by its true slope, LMS walks by one noisy sample at a time, and NLMS and RLS pay extra arithmetic for steadier steps.',
   intro: [
-    'There are two reasons to stop solving the normal equations in one go. Inverting the matrix is expensive, and the world may not sit still long enough for its statistics to mean anything. Steepest descent answers the first with a loop that walks down the error bowl of Topic 4. LMS answers both by walking with the crudest reading of the slope there is: the one a single sample gives.',
-    'Three things can be watched in every figure of this page: how long a step may be before the walk breaks down, how fast the walk gets down when the bowl is stretched, and what the cheap slope goes on costing after the walk has arrived. The last two modules go after the weak points, an input that changes power and a bowl that is stretched, and then put the algorithms to work on a real job: taking the echo out of a hands-free call.',
+    'Solving the normal equations directly is costly for long filters and breaks whenever signal statistics drift. Adaptive filters replace matrix inversion with a sample-by-sample loop down the error bowl, trading stability limits, speed and steady-state jitter across steepest descent, LMS, NLMS and RLS.',
   ],
   modules: [
     {
@@ -16,33 +15,33 @@ export const adaptiveLesson: LessonRecord = {
       title: 'Rolling downhill',
       question:
         'Why does one step size get down the bowl, another crawl, and a third fly off it?',
-      trap: 'Steepest descent replaces the matrix inversion of Topic 4 with a loop: $\\mathbf{h}_{k+1} = \\mathbf{h}_k - \\mu(\\mathbf{R}_x\\mathbf{h}_k - \\mathbf{r}_{xd})$. The term in parentheses is half the slope of the error bowl where the filter stands, and the step size $\\mu$ says how far to move for a given slope. The loop is easy to memorize, and then a limit on $\\mu$ arrives as a commandment, set by one eigenvalue of $\\mathbf{R}_x$. Why that eigenvalue, and why that number?',
+      trap: 'Steepest descent replaces matrix inversion with the loop $\\mathbf{h}_{k+1} = \\mathbf{h}_k - \\mu(\\mathbf{R}_x\\mathbf{h}_k - \\mathbf{r}_{xd})$, stepping against the bowl’s gradient by a step size $\\mu$. Memorizing the stability ceiling $2/\\lambda_{\\max}$ as a standalone formula hides why one eigenvalue governs breakdown while another governs how slowly the filter converges.',
       object:
-        'Put a ball on the bowl of Topic 4. Each iteration reads the slope where the ball stands and hops against it, by the slope times $\\mu$. The bowl has two axes of its own, the eigenvectors of $\\mathbf{R}_x$: one across the valley, where it is steep, and one along it, where it is shallow. Its curvatures along them are the eigenvalues $\\lambda_{\\max}$ and $\\lambda_{\\min}$. The bowl of the figure is the stretched one of the slides, a two-tap predictor of a narrowband signal, with eigenvalues 6.825 and 0.525.',
+        'The left panel draws the stretched two-tap error bowl from above, with level rings around the green optimal filter, the rose filter point and its red next-hop arrow. Its principal axes are the eigenvectors of $\\mathbf{R}_x$, with steep curvature $\\lambda_{\\max} = 6.825$ across the valley and shallow curvature $\\lambda_{\\min} = 0.525$ along it, while the right panel tracks the error over hops on a logarithmic scale.',
       payoff:
-        'Along the axes of the bowl a hop has no cross terms. The ball is two balls, one on each axis, and one hop multiplies the distance of each from the bottom by a factor of its own, $1 - \\mu\\lambda_i$. In the figure the amber leg is the steep one and the blue leg the shallow one, and on the logarithmic panel each falls along its own straight line. Everything else is read off that factor. The descent holds while every $|1 - \\mu\\lambda_i| < 1$, and the steepest axis is the first to break the rule: $0 < \\mu < 2/\\lambda_{\\max}$. When the eigenvalues are unknown the trace is a safe stand-in, $2/\\operatorname{tr}(\\mathbf{R}_x) = 2/(Q P_x)$, because the trace is the sum of all the eigenvalues and so at least the largest. A stretched bowl is slow because the step that suits the steep axis hardly moves the ball along the shallow one, and $\\mu_{opt} = 2/(\\lambda_{\\max} + \\lambda_{\\min})$ is the step where the two factors are equal in size. Regularization adds $\\alpha$ to every eigenvalue the descent feels, which helps the small one far more than the large one. Its price is the third step of the figure: the ball rests at $\\mathbf{h}_r$, beside the bottom, with an excess error $\\Delta\\xi(\\mathbf{h}_r) > 0$ that no number of hops removes.',
+        'Along the eigenvectors of $\\mathbf{R}_x$, the two coordinates decouple so each hop multiplies the distance along axis $i$ by $1 - \\mu\\lambda_i$. In the figure, the amber steep leg and blue shallow leg each decay along their own straight line on the logarithmic plot. Convergence holds while every $|1 - \\mu\\lambda_i| < 1$, which breaks first along the steepest axis at $\\mu = 2/\\lambda_{\\max}$, or safely below $2/\\operatorname{tr}(\\mathbf{R}_x) = 2/(Q P_x)$ when eigenvalues are unknown. A stretched bowl forces a compromise because a step small enough to keep the steep axis stable barely moves the shallow axis, balanced best at $\\mu_{opt} = 2/(\\lambda_{\\max} + \\lambda_{\\min})$. Adding regularization $\\alpha$ lifts every eigenvalue to $\\lambda_i + \\alpha$, rounding the bowl and speeding convergence at the cost of resting at $\\mathbf{h}_r$ with permanent excess error $\\Delta\\xi(\\mathbf{h}_r) > 0$.',
       equations: [
         {
           sentence:
-            'Each part of the error along an axis of the bowl shrinks by itself, by a factor set by the eigenvalue of that axis.',
+            'Along each principal axis of the bowl, one hop scales the corresponding error component by $1 - \\mu\\lambda_i$.',
           latex:
             'z_{k,i} = (1 - \\mu\\lambda_i)^{k}\\, z_{0,i}, \\qquad 0 < \\mu < \\frac{2}{\\lambda_{\\max}}',
           caption:
-            '$\\mathbf{z}_k = \\mathbf{U}^H(\\mathbf{h}_k - \\mathbf{h}_{opt})$ is the error along the axes of the bowl: the two legs of the figure. With regularization, read $\\lambda_i + \\alpha$ for $\\lambda_i$ and $\\mathbf{h}_r$ for $\\mathbf{h}_{opt}$.',
+            'Here $\\mathbf{z}_k = \\mathbf{U}^H(\\mathbf{h}_k - \\mathbf{h}_{opt})$ holds the amber and blue error legs along the bowl’s axes. Under regularization, replace $\\lambda_i$ with $\\lambda_i + \\alpha$ and $\\mathbf{h}_{opt}$ with $\\mathbf{h}_r$.',
         },
         {
           sentence:
-            'Without eigenvalues, bound the step with the trace. With them, balance the two worst axes.',
+            'The trace yields a safe stability ceiling without eigenvalues, while balancing the two extreme axes gives the fastest step.',
           latex:
             '0 < \\mu \\le \\frac{2}{\\operatorname{tr}(\\mathbf{R}_x)} = \\frac{2}{Q\\,P_x}, \\qquad \\mu_{opt} = \\frac{2}{\\lambda_{\\max}+\\lambda_{\\min}}',
         },
         {
           sentence:
-            'The number of iterations that shrinks every part by $\\epsilon$ grows with the spread of the eigenvalues, and $\\alpha$ reduces that spread.',
+            'The iterations required to shrink every mode by $\\epsilon$ scale with the eigenvalue ratio, which regularization $\\alpha$ compresses.',
           latex:
             'N_{it} \\ge \\frac{-\\ln\\epsilon}{2\\beta}\\,\\frac{\\lambda_{\\max}+\\alpha}{\\lambda_{\\min}+\\alpha}, \\qquad \\mu = \\beta\\,\\frac{2}{\\lambda_{\\max}+\\alpha}',
           caption:
-            'For a small fraction $\\beta$ of the limit, so that $\\ln(1 - \\mu(\\lambda_{\\min}+\\alpha)) \\approx -\\mu(\\lambda_{\\min}+\\alpha)$.',
+            'This bound uses the small-step approximation $\\ln(1 - \\mu(\\lambda_{\\min}+\\alpha)) \\approx -\\mu(\\lambda_{\\min}+\\alpha)$ for a small fraction $\\beta$ of the stability limit.',
         },
       ],
       prediction: {
@@ -54,10 +53,10 @@ export const adaptiveLesson: LessonRecord = {
           { label: 'Twelve thirteenths of it', correct: true },
         ],
         answer:
-          'One hop multiplies the part of the error along each axis of the bowl by $1 - \\mu\\lambda_i$. With $\\mu = 1/\\lambda_{\\max}$ the steep factor is $0$ and the shallow one is $1 - \\lambda_{\\min}/\\lambda_{\\max} = 1 - 1/13 \\approx 0.92$. The steep part is gone in a single hop and the shallow part has hardly moved, which is the long crawl along the valley. A step that suits one axis does not suit the other, and the more the bowl is stretched, the worse the best compromise is.',
+          'Each hop scales mode $i$ by $1 - \\mu\\lambda_i$. Setting $\\mu = 1/\\lambda_{\\max}$ zeroes the steep component in one step while scaling the shallow component by $1 - \\lambda_{\\min}/\\lambda_{\\max} = 1 - 1/13 \\approx 0.92$, leaving a slow crawl down the valley whenever the eigenvalue spread is large.',
       },
       transfer:
-        'Final Jun 2025, Ex. 3: speech is highly correlated and makes the canceller crawl. Show that the descent with $\\mathbf{R}_x + \\alpha\\mathbf{I}$ converges to $\\mathbf{h}_r$ for $0 < \\mu < 2/(\\lambda_{\\max}+\\alpha)$, and price the excess error of $\\mathbf{h}_r$ along each axis of the bowl. The workbook below walks it.',
+        'For a correlated speech input that stretches the error bowl, show that steepest descent on $\\mathbf{R}_x + \\alpha\\mathbf{I}$ converges to $\\mathbf{h}_r$ for $0 < \\mu < 2/(\\lambda_{\\max}+\\alpha)$ and compute the resulting excess error along each principal axis. The worked problem below walks every step.',
       examRefs: [
         'Slides T5 Examples 2–3: spread 1.71 against 13, trajectories, $\\mu = 0.25$ converges and $\\mu = 0.2934$ diverges',
         'Final Jun 2025, Ex. 3: regularization against the spread of the eigenvalues',
@@ -68,35 +67,35 @@ export const adaptiveLesson: LessonRecord = {
       title: 'Descending in fog',
       question:
         'What does LMS lose by reading the slope from a single sample, and what does it buy?',
-      trap: 'LMS is steepest descent with the slope replaced by what one sample says of it: $\\mathbf{h}(n+1) = \\mathbf{h}(n) + \\mu\\,\\mathbf{x}(n)\\,e^*(n)$, where $e(n)$ is the error the filter has just made on sample $n$. It looks like steepest descent with a typo: where did the expectation go? And the slides give its result a name, misadjustment, that sounds like a nuisance of the implementation and not like a law.',
+      trap: 'Least mean squares (LMS) replaces the expected gradient in steepest descent with a single sample product, $\\mathbf{h}(n+1) = \\mathbf{h}(n) + \\mu\\,\\mathbf{x}(n)\\,e^*(n)$. Treating that substitution as a minor implementation shortcut misses why the filter never comes to rest at the bottom and keeps a steady-state excess error called misadjustment.',
       object:
-        'The canceller of Topic 4 with a clean reference is the smallest place to watch it. One microphone hears music plus jackhammer, $x(n) = s(n) + w(n)$, the other hears the jackhammer alone, $y(n) = w(n)$, and a single gain $h$ gives the output $z(n) = x(n) - h\\,y(n)$. Its error power is a parabola in $h$, and steepest descent would roll a ball down it by the true slope. LMS has to do without the parabola. From each sample it takes the product of the two signals it does have, $y(n)\\,z(n)$, and moves the gain by $\\mu$ times that.',
+        'The figure places LMS on the one-knob canceller with a clean reference, where microphone 1 hears music plus jackhammer $x(n) = s(n) + w(n)$, microphone 2 hears only the jackhammer $y(n) = w(n)$, and the output is $z(n) = x(n) - h\\,y(n)$. The left panel plots the error-power parabola with the rose gain ball, while the right panel displays the reference, output and sample-by-sample update kicks $\\mu\\,y(n)\\,z(n)$.',
       payoff:
-        'One sample gives the kick $\\mu\\,y(n)\\,z(n) = \\mu\\,w(n)\\,s(n) + \\mu\\,w^2(n)\\,(h_{opt} - h)$. Its average is $\\mu(h_{opt} - h)$, the step of steepest descent, which is why the ink line of the first step stands where the descent would land. But the first term does not care where the ball is. It is there at the bottom too, so the gain never rests. The walk settles into a spread around $h_{opt}$ that the slides give as $\\sigma_h^2 \\approx \\frac{\\mu}{2}\\xi_{\\min}$ for a small step, the blue band of the second step, and the chord across the parabola is what that spread costs: an error power of $\\xi_{\\min} + \\sigma_h^2$ on average. For this canceller the output SNR is then $2/\\mu$. Halve the step and the SNR doubles, and the walk takes twice as long to arrive. With the Gaussian reference of the figure the spread is exactly $\\mu/(2 - 3\\mu)$: close to $\\mu/2$ while the step is small, and with no finite value from $\\mu = 2/3$ on, far below the $2/P_y$ that keeps the mean of the gain converging. And when the best gain moves, the third step shows the other side of the same coin. A small step lags and a large one jitters, so the step that tracks best is neither.',
+        'Each single-sample kick expands as $\\mu\\,y(n)\\,z(n) = \\mu\\,w(n)\\,s(n) + \\mu\\,w^2(n)\\,(h_{opt} - h)$. Its expectation is the steepest-descent step $\\mu(h_{opt} - h)$ marked by the ink line, yet the random term $\\mu\\,w(n)\\,s(n)$ persists even at $h_{opt}$ so the gain continues to jitter. For small steps the settled variance is $\\sigma_h^2 \\approx \\frac{\\mu}{2}\\xi_{\\min}$, shown by the blue band, raising mean error power along the ink chord to $\\xi_{\\min} + \\sigma_h^2$ and setting output SNR to $2/\\mu$. Halving $\\mu$ doubles the steady-state SNR while doubling convergence time. Under the Gaussian reference simulated here, the exact steady variance $\\mu/(2 - 3\\mu)$ blows up at $\\mu = 2/3$, well below the mean-convergence bound $2/P_y$. When the target gain itself drifts in the third step, a tiny step lags behind while a large step jitters, placing the lowest tracking error in between.',
       equations: [
         {
           sentence:
-            'Replace the expectation by the sample: the whole algorithm is one product and one nudge for each coefficient.',
+            'Replacing the expected gradient with one sample yields an update requiring one product and one addition per tap.',
           latex:
             '\\mathbf{h}(n+1) = \\mathbf{h}(n) + \\mu\\,\\mathbf{x}(n)\\,e^*(n), \\qquad e(n) = d(n) - \\mathbf{h}^H(n)\\mathbf{x}(n)',
           caption:
-            'It converges in the mean for the same $0 < \\mu < 2/\\lambda_{\\max}$ as steepest descent. In the canceller of the figure the filter input is $y(n)$ and the error is the output $z(n)$, so the nudge is $\\mu\\,y(n)\\,z(n)$.',
+            'The mean weight converges over the same range $0 < \\mu < 2/\\lambda_{\\max}$ as steepest descent. For the scalar canceller, the filter input is $y(n)$ and the error is $z(n)$, giving the update $\\mu\\,y(n)\\,z(n)$.',
         },
         {
           sentence:
-            'The fog never clears: once the walk has arrived, the coefficients keep a variance and the error keeps an excess.',
+            'Because single-sample noise persists at the bottom, settled LMS weights retain a variance and an excess error called misadjustment.',
           latex:
             '\\operatorname{Cov}(\\mathbf{h}(n)) \\approx \\frac{\\mu}{2}\\,\\xi_{\\min}\\,\\mathbf{I}, \\qquad \\mathcal{M} = \\frac{\\xi - \\xi_{\\min}}{\\xi_{\\min}} \\approx \\frac{\\mu}{2}\\operatorname{tr}(\\mathbf{R}_x)',
           caption:
-            'Both hold for small steps. The trace appears because $\\Delta\\xi = \\operatorname{tr}(\\mathbf{R}_x\\operatorname{Cov}(\\mathbf{h}))$.',
+            'Both expressions hold for small $\\mu$, where the trace enters through the excess error $\\Delta\\xi = \\operatorname{tr}(\\mathbf{R}_x\\operatorname{Cov}(\\mathbf{h}))$.',
         },
         {
           sentence:
-            'For the canceller of one gain with a Gaussian reference the spread obeys an exact recursion, and its steady value is the blue band of the figure.',
+            'For the scalar canceller with a Gaussian reference, the weight variance satisfies an exact recursion that draws the blue band.',
           latex:
             'E\\{\\delta^2(n+1)\\} = (1 - 2\\mu + 3\\mu^2)\\,E\\{\\delta^2(n)\\} + \\mu^2 \\;\\Longrightarrow\\; \\sigma_h^2 = \\frac{\\mu}{2 - 3\\mu}',
           caption:
-            'Here $\\delta(n) = h(n) - h_{opt}$ and $P_y = \\xi_{\\min} = 1$. It follows from $\\delta(n+1) = (1 - \\mu w^2(n))\\,\\delta(n) + \\mu\\,w(n)\\,s(n)$ and $E\\{w^4\\} = 3$. For a small step it is the $\\frac{\\mu}{2}\\xi_{\\min}$ of the slides, and from $\\mu = 2/3$ on it has no finite value. The figure prints the variance measured on 25 walks beside both.',
+            'With $\\delta(n) = h(n) - h_{opt}$ and $P_y = \\xi_{\\min} = 1$, using $E\\{w^4\\} = 3$ produces this exact steady variance. It agrees with the small-step approximation $\\frac{\\mu}{2}\\xi_{\\min}$ near zero and diverges at $\\mu = 2/3$, right beside the 25-walk measurement in the figure.',
         },
       ],
       prediction: {
@@ -108,10 +107,10 @@ export const adaptiveLesson: LessonRecord = {
           { label: 'Nothing: the noise is the same', correct: false },
         ],
         answer:
-          'The variance halves, about. Half the step makes every kick half as long, which alone would quarter the variance. But the pull back toward the bottom is $\\mu(h_{opt} - h)$ on average, and it is halved too, so each kick is undone half as fast. The balance leaves a variance in proportion to the step: $\\frac{\\mu}{2}\\xi_{\\min}$ for a small one, and for this Gaussian reference exactly $\\mu/(2 - 3\\mu)$, which is $0.0270$ and then $0.0130$.',
+          'The weight variance cuts roughly in half. Halving $\\mu$ cuts each random kick in half, which by itself would quarter its variance, while also halving the restoring pull $\\mu(h_{opt} - h)$ so perturbations fade twice as slowly. Together those effects make variance proportional to $\\mu$, dropping here from $0.0270$ to $0.0130$ under $\\mu/(2 - 3\\mu)$.',
       },
       transfer:
-        'Final Jun 2026, Ex. 2, parts e to g: write $c(n) = y(n)\\,z(n)$ for the scalar canceller, use $\\operatorname{Cov}(h) = \\frac{\\mu}{2}\\xi_{\\min}$ to get $\\sigma_h^2$, and express the output SNR as a function of $\\mu$. The figure is this exercise, and the workbook below walks it.',
+        'For the scalar canceller driven by LMS, write the sample update $c(n) = y(n)\\,z(n)$, obtain the steady weight variance $\\sigma_h^2$ from $\\operatorname{Cov}(h) \\approx \\frac{\\mu}{2}\\xi_{\\min}$, and express the output SNR as a function of $\\mu$. The worked problem below walks parts e to g.',
       examRefs: [
         'Final Jun 2026, Ex. 2 (e–g): LMS on the scalar canceller, SNR against $\\mu$',
         'Slides T5 §3: convergence in the mean, covariance of the coefficients, misadjustment',
@@ -122,35 +121,35 @@ export const adaptiveLesson: LessonRecord = {
       title: 'Three pairs of eyes',
       question:
         'When the input gets louder, or stretches the bowl, or the system changes, which algorithm copes and what does it cost?',
-      trap: 'A step size for LMS is chosen for one input power and one bowl, and both belong to the input, not to you. A speaker gets louder, and every eigenvalue grows. The input is strongly correlated, and the bowl stretches. Normalized LMS (NLMS) and recursive least squares (RLS) are usually listed as two more recursions to memorize, with no word on what each one is for.',
+      trap: 'A fixed LMS step size assumes a fixed input power and a fixed bowl shape, both controlled by the incoming signal. When a speaker gets louder every eigenvalue scales up, and when samples correlate strongly the bowl stretches. Memorizing normalized LMS (NLMS) and recursive least squares (RLS) as extra update formulas hides which failure mode each algorithm fixes.',
       object:
-        'Give the walker in the fog better equipment. LMS moves the filter by $\\mu\\,e(n)\\,\\mathbf{x}(n)$. NLMS carries a power meter: it divides its step by $\\varepsilon + \\|\\mathbf{x}(n)\\|^2$, the energy now in the filter. RLS carries a map: it keeps a running estimate $\\hat{\\mathbf{R}}_x(n)$ of the whole bowl, in which older samples fade by a factor $\\lambda$ at every step, and it goes straight to the bottom of that estimated bowl. In the figure all three learn the same system of two taps from the same data. This $\\lambda$ without a subscript is the forgetting factor, not an eigenvalue.',
+        'All three algorithms identify the same two-tap system from identical data: LMS steps by $\\mu\\,e(n)\\,\\mathbf{x}(n)$, NLMS divides that step by the instantaneous input energy $\\varepsilon + \\|\\mathbf{x}(n)\\|^2$, and RLS maintains an exponentially faded correlation estimate $\\hat{\\mathbf{R}}_x(n)$ with forgetting factor $\\lambda$ to solve the normal equations at every sample. Here $\\lambda$ without a subscript denotes the forgetting factor. The first step shows one update on the two-tap plane with a dashed distance ruler to the sample’s solution line, and the later steps plot learning curves across 400 samples.',
       payoff:
-        'One sample leaves a whole line of filters that would have explained it, and an update moves the filter straight toward that line, along $\\mathbf{x}(n)$. The share of the way that LMS covers is $\\mu\\|\\mathbf{x}(n)\\|^2$. It grows with the energy of the sample, lands beyond the line past 1, and lands further away than it started past 2. That is the whole story of the power jump: four times the power is four times the share, and a step that was comfortable becomes one that overshoots on a good part of the samples, although $\\mu$ may still be under the $2/\\lambda_{\\max}$ that only keeps the mean converging. NLMS covers $\\tilde{\\mu}\\|\\mathbf{x}(n)\\|^2/(\\varepsilon + \\|\\mathbf{x}(n)\\|^2)$, close to $\\tilde{\\mu}$ at every level, which makes it the usual choice for speech. It still crawls on a stretched bowl, because one number per sample cannot make a bowl round. RLS can: multiplying the hop by its estimate of $\\mathbf{R}_x^{-1}$ rounds every bowl, at about $3Q^2$ products per sample where LMS needs $2Q$. And every one of the three has a knob with the same trade inside. $\\mu$, $\\tilde{\\mu}$ and $1 - \\lambda$ all say how much to trust the newest sample: trust it more and the filter follows a change sooner, on a noisier floor.',
+        'Every single sample defines an ink line of filters consistent with that observation, and LMS and NLMS both jump perpendicularly toward it along $\\mathbf{x}(n)$. LMS covers the fraction $\\mu\\|\\mathbf{x}(n)\\|^2$ of the distance, overshooting past 1 and moving farther away past 2, so quadrupling input power quadruples the jump share and destabilizes previously safe steps even while $\\mu < 2/\\lambda_{\\max}$. NLMS divides out the input energy to cover roughly $\\tilde{\\mu}$ at any loudness, making it standard for speech, though a scalar step still crawls along a stretched bowl. RLS pre-multiplies by $\\hat{\\mathbf{R}}_x^{-1}(n)$ to whiten every bowl at roughly $3Q^2$ products per sample compared to $2Q$ for LMS. Across all three, $\\mu$, $\\tilde{\\mu}$ and $1 - \\lambda$ govern the same trade-off: trusting newer samples more tracks abrupt changes faster on a noisier floor.',
       equations: [
         {
           sentence:
-            'NLMS is LMS with the step divided by the input energy in the filter, so scaling the input changes nothing.',
+            'NLMS divides the LMS step by the input energy inside the filter so scaling the signal leaves the fractional hop unchanged.',
           latex:
             '\\mathbf{h}(n+1) = \\mathbf{h}(n) + \\frac{\\tilde{\\mu}}{\\varepsilon + \\|\\mathbf{x}(n)\\|^2}\\,\\mathbf{x}(n)\\,e^*(n), \\qquad 0 < \\tilde{\\mu} < 2',
           caption:
-            'The slides write it as $\\mu(n) = \\frac{2\\alpha}{P_{\\min} + Q\\hat{P}_x(n)}$ with $0 < \\alpha < 1$: $\\tilde{\\mu} = 2\\alpha$, and $\\varepsilon = P_{\\min}$ keeps the step finite in silences. The figure runs it with $\\tilde{\\mu} = 0.5$.',
+            'Written with $0 < \\alpha < 1$ and power estimate $\\hat{P}_x(n)$, $\\mu(n) = \\frac{2\\alpha}{P_{\\min} + Q\\hat{P}_x(n)}$ matches $\\tilde{\\mu} = 2\\alpha$ and $\\varepsilon = P_{\\min}$, which prevents division by zero during silence. The figure runs NLMS with $\\tilde{\\mu} = 0.5$.',
         },
         {
           sentence:
-            'RLS solves the normal equations of Topic 4 at every sample, with averages that fade exponentially.',
+            'RLS solves the normal equations at every sample using correlation estimates that fade older observations by $\\lambda$.',
           latex:
             '\\mathbf{h}(n) = \\hat{\\mathbf{R}}_x^{-1}(n)\\,\\hat{\\mathbf{r}}_{xd}(n), \\qquad \\hat{\\mathbf{R}}_x(n) = \\lambda\\hat{\\mathbf{R}}_x(n-1) + \\mathbf{x}(n)\\mathbf{x}^T(n)',
           caption:
-            'Real signals. $\\hat{\\mathbf{r}}_{xd}(n)$ fades in the same way with $\\mathbf{x}(n)d(n)$. The memory is about $1/(1-\\lambda)$ samples: the band over the last step of the figure.',
+            'Shown for real signals, with $\\hat{\\mathbf{r}}_{xd}(n)$ updated identically from $\\mathbf{x}(n)d(n)$. The effective memory spans about $1/(1-\\lambda)$ samples, drawn as the shaded band in the final step.',
         },
         {
           sentence:
-            'The matrix inversion lemma updates the inverse $\\mathbf{P}(n) = \\hat{\\mathbf{R}}_x^{-1}(n)$ directly: no inversion, only products, about $3Q^2$ of them.',
+            'The matrix inversion lemma updates $\\mathbf{P}(n) = \\hat{\\mathbf{R}}_x^{-1}(n)$ directly in about $3Q^2$ products without inverting a matrix.',
           latex:
             '\\begin{aligned} \\mathbf{k}(n) &= \\frac{\\mathbf{P}(n-1)\\mathbf{x}(n)}{\\lambda + \\mathbf{x}^T(n)\\mathbf{P}(n-1)\\mathbf{x}(n)} \\\\ \\mathbf{h}(n) &= \\mathbf{h}(n-1) + \\mathbf{k}(n)\\left(d(n) - \\mathbf{h}^T(n-1)\\mathbf{x}(n)\\right) \\\\ \\mathbf{P}(n) &= \\lambda^{-1}\\left(\\mathbf{P}(n-1) - \\mathbf{k}(n)\\mathbf{x}^T(n)\\mathbf{P}(n-1)\\right) \\end{aligned}',
           caption:
-            'Start from $\\mathbf{h}(0) = \\mathbf{0}$ and $\\mathbf{P}(0) = \\delta^{-1}\\mathbf{I}$ with a small $\\delta$. Compare the second line with LMS: the gain $\\mathbf{k}(n)$ takes the place of $\\mu\\,\\mathbf{x}(n)$. Here $\\mathbf{h}(n)$ has already used sample $n$, and in LMS that filter is called $\\mathbf{h}(n+1)$.',
+            'Initialize at $\\mathbf{h}(0) = \\mathbf{0}$ and $\\mathbf{P}(0) = \\delta^{-1}\\mathbf{I}$ for small $\\delta$. The Kalman gain $\\mathbf{k}(n)$ plays the role of $\\mu\\,\\mathbf{x}(n)$ in LMS, with $\\mathbf{h}(n)$ already incorporating sample $n$.',
         },
       ],
       prediction: {
@@ -162,10 +161,10 @@ export const adaptiveLesson: LessonRecord = {
           { label: 'Both break down', correct: false },
         ],
         answer:
-          'LMS breaks down and NLMS carries on. Four times the power makes every sample twice as large, and the share of the way that an LMS update covers, $\\mu\\|\\mathbf{x}(n)\\|^2$, four times as large. Before the jump that share was $0.5$ on average. After it the average is $2$, the share at which a hop ends as far from its line as it began, and more than a third of the hops end further. The taps run off. The step is still under the bound $2/\\lambda_{\\max} = 0.5$ of the louder input, but that bound only keeps the mean of the taps converging. NLMS divides by the energy that grew, covers the share it covered before, and goes on.',
+          'LMS breaks down while NLMS stays steady. Quadrupling input power scales the fractional LMS hop $\\mu\\|\\mathbf{x}(n)\\|^2$ by four, lifting its average from $0.5$ to $2$ so many individual updates land farther from the solution line than they started and drive the weights unstable even below the mean bound $2/\\lambda_{\\max} = 0.5$. NLMS divides out the larger energy and preserves its hop fraction.',
       },
       transfer:
-        'Collection, Ex. 5.7(7): only the far-end speaker talks, and their power drops. Argue from $\\mathbf{R}_x \\to a\\,\\mathbf{R}_x$ with $a < 1$ what happens to $\\mathbf{h}_{opt}$, to the spread, to the admissible $\\mu$, to the speed of LMS and to its misadjustment. Then say which of these NLMS restores.',
+        'When a far-end speaker’s power drops so $\\mathbf{R}_x \\to a\\,\\mathbf{R}_x$ with $a < 1$, determine how $\\mathbf{h}_{opt}$, the eigenvalue spread, the admissible $\\mu$, convergence speed and misadjustment respond under LMS, and identify which quantities NLMS keeps invariant.',
       examRefs: [
         'Slides T5 §3: NLMS, and LMS against NLMS on a speech predictor (Example 4)',
         'Slides T5 §3 names RLS as the costlier alternative that converges faster. Its recursion here is extra material',
@@ -177,27 +176,27 @@ export const adaptiveLesson: LessonRecord = {
       title: 'The echo in the room',
       question:
         'How does a hands-free phone keep the far end from hearing its own echo, while the room changes and the other person talks?',
-      trap: 'An echo canceller seems to need silence. The microphone hears the echo of the loudspeaker and the near-end speaker at once, the filter is told to make its error small, and the error has a person talking in it. Why does it not cancel the person too? And when the error never goes to zero, is the filter failing?',
+      trap: 'In a hands-free call, the microphone captures both the loudspeaker echo and the near-end person talking, and the adaptive filter drives its output error as small as possible. Because the local speaker sits inside that error, it is tempting to expect the filter to cancel the person too or to treat the remaining error power as a defect.',
       object:
-        'Two sounds reach the microphone. One is the far-end voice $x(n)$ after the room: a copy of something the phone already has, filtered by the echo path $\\mathbf{c}$. The other is the near-end voice $v(n)$, which the phone has never seen. The adaptive filter has six taps. It builds a combination of the six latest far-end samples, subtracts it from what the microphone hears, and sends what is left to the far end. That same leftover is the error its updates work with.',
+        'The microphone receives the far-end voice $x(n)$ filtered by a six-tap room echo path $\\mathbf{c}$ plus the independent near-end voice $v(n)$, and a six-tap adaptive filter subtracts its echo estimate to form the transmitted signal $e(n)$. The left panel shows the full call and the green echo-removal curve (ERLE), while the right panel zooms into your selected instant to display the transmitted waveform beside the six filter bars and ink room outlines.',
       payoff:
-        'Two numbers describe the job. The best taps are the room itself, $\\mathbf{h}_{opt} = \\mathbf{c}$, whoever is talking: the ink outlines of the figure. The floor is the near-end voice, $\\xi_{\\min} = P_v$, and it is not a failure, it is the product. This is the canceller of the second module with six taps, where the far-end voice plays the jackhammer and the near-end voice plays the music. When the room changes the outlines jump and the bars follow one update at a time, so for a while the filter subtracts an echo that is no longer there. And the voice it protects is also the noise that shakes its taps: the misadjustment is a fraction of $\\xi_{\\min}$, so a voice 10 dB louder leaves about 10 dB more echo, with the same step and the same best taps. That is why real cancellers slow down or freeze the update when both people talk, which is called double talk, and always when the far end is silent: with $\\mathbf{R}_x \\to \\mathbf{0}$ the bowl is flat, every $\\mathbf{h}$ is as good as any other, and any noise makes the taps wander.',
+        'Two quantities govern the canceller: the optimal taps match the room path $\\mathbf{h}_{opt} = \\mathbf{c}$ regardless of who is speaking, and the minimum error power equals the near-end voice power $\\xi_{\\min} = P_v$, which is the clean voice the phone must transmit. Because $v(n)$ is uncorrelated with $x(n)$, no combination of far-end samples can cancel it. When someone moves in the room, the ink outlines jump immediately while the filter bars follow one sample at a time, briefly leaking echo. Because steady-state misadjustment scales with $\\xi_{\\min} = P_v$, raising the near-end voice by 10 dB shakes the taps harder and leaves roughly 10 dB more residual echo at the same step size. Practical cancellers therefore slow or freeze adaptation during double talk and whenever the far end falls silent, since $\\mathbf{R}_x \\to \\mathbf{0}$ flattens the error bowl and lets noise push the weights adrift.',
       equations: [
         {
           sentence:
-            'What is sent is the near-end voice plus the echo that the wrong taps leave. The voice is out of reach of the filter.',
+            'The transmitted error separates into the untouched near-end voice plus the echo left by tap mismatch.',
           latex:
             'e(n) = d(n) - \\mathbf{h}^T\\mathbf{x}(n) = v(n) + (\\mathbf{c} - \\mathbf{h})^T\\mathbf{x}(n) \\;\\Longrightarrow\\; \\mathbf{h}_{opt} = \\mathbf{c}, \\quad \\xi_{\\min} = P_v',
           caption:
-            'With $d(n) = \\mathbf{c}^T\\mathbf{x}(n) + v(n)$ and $v(n)$ uncorrelated with $x(n)$. The second term is the echo left, which the figure can draw because it knows $v(n)$.',
+            'Because $d(n) = \\mathbf{c}^T\\mathbf{x}(n) + v(n)$ with $v(n)$ uncorrelated with $x(n)$, the second term isolates the residual echo that the figure measures directly.',
         },
         {
           sentence:
-            'ERLE compares the echo power before and after the filter, so a louder voice lowers it through the misadjustment.',
+            'Echo return loss enhancement (ERLE) compares incoming echo power to residual echo power, so a louder near-end voice lowers ERLE through misadjustment.',
           latex:
             '\\mathrm{ERLE} = 10\\log_{10}\\frac{\\mathbf{c}^T\\mathbf{R}_x\\mathbf{c}}{E\\{((\\mathbf{c}-\\mathbf{h})^T\\mathbf{x}(n))^2\\}} \\approx 10\\log_{10}\\frac{\\mathbf{c}^T\\mathbf{R}_x\\mathbf{c}}{\\mathcal{M}\\,P_v}',
           caption:
-            'ERLE stands for echo return loss enhancement, the green curve of the figure. The last step is the steady state of the second module, $\\Delta\\xi = \\mathcal{M}\\,\\xi_{\\min}$. For LMS, $\\mathcal{M} \\approx \\frac{\\mu}{2}QP_x$ in a stationary call. The figure runs NLMS with $\\tilde{\\mu} = 0.2$ on signals that rise and fall like speech, and measures both powers over the 60 samples up to the instant chosen.',
+            'The green curve plots ERLE over 60-sample windows under NLMS with $\\tilde{\\mu} = 0.2$. Using $\\Delta\\xi = \\mathcal{M}\\,\\xi_{\\min}$ links residual echo directly to $P_v$, where stationary LMS gives $\\mathcal{M} \\approx \\frac{\\mu}{2} Q P_x$.',
         },
       ],
       prediction: {
@@ -215,10 +214,10 @@ export const adaptiveLesson: LessonRecord = {
           },
         ],
         answer:
-          'The best taps stay: $\\mathbf{h}_{opt} = \\mathbf{c}$ is the room, and nothing in the room has moved. But every update carries the voice in its error, so a louder voice shakes the taps harder around the room. The floor $\\xi_{\\min} = P_v$ rises by 10 dB and the excess $\\mathcal{M}\\,\\xi_{\\min}$ rises with it: about 10 dB more echo left in what is sent, with the same step.',
+          'The optimal taps remain fixed at $\\mathbf{h}_{opt} = \\mathbf{c}$ because the room has not changed, yet residual echo grows by roughly 10 dB. Since every adaptation step multiplies by the transmitted signal containing $v(n)$, raising the floor $\\xi_{\\min} = P_v$ by 10 dB scales the steady excess error $\\mathcal{M}\\,\\xi_{\\min}$ by the same factor.',
       },
       transfer:
-        'Collection, Ex. 5.7: both people are talking and the near-end speaker stops. Show that $\\mathbf{h}_{opt}$, $\\mathbf{R}_x$ and the stability bound stay the same, and that $\\xi_{\\min}$ falls to 0. Then take the case where only the near-end speaker talks, and explain why the update should stop.',
+        'Suppose both people are speaking and the near-end speaker stops: show that $\\mathbf{h}_{opt}$, $\\mathbf{R}_x$ and the stability bound stay unchanged while $\\xi_{\\min}$ drops to 0. Then analyze the opposite case where only the near-end speaker talks and explain why adaptation must pause.',
       examRefs: [
         'Collection, Ex. 5.7, solved in Slides T5 §3: hands-free echo canceller with LMS',
         'Final Jun 2025, Ex. 3(a): $\\mathbf{h}_{opt} = \\mathbf{c}$ and $\\xi_{\\min} = P_v$',

@@ -16,40 +16,43 @@ export const currentCourse: CourseRecord = {
     {
       lesson: processesLesson,
       navLabel: 'Random processes',
-      tagline:
-        'The machine behind the trace: ensembles, memory, $\\mathbf{R}_x$.',
+      tagline: 'Ensembles, memory, and the correlation matrix $\\mathbf{R}_x$.',
       question:
-        'What is one of these lines? A single draw from a machine that could have dealt any of the others.',
+        'What is one scan line? Each line is a single draw from a random source that could have dealt any of the others.',
       status: 'available',
     },
     {
       lesson: detectionLesson,
       navLabel: 'Detection',
-      tagline: 'Spend a false-alarm budget where evidence is strongest.',
+      tagline: 'Spend a false-alarm budget where the evidence is strongest.',
       question:
-        'Is there a sphere under this line, or only noise? A rule decides, and owns both of its mistakes.',
+        'Is a sphere under this line, or only noise? A decision rule picks one side and balances both kinds of error.',
       status: 'available',
     },
     {
       lesson: estimationLesson,
       navLabel: 'Estimation',
-      tagline: 'Judge the machine by its cloud. Curvature sets the floor.',
+      tagline:
+        'Judge an estimator by its repeated outputs and the curvature floor.',
       question:
-        'How big is the sphere? One number read from noisy lines, and how far to trust it.',
+        'How large is the sphere? Estimation reads one number from noisy lines and measures how tightly it can be pinned down.',
       status: 'available',
     },
     {
       lesson: wienerLesson,
       navLabel: 'Wiener filtering',
-      tagline: 'Every optimal filter is the bottom of the same bowl.',
-      question: 'Which fixed filter gives the cleanest line back?',
+      tagline:
+        'Every optimal linear filter sits at the bottom of an error bowl.',
+      question: 'Which fixed filter recovers the cleanest line from the noise?',
       status: 'available',
     },
     {
       lesson: adaptiveLesson,
       navLabel: 'Adaptive filtering',
-      tagline: 'Roll the ball down the bowl, then price the fog.',
-      question: 'And when the noise changes, how does the filter keep up?',
+      tagline:
+        'Roll down the error bowl one sample at a time as the signal changes.',
+      question:
+        'When the signal or the noise changes, how can a filter adjust on its own?',
       status: 'available',
     },
   ],
@@ -58,30 +61,30 @@ export const currentCourse: CourseRecord = {
     unit: 'Topic',
     lessonIndexTitle: 'Five topics',
     assessmentEyebrow: 'Exam workbook',
-    assessmentTitle: 'Real problems, worked one move at a time',
+    assessmentTitle: 'Real exam problems, solved step by step',
     assessmentDescription:
-      'These are real recent exam and collection problems, chosen because each one runs the moves this topic just taught. Read the statement, solve on paper, and only then walk the solution — each step is revealed one at a time, so you can stop the moment you see where it goes.',
+      'These exam and exercise problems apply the ideas from this topic directly. Read the statement and work it out on paper first, then reveal the solution one step at a time.',
     backToIndex: 'Back to the index',
     nextPrefix: 'Next:',
   },
   home: {
     intro:
-      'Nobody drew this sphere. Every line is one scan, lifted wherever the sphere lies under it. On the left the scans are clean and the sphere is plain to see. To the right the noise grows, and the same sphere gets harder to make out. That right-hand side is the whole subject: decide whether something is there, measure it, and build the filter that brings it back.',
+      'Each line is one scan across a hidden sphere, lifted wherever the sphere lies underneath. On the left the scans are clean and the shape is plain to see. To the right the noise grows until the same sphere disappears into random wiggles. The five topics below work on that noisy side, where you decide whether a signal is present, measure its size, and build a filter to recover it.',
     start: 'Start with random processes',
     toIndex: 'See the five topics',
     unifyingSentence:
-      'In the order the questions arise: describe the random machine, decide which machine dealt the data, estimate the dial it was set to, then build, and finally adapt, the filter that undoes it.',
+      'The five topics follow the questions in order, from describing the random source and deciding what is present to estimating unknown parameters and building filters that adapt.',
     workbookNote:
-      'Every topic opens with figures you move by hand and ends with real exam problems, solved one step at a time.',
+      'Each topic begins with interactive figures and ends with worked exam problems revealed one step at a time.',
   },
   footer: {
     description:
-      'An interactive textbook for detection, estimation and filtering in statistical signal processing.',
+      'An interactive guide to detection, estimation, and filtering in statistical signal processing.',
     modulesLabel: 'Modules',
     principleLabel: 'Principle',
     principle:
-      'Start with the human problem. Manipulate the phenomenon. Reveal the mathematics only after intuition exists.',
-    bottomLine: 'Worlds Through Noise. A public-science explainer.',
+      'Start from the concrete problem, manipulate the visual object directly, and introduce the equations once the geometry is clear.',
+    bottomLine: 'Worlds Through Noise, an interactive signal processing guide.',
     creditPrefix: 'Made by',
     creditName: 'Elies',
   },

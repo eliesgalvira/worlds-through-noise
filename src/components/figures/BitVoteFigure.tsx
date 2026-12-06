@@ -61,21 +61,21 @@ const TITLE = 'Where do you cut the count?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   majority: {
     predict:
-      'One bit is stored in five copies and each copy may flip. You read the five and count the ones. Over every count stand two bars: how often that count comes from a stored 0, in blue, and from a stored 1, in amber. Your rule reads a 1 from the cut on, so at each count it is wrong for one of the two bars, the solid one. Drag the cut and see what it pays.',
+      'Each count of ones from five stored copies carries two bars: blue for a stored 0 and amber for a stored 1. Your cutoff reads 1 to its right and 0 to its left, paying the solid bar at every count, so drag the rose handle to find the lowest total error.',
     compare:
-      'The strip under the bars shows what every cut pays. The cheapest pays the shorter of the two bars at each count, the ones marked in green. With zeros and ones stored equally often the two sets of bars mirror each other, so the shorter bar changes colour in the middle, whatever the flip probability: the majority vote.',
+      'The bottom strip prices every possible cutoff, and the green-marked bars show the shorter bar at each count. With equal priors the blue and amber bars mirror each other, so the cheapest cutoff always sits in the middle at three ones, the majority vote.',
   },
   rare: {
     predict:
-      'Now zeros and ones are not stored equally often. Each bar is weighed by how often its bit is stored, so with rare ones the blue bars grew and the amber ones shrank. The cut opens at the majority. Check what it pays at each count, and move it if another cut pays less.',
+      'Scaling each set of bars by its prior probability makes the blue bars taller and the amber bars shorter when ones are rare. Starting from the majority cutoff at 3, inspect the solid bars and move the cutoff to see if another position pays less.',
     compare:
-      'The cheapest cut still pays the shorter bar at every count, but the bars changed with the share of ones. A count that a frequent bit with more flips explains more often than a rare bit with fewer is read as the frequent bit. The rarer a bit, the louder the evidence it needs.',
+      'The cheapest cutoff still pays the shorter bar at every count, which shifts rightward once stored zeros dominate. A rarer bit demands a higher count of ones before reading 1 becomes cheaper than reading 0.',
   },
   costly: {
     predict:
-      'The share of ones stays where you left it, but now the two mistakes have different prices. Reading a stored 1 as 0 costs more than the opposite mistake, so every amber bar is that many times taller. Check what your cut pays now.',
+      'Keep the rare prior and now raise the cost of reading a stored 1 as 0, which stretches every amber bar by that price ratio. Check what your cutoff pays and slide it to find the cheapest rule.',
     compare:
-      'A price acts like a prior: it multiplies one set of bars. The rule did not change, and at every count the cheapest cut still pays the shorter bar. Only the weights of the two sides changed, and with them the count where the shorter bar changes colour.',
+      'Multiplying the amber bars by a miss penalty acts just like raising the prior probability of a 1. The rule still selects the shorter bar at every count, moving the cutoff back down as misses grow more expensive.',
   },
 }
 
@@ -88,7 +88,7 @@ const MAJORITY_PREDICTION: PredictionRecord = {
     { label: 'From 4 ones, to be safe', correct: false },
   ],
   answer:
-    'With equal shares the two sets of bars are mirror images, so the shorter bar changes colour in the middle, between two and three ones. Reading a 1 from three ones on is the majority vote. With copies that flip 1 time in 5 it is wrong 5.8% of the time, against 20% for a single copy.',
+    'With equal priors the blue and amber bars mirror each other, so the shorter bar switches color between two and three ones. Reading 1 from three ones onward gives the majority vote, cutting the error rate from 20% on a single copy down to 5.8%.',
 }
 
 const COSTLY_PREDICTION: PredictionRecord = {
@@ -100,7 +100,7 @@ const COSTLY_PREDICTION: PredictionRecord = {
     { label: 'Down to one, never miss a one', correct: false },
   ],
   answer:
-    'The cost multiplies the weight of a stored 1 by 10, and 10 times 1 in 10 is about as heavy as the 9 in 10 of the zeros. The evidence needed drops from 9 to 1 down to $0.9$ to 1, and with copies that flip 1 time in 5 three ones, at 4 to 1, are enough again. A price moves the threshold exactly as a prior does.',
+    'Multiplying the 1-in-10 prior of a stored 1 by a miss cost of 10 makes its weighted bar almost match the 9-in-10 prior of a stored 0. The required likelihood ratio drops from 9 to $0.9$, so three ones (at 4 to 1) clear the threshold again.',
 }
 
 /**

@@ -109,27 +109,27 @@ const TITLE = 'How far should one sample move the filter?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   hop: {
     predict:
-      'Two taps are learning a system from its input $\\mathbf{x}(n)$ and its output $d(n)$. The rose dot is the filter so far. One sample cannot say which filter is right: every filter on the ink line would have given this output exactly. LMS and NLMS both move the filter straight toward that line, and the dashed ruler counts the way there: 1 on the line, 2 as far beyond it. Move the filter, and make the input louder.',
+      'Every filter along the ink line explains this single observation $d(n) = \\mathbf{h}^T\\mathbf{x}(n)$ exactly. Both LMS and NLMS move the rose filter perpendicularly toward that line along the dashed ruler, where 1 lands on the line and 2 lands equally far past it. Drag the filter and raise the input amplitude.',
     compare:
-      'The amber arrow is the hop of LMS and the blue one the hop of NLMS, each with the share of the way it covers. The green dot is the system: it lies on the line, like every filter that explains this sample, and neither hop aims at it. Change the amplitude again and watch the two arrows.',
+      'The amber arrow shows the LMS hop and the blue arrow shows the NLMS hop alongside the fraction of the distance each covers. Both move straight toward the solution line rather than toward the green true system, so vary the amplitude again to compare their lengths.',
   },
   jump: {
     predict:
-      'One thing changes: the hops now follow one another, 400 samples of them, and the plot shows the error power they leave, averaged over 40 runs. Both algorithms settle a little above the floor, the noise that no filter can remove. From sample 200 on the input is four times as powerful, and the system is the same. Set the step of LMS.',
+      'Running 400 sequential updates averaged over 40 trials lets both algorithms settle above the noise floor until sample 200, where input power quadruples while the true system stays fixed. Adjust the LMS step size to see how each curve reacts.',
     compare:
-      'After the jump every update of LMS covers four times the share of the way that it covered before, as in the first step. NLMS covers the share it always did, because it divides by the energy that grew.',
+      'After sample 200 every LMS hop covers four times its previous distance share, matching the first step’s scaling. NLMS keeps its distance share steady by dividing out the larger sample energy.',
   },
   stretch: {
     predict:
-      'One thing changes: the input power is steady again, and now each input sample resembles the one before it, by the amount $a$. The more it does, the more the error bowl is stretched. LMS runs with a step that is safe, $\\mu = 0.06$, and NLMS as before. Change $a$ and watch how long each takes to come down.',
+      'With input power steady again, raising the correlation parameter $a$ stretches the error bowl while LMS runs at a safe step $\\mu = 0.06$ beside NLMS. Slide $a$ upward and watch both curves slow down.',
     compare:
-      'The ink curve is RLS, which keeps an estimate of the whole bowl and jumps to its bottom. The dots mark where each curve first comes within 3 dB of the floor, with the number of samples it took.',
+      'The ink curve adds RLS, which estimates the bowl and pre-multiplies by its inverse. The dots mark the sample count where each curve first comes within 3 dB of the noise floor.',
   },
   forget: {
     predict:
-      'One thing changes: at sample 200 the system becomes another one. The three algorithms run as in the step before, and RLS weighs a sample $k$ steps back by $\\lambda^k$. With $\\lambda = 1$ it forgets nothing. Set $\\lambda$.',
+      'At sample 200 the unknown system switches abruptly while RLS weights an observation $k$ steps old by $\\lambda^k$, remembering everything equally at $\\lambda = 1$. Adjust the forgetting factor $\\lambda$ and watch how RLS recovers.',
     compare:
-      'The band on top is the weight that RLS, at the last sample, still gives to each earlier one: red before the change and ink after it. What it still weighs of the old system holds it back, and what it forgets it has to estimate again from fewer samples.',
+      'The top strip shades the weight RLS still assigns at sample 400 to every earlier sample, red before the switch and ink after it. Lowering $\\lambda$ sheds outdated samples sooner at the cost of averaging fewer samples.',
   },
 }
 
@@ -142,7 +142,7 @@ const HOP_PREDICTION: PredictionRecord = {
     { label: 'Four times the share', correct: true },
   ],
   answer:
-    'LMS moves the filter by $\\mu\\, e(n)\\, \\mathbf{x}(n)$. Twice the amplitude doubles the sample and doubles the error it leaves, so the hop is four times as long, while the line stays where it was. As a share of the way, the hop is $\\mu\\|\\mathbf{x}(n)\\|^2$: the step times the energy of the sample. NLMS divides its step by that energy, $\\tilde{\\mu}/(\\varepsilon + \\|\\mathbf{x}(n)\\|^2)$, so its share stays close to $\\tilde{\\mu}$ at every level.',
+    'Doubling the input amplitude doubles both $\\mathbf{x}(n)$ and the error $e(n)$, quadrupling the LMS update $\\mu\\,e(n)\\,\\mathbf{x}(n)$ while the solution line stays put. Its fractional distance $\\mu\\|\\mathbf{x}(n)\\|^2$ therefore quadruples, whereas NLMS divides by $\\varepsilon + \\|\\mathbf{x}(n)\\|^2$ to keep its share close to $\\tilde{\\mu}$.',
 }
 
 const STRETCH_PREDICTION: PredictionRecord = {
@@ -154,7 +154,7 @@ const STRETCH_PREDICTION: PredictionRecord = {
     { label: 'Only RLS', correct: true },
   ],
   answer:
-    'LMS and NLMS both hop along the newest sample $\\mathbf{x}(n)$. With a correlated input those directions keep to the steep axis of the bowl, so the error across the valley goes at once and the error along it crawls, as in steepest descent. NLMS only rescales the length of the hop. RLS multiplies the hop by the inverse of its estimate of $\\mathbf{R}_x$, which makes every bowl round, and it pays with about $3Q^2$ products per sample where LMS needs $2Q$.',
+    'Both LMS and NLMS step along $\\mathbf{x}(n)$, which lines up mostly with the steep axis on a correlated input and leaves a slow crawl along the shallow valley. Because NLMS rescales only the step magnitude, only RLS multiplies by $\\hat{\\mathbf{R}}_x^{-1}(n)$ to round the bowl at roughly $3Q^2$ products per sample.',
 }
 
 const FORGET_PREDICTION: PredictionRecord = {
@@ -166,7 +166,7 @@ const FORGET_PREDICTION: PredictionRecord = {
     { label: 'It breaks down', correct: false },
   ],
   answer:
-    'With $\\lambda = 1$ the filter at sample $n$ is the least-squares fit of every sample so far. After the change the 200 old samples still vote for the old system, and each new one is one more vote among them, so the fit drifts toward the new system ever more slowly. A $\\lambda$ below 1 makes a sample $k$ steps back weigh $\\lambda^k$: the memory is about $1/(1-\\lambda)$ samples, the old votes fade, and the price is a noisier filter, because fewer samples are averaged.',
+    'At $\\lambda = 1$, all 200 pre-change samples keep full weight in the least-squares fit, so new samples shift the estimate ever more slowly. Choosing $\\lambda < 1$ decays old samples as $\\lambda^k$ over a memory of roughly $1/(1-\\lambda)$ samples, trading faster recovery for a slightly noisier floor.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

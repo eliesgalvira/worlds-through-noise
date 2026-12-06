@@ -85,21 +85,21 @@ const TITLE = 'What does one page say across the whole library?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   white: {
     predict:
-      'Each faint line is one book read page after page, a realization $x(n, S_k)$. The ink line is your book. The dashed rule cuts page 30 and the rose rule cuts the page you move. On the other panel the 28 books answer on those two pages, one dot per book. Compare the two columns.',
+      'Each faint line is one book read across its pages, a realization $x(n, S_k)$, and the ink line is the book you hold. The dashed rule cuts page 30 and the rose rule cuts the page you move, placing all 28 books into the two dot columns on the right. Drag the rose rule to inspect other pages.',
     compare:
-      'The green lines are the law, the spread the rule gives each page. Here it is the same on every page. The amber lines are the spread measured across the 28 books. It wanders around the law, almost always inside the green band, where 19 pages in 20 should land. Two columns can differ without the rule changing.',
+      'The green lines mark the true spread $\\sigma(n)$, which stays flat on every page, while the amber lines show the spread measured across these 28 books. The measured spread wanders inside the shaded green band, where 19 pages in 20 land by chance, so two columns from the same law still differ.',
   },
   burst: {
     predict:
-      'The same books, with one change in the rule. Every page is now multiplied by a loudness that swells around page 62. Each book still averages to zero on every page. Compare the two columns again.',
+      'Every page is now multiplied by a gain that swells around page 62, while the mean of every page stays at zero. Move the rose rule across the burst and compare the two dot columns on the right.',
     compare:
-      'Now the law itself moves with the page, and the measured spread follows it far outside the band of a quiet page. The mean of the process never moved, and no book read alone could have told you.',
+      'Now the green spread lines swell with the page, and the amber measured spread climbs far outside the band of a quiet page. Even though the mean never moves, the column distribution changes with $n$, which a single book alone could never settle.',
   },
   offset: {
     predict:
-      'A third rule. Each book carries a level of its own, drawn once when the book was pulled, plus a quieter noise. Every page has the same law again. Slide the book dial and watch where each book hovers.',
+      'Each book now keeps a constant random offset chosen when the book was pulled, plus smaller page-to-page noise, so every page still shares the same law. Slide the book dial to watch different books hover at different levels.',
     compare:
-      'The dashed ink line is the average of your book along its 96 pages. It sits on the level that book was dealt, while the average down any column is zero. The third column collects the 28 book averages, scattered as widely as the books themselves.',
+      'The dashed ink line is the average along your book’s 96 pages, sitting near that book’s personal offset while every vertical column still averages near zero. The third column on the right gathers all 28 book averages, scattered as widely as the offsets themselves.',
   },
 }
 
@@ -111,7 +111,7 @@ const WHITE_PREDICTION: PredictionRecord = {
     { label: 'No, 28 books cannot pin a spread any closer', correct: true },
   ],
   answer:
-    'A spread measured on 28 values is itself random. Around a true spread $\\sigma$ it lands anywhere in a band about a quarter of $\\sigma$ wide on each side, so two columns of one and the same law rarely agree. A difference only counts once it leaves that band.',
+    'A spread measured from 28 books is itself random, landing roughly a quarter of $\\sigma$ above or below the true spread. Two columns drawn from the exact same law rarely match, and a difference signals a changing law only once it leaves that green chance band.',
 }
 
 const OFFSET_PREDICTION: PredictionRecord = {
@@ -122,7 +122,7 @@ const OFFSET_PREDICTION: PredictionRecord = {
     { label: 'No, each book settles on its own level', correct: true },
   ],
   answer:
-    'Stationary is not the same as ergodic. Each book keeps the level it was dealt, so its time average converges to that level and not to the mean of the library. Only for an ergodic process can one long book stand for all of them, and that is what is assumed whenever a single recording is all there is.',
+    'Every page shares the same distribution, so this process is stationary, yet each book keeps its own offset and its time average converges to that offset instead of the library mean. A process whose time average matches the ensemble mean is called ergodic, which is assumed whenever only one recording exists.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

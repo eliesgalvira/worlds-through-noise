@@ -5,10 +5,9 @@ export const estimationLesson: LessonRecord = {
   ordinal: '03',
   title: 'Estimation',
   thesis:
-    'An estimator is a machine you must judge by its pile of outputs, never by one lucky number, and the Cramér–Rao bound says how tight that pile can be for any unbiased estimator.',
+    'An estimator is judged by the distribution of answers it produces across repeated experiments, and the Cramér–Rao bound sets the narrowest spread any unbiased estimator can achieve.',
   intro: [
-    'Topic 3 walks one path. First it judges an estimator by everything it would answer if the experiment were repeated. Then it finds the floor that no unbiased estimator can get under, combines measurements of unequal quality and adds prior knowledge, finds a frequency by maximum likelihood, and ends on the whole posterior, asking which single number to report from it.',
-    'Exams walk a fixed skeleton: find the density, find the bound, decide whether the efficient estimator exists, find the maximum-likelihood estimate, check whether it is consistent. Each module gives one of those steps an object you can move.',
+    'Measuring an unknown parameter from noisy data turns every formula into a random variable whose output fluctuates from experiment to experiment. The five figures below start with bias and variance, link log-likelihood curvature to the Cramér–Rao floor, weigh unequal sensors, search for a hidden frequency, and summarize a full Bayesian posterior.',
   ],
   modules: [
     {
@@ -16,35 +15,35 @@ export const estimationLesson: LessonRecord = {
       title: 'Bias, variance, mean squared error',
       question:
         'What do bias, variance and mean squared error describe, and can an estimator without bias be beaten?',
-      trap: 'An estimator is a formula $\\hat{\\theta}(\\mathbf{x})$ that turns the observed data $\\mathbf{x}$ into a guess of an unknown parameter $\\theta$. Its output is one draw of a random variable, because the data it was fed were random, and one lucky draw can make a poor formula look brilliant. Bias, variance and mean squared error do not describe a number. They describe the whole pile of numbers the formula would produce if the experiment were repeated.',
+      trap: 'An estimator $\\hat{\\theta}(\\mathbf{x})$ maps noisy data $\\mathbf{x}$ to a number, so a single lucky draw can make a weak formula look accurate. Bias, variance, and mean squared error describe the full distribution of outputs that the formula produces across repeated experiments.',
       object:
-        'Take the oldest estimation problem there is. A few readings $x_1, \\dots, x_N$ of one level, each off by noise, and the question of how strong that noise is: its variance $\\sigma^2$. The natural recipe measures how far the readings lie from their centre, squares the distances, adds them and divides. Two choices hide in it: which centre, and divide by what.',
+        'Take six noisy readings $x_1, \\dots, x_N$ of a constant level and try to estimate their noise variance $\\sigma^2$. In the figure, you drag a centre $c$ along the readings to measure their squared distances, then repeat the experiment 2000 times and vary the divisor $d$ applied to that sum.',
       payoff:
-        'Three things happened. Measured from their own average, the readings look closer together than the noise made them, which centres $S/N$ below the truth: that offset is the bias, $b = E\\{\\hat{\\theta}\\} - \\theta$. Dividing by $N - 1$ removes it. But the width of the pile, the variance $\\sigma^2_{\\hat{\\theta}}$, counts as much as its centre, and the mean squared error charges for both. A larger divisor narrows the pile faster than it moves it, down to a best divisor that the unbiased one is not. And that best divisor moved when the law of the noise changed. Best is not a property of a formula. It belongs to the formula and the density $f(\\mathbf{x}; \\theta)$ of the data together, which is why this topic always writes that density down first. The slides make the same point with two estimators of a mean: the sample mean wins under Gaussian noise and the midrange, $(\\max + \\min)/2$, wins under uniform noise.',
+        'Measuring distances from the sample mean $\\bar{x}$ makes the sum of squares smaller than measuring from the true level $m$, centering $S/N$ below $\\sigma^2$ by a systematic offset called the bias, $b = E\\{\\hat{\\theta}\\} - \\theta$. Dividing by $N - 1$ removes that bias, yet the width of the repeated pile also contributes through the variance $\\sigma^2_{\\hat{\\theta}}$, and mean squared error adds both. Increasing the divisor past $N - 1$ shrinks the blue variance band faster than it opens the amber squared-bias band, reaching a smaller total error at $N + 1$ for Gaussian noise. Switching to uniform noise narrows the variance band and moves the best divisor, showing that optimality depends on both the formula and the data density $f(\\mathbf{x}; \\theta)$.',
       equations: [
         {
           sentence:
-            'The mean squared error splits into a systematic offset and a random wobble.',
+            'Mean squared error is the sum of the estimator’s variance and its squared bias.',
           latex:
             '\\mathrm{MSE}(\\hat\\theta) = E\\,|\\hat\\theta(\\mathbf{x}) - \\theta|^2 = \\sigma^2_{\\hat\\theta} + |b_{\\hat\\theta}|^2',
           caption:
-            '$b_{\\hat\\theta} = E\\{\\hat{\\theta}\\} - \\theta$ is the distance from the centre of the pile to the truth, and $\\sigma^2_{\\hat\\theta}$ is the squared width of the pile. In the third step of the figure the amber band is $|b_{\\hat\\theta}|^2$ and the blue band is $\\sigma^2_{\\hat\\theta}$.',
+            'Here $b_{\\hat\\theta} = E\\{\\hat{\\theta}\\} - \\theta$ measures how far the pile centre sits from the truth, and $\\sigma^2_{\\hat\\theta}$ is its variance. In the third step, the amber band is $|b_{\\hat\\theta}|^2$ and the blue band is $\\sigma^2_{\\hat\\theta}$.',
         },
         {
           sentence:
-            'Distances to the sample mean come out too short, so their squares add up to less than the noise spread.',
+            'Distances to the sample mean are shorter than distances to the true mean, reducing the expected sum of squares from $N\\sigma^2$ to $(N - 1)\\sigma^2$.',
           latex:
             '\\sum_{n=1}^{N}(x_n - m)^2 = \\sum_{n=1}^{N}(x_n - \\bar{x})^2 + N(\\bar{x} - m)^2 \\quad\\Longrightarrow\\quad E\\Big\\{\\sum_{n=1}^{N}(x_n - \\bar{x})^2\\Big\\} = (N-1)\\,\\sigma^2',
           caption:
-            'The last term on the left is the gap of the first step. Its mean is $N$ times the variance of $\\bar{x}$, one whole $\\sigma^2$: fitting the centre to the data uses up one of the $N$ degrees of freedom. With the true mean $m$ known, dividing by $N$ is already unbiased.',
+            'The term $N(\\bar{x} - m)^2$ is the gap from the first step, whose expectation equals $\\sigma^2$ because fitting $\\bar{x}$ uses one degree of freedom. When $m$ is known, dividing by $N$ is already unbiased.',
         },
         {
           sentence:
-            'Dividing by $N$ is biased, dividing by $N - 1$ is not, and for Gaussian readings neither has the least error.',
+            'Dividing the centred sum of squares by $d$ lets you trade bias against variance, minimizing Gaussian MSE at $d = N + 1$.',
           latex:
             '\\hat\\sigma^2_{d} = \\frac{1}{d}\\sum_{n=1}^{N}(x_n - \\bar{x})^2, \\qquad b = \\Big(\\frac{N-1}{d} - 1\\Big)\\sigma^2, \\qquad \\sigma^2_{\\hat\\sigma^2_d} = \\frac{2(N-1)}{d^2}\\,\\sigma^4, \\qquad \\mathrm{MSE}\\big(\\hat\\sigma^2_{N+1}\\big) = \\frac{2\\sigma^4}{N+1}',
           caption:
-            'The variance is the Gaussian one. With $d = N$ the bias is $-\\sigma^2/N$. With $d = N - 1$ it is zero, at an error of $2\\sigma^4/(N-1)$. Slide 17 finds the best scaling of an unbiased estimator, $\\theta^2/(\\theta^2 + \\sigma^2_{\\hat\\theta})$. Applied to $\\hat\\sigma^2_{N-1}$ it is $(N-1)/(N+1)$, which is the divisor $N + 1$.',
+            'For Gaussian data, $d = N$ has bias $-\\sigma^2/N$, $d = N - 1$ is unbiased with MSE $2\\sigma^4/(N-1)$, and scaling by $(N-1)/(N+1)$ reaches the minimum MSE $2\\sigma^4/(N+1)$ at $d = N + 1$.',
         },
       ],
       prediction: {
@@ -56,10 +55,10 @@ export const estimationLesson: LessonRecord = {
           { label: '$N + 1$', correct: true },
         ],
         answer:
-          'The divisor $N + 1$. A larger divisor shrinks every estimate, which narrows the pile faster than it pulls its centre off the truth. For Gaussian readings the trade is best at $N + 1$, where the error is $2\\sigma^4/(N+1)$ against $2\\sigma^4/(N-1)$ for the unbiased divisor. Having no bias is not the same as having the least error.',
+          'Dividing by $N + 1$ gives the smallest mean squared error under Gaussian noise. A larger divisor shrinks every estimate, narrowing the variance faster than it shifts the mean away from $\\sigma^2$ and lowering the MSE from $2\\sigma^4/(N-1)$ to $2\\sigma^4/(N+1)$.',
       },
       transfer:
-        'Slides example (T3 p. 15): for $\\hat{m}_2 = \\frac{1}{N+1}\\sum x_i$, find the bias and the variance and decide whether it is consistent. Picture its pile first, a little off centre and a little narrower than the pile of the sample mean, then confirm it with algebra. Then do the same for the scaled estimator of the October 2025 midterm in the workbook below.',
+        'For $\\hat{m}_2 = \\frac{1}{N+1}\\sum x_i$, picture its repeated estimates shifted slightly off centre and slightly narrower than the sample mean, then compute its bias, variance, and consistency by algebra.',
       examRefs: [
         'Slides T3 §2: sample mean vs midrange under uniform and Gaussian noise',
         'Slides T3, p. 16: bias of the sample variance, known and unknown mean',
@@ -73,35 +72,35 @@ export const estimationLesson: LessonRecord = {
       title: 'Cramér–Rao bound: information is curvature',
       question:
         'What limits every unbiased estimator, and when does one reach that limit?',
-      trap: 'Every estimate built from noisy data wobbles from one experiment to the next. The Cramér–Rao bound (CRB) is a floor under that wobble: no unbiased estimator can have a variance below it. Its formula, the inverse of an expectation of a second derivative of a logarithm, is hard to picture. So is the test for an efficient estimator, one whose variance touches the floor.',
+      trap: 'Every estimate built from noisy data fluctuates across experiments, and the Cramér–Rao bound (CRB) sets the lowest variance any unbiased estimator can reach. Written as the inverse of an expected second derivative of a log-likelihood, both the bound and the test for an efficient estimator that achieves it can look purely algebraic.',
       object:
-        'Both are read off one curve. Fix the data you observed and let the candidate value of $\\theta$ run: the likelihood $f(\\mathbf{x}; \\theta)$ says how well each candidate explains those data. Draw its logarithm and you have a hill over the candidates. Its peak is the maximum-likelihood (ML) estimate. What the figure asks about is its shape: how fast it falls away from the peak, and what that has to do with where the peak itself would land in another experiment.',
+        'Fixing the observed readings and sweeping candidate values of $\\theta$ traces the log-likelihood $\\ln f(\\mathbf{x}; \\theta)$ as a blue hill over the axis. Its peak is the maximum-likelihood (ML) estimate $\\bar{x}$, and the figure lets you inspect how fast the hill drops away from its peak and compare that width against 200 repeated experiments.',
       payoff:
-        'The hill of $N$ Gaussian readings is the parabola $-N(\\theta - \\bar{x})^2/(2\\sigma^2)$. Its curvature, $N/\\sigma^2$, is the Fisher information $I(\\theta)$: each reading adds $1/\\sigma^2$, and a model that assumes more noise reads the same data as less information. The bound is the inverse, $\\sigma^2/N$, and its square root is the width of the hill half a unit under the peak. The third step is the reason to care. When the model assumes the noise that really made the data, the peaks of repeated experiments spread by exactly that width: the estimate has reached the floor. The strip of the second step shows why it can. The slope of the hill, called the score, is a straight line that factors as $I(\\theta)\\,(\\bar{x} - \\theta)$, information times the error of an estimator that does not contain $\\theta$. An efficient estimator exists exactly when the score factors that way. What matters is the factorization, not the straightness: the exponential mean and the Poisson rate of the workbook have curved scores that still factor. For a phase, a frequency or a power $P = A^2/2$ it does not factor, no unbiased estimator reaches the floor, and maximum likelihood only approaches it as the data grow.',
+        'For $N$ Gaussian readings, the log-likelihood hill is the parabola $-N(\\theta - \\bar{x})^2/(2\\sigma^2)$ with constant curvature $I(\\theta) = N/\\sigma^2$, called the Fisher information. Each reading contributes $1/\\sigma^2$, while assuming noisier readings flattens the hill and lowers the information. The Cramér–Rao bound is $1/I(\\theta) = \\sigma^2/N$, whose square root equals the amber half-width measured half a unit below the peak. When the model’s assumed noise matches the true generating noise, the 200 repeated peaks spread by that exact width, showing that $\\bar{x}$ achieves the floor. In the slope strip below, the derivative of the log-likelihood (the score) factors cleanly as $I(\\theta)(\\bar{x} - \\theta)$, information times estimation error. An efficient unbiased estimator exists if and only if the score factors in that form, regardless of whether the score itself is a straight line.',
       equations: [
         {
           sentence:
-            'No unbiased estimator can beat the inverse of the average curvature of the log-likelihood.',
+            'No unbiased estimator can achieve a variance smaller than the inverse of the expected log-likelihood curvature.',
           latex:
             '\\sigma^2_{\\hat\\theta} \\;\\ge\\; \\frac{1}{-E\\left[\\dfrac{\\partial^2 \\ln f(\\mathbf{x};\\theta)}{\\partial\\theta^2}\\right]} = \\frac{1}{I(\\theta)} = \\sigma^2_{CR(\\theta)}',
           caption:
-            'The denominator is the Fisher information $I(\\theta)$, the curvature of the hill. For the Gaussian mean it is $N/\\sigma^2$ whatever the data, so the bound is $\\sigma^2/N$, the square of the amber bar of the figure.',
+            'The denominator $I(\\theta)$ is the Fisher information. For a Gaussian mean it equals $N/\\sigma^2$, giving a bound of $\\sigma^2/N$, the square of the amber bar.',
         },
         {
           sentence:
-            'The efficient estimator exists exactly when the score factors into information times error.',
+            'An unbiased estimator achieves the Cramér–Rao bound if and only if the score factors into Fisher information times estimator error.',
           latex:
             '\\frac{\\partial \\ln f(\\mathbf{x};\\theta)}{\\partial\\theta} = I(\\theta)\\,\\big(\\hat\\theta(\\mathbf{x}) - \\theta\\big)',
           caption:
-            '$\\hat{\\theta}(\\mathbf{x})$ must not depend on $\\theta$, and $I(\\theta)$ must not depend on $\\mathbf{x}$. In the figure it reads $\\frac{N}{\\sigma^2}(\\bar{x} - \\theta)$, the straight line of the slope strip. Exams test this factorization constantly.',
+            'Here $\\hat{\\theta}(\\mathbf{x})$ depends only on the data and $I(\\theta)$ depends only on $\\theta$. In the figure, the score equals $\\frac{N}{\\sigma^2}(\\bar{x} - \\theta)$, drawn as the straight line in the slope strip.',
         },
         {
           sentence:
-            'For a known signal shape $\\mathbf{p}(\\theta)$ in real white Gaussian noise, the bound rewards signals that change fast with the parameter.',
+            'For a known signal $\\mathbf{p}(\\theta)$ in real white Gaussian noise, the bound is smallest when the signal changes rapidly with $\\theta$.',
           latex:
             '\\mathbf{x} = \\mathbf{p}(\\theta) + \\mathbf{w}, \\quad \\mathbf{w} \\sim \\mathcal{N}(\\mathbf{0}, \\sigma^2\\mathbf{I}) \\;\\Longrightarrow\\; \\sigma^2_{CR(\\theta)} = \\frac{\\sigma^2}{\\left\\| \\partial \\mathbf{p}(\\theta) / \\partial\\theta \\right\\|^2}',
           caption:
-            'In the figure $\\mathbf{p}(\\theta) = \\theta\\mathbf{1}$, so $\\|\\partial\\mathbf{p}/\\partial\\theta\\|^2 = N$ and the bound is $\\sigma^2/N$. Complex noise $\\mathcal{CN}(\\mathbf{0}, \\sigma^2\\mathbf{I})$ puts a 2 in the denominator. A frequency, whose derivative grows with $n$, gets a bound in $1/N^3$, and an amplitude only $1/N$.',
+            'In the figure $\\mathbf{p}(\\theta) = \\theta\\mathbf{1}$, giving $\\|\\partial\\mathbf{p}/\\partial\\theta\\|^2 = N$ and bound $\\sigma^2/N$. Circular complex noise $\\mathcal{CN}(\\mathbf{0}, \\sigma^2\\mathbf{I})$ places a factor of 2 in the denominator.',
         },
       ],
       prediction: {
@@ -116,10 +115,10 @@ export const estimationLesson: LessonRecord = {
           { label: 'Nothing: the readings are the same', correct: false },
         ],
         answer:
-          'The peak stays on the mean of the readings, because the readings did not change. Every drop falls to a quarter: the hill is $-N(\\theta - \\bar{x})^2/(2\\sigma^2)$, and $\\sigma$ enters squared. A model that trusts each reading half as much reads the same data as a quarter of the information, so its bound on the variance is four times larger.',
+          'The peak stays at the sample mean because the readings did not change, while every drop falls to a quarter because $\\sigma$ enters squared in $-N(\\theta - \\bar{x})^2/(2\\sigma^2)$. Assuming twice the noise cuts the Fisher information to a quarter and multiplies the variance bound by four.',
       },
       transfer:
-        'Midterm Apr 2026, Ex. 1(d–e): compute the CRB of the amplifier gain, where the mean and the variance both carry $A$, and explain why the linear estimator, which ignores the variance, cannot be efficient.',
+        'For an amplifier whose gain $A$ scales both the mean and the variance of the output, compute the Cramér–Rao bound and explain why a linear estimator that uses only the mean cannot be efficient.',
       examRefs: [
         'Midterm Apr 2026, Ex. 1: CRB with information in both mean and variance',
         'Midterm Oct 2025, Ex. 2: exponential inter-arrival times, CRB and efficient estimator',
@@ -131,27 +130,27 @@ export const estimationLesson: LessonRecord = {
       title: 'Weighted fusion and the prior',
       question:
         'How should measurements of unequal quality be combined, and where does prior knowledge fit in?',
-      trap: 'Three sensors of unequal quality measure the same humidity $\\theta$, each with independent Gaussian noise of its own standard deviation $\\sigma_i$. Averaging them as equals lets the worst sensor speak as loudly as the best. Separately, old knowledge may say that $\\theta$ is usually near some value $\\mu_\\theta$, give or take $\\sigma_\\theta$. The best combination of the sensors and the combination with that knowledge are usually learned as two formulas.',
+      trap: 'When three sensors measure the same humidity $\\theta$ with different noise spreads $\\sigma_i$, taking a plain average lets the noisiest sensor distort the result just as much as the sharpest one. Adding a prior belief centered at $\\mu_\\theta$ with spread $\\sigma_\\theta$ often appears as a second unrelated formula.',
       object:
-        'Give every measurement a pull. A reading $x_i$ draws the estimate toward itself, and the sharper its sensor, the harder it draws. The estimate comes to rest where the pulls cancel. The figure lets you place the estimate first and see the pulls afterwards.',
+        'In the figure, each sensor bar shows a reading $x_i$ and its noise spread $\\sigma_i$, and every reading pulls your rose estimate toward itself with strength proportional to $1/\\sigma_i^2$. Drag your estimate along the axis to see where the amber pull arrows balance, then add the violet prior bar in the final step.',
       payoff:
-        'The pull of a reading is its distance to the estimate divided by its variance, $(x_i - \\hat{\\theta})/\\sigma_i^2$, the derivative of its Gaussian log-likelihood. Setting the sum of the pulls to zero is setting the score to zero, so the balance is the maximum-likelihood estimate: an average weighted by $1/\\sigma_i^2$. Stiffnesses add, so its variance is one over their sum, and no sensor can make it worse, however bad it is. A plain average has no such defence, as the repetitions showed. And a Gaussian prior is one more pull, from $\\mu_\\theta$, with stiffness $1/\\sigma_\\theta^2$. That single picture covers the greenhouse sensors, the defective camera pixel, the best linear unbiased estimator (BLUE) and the MAP estimate, the most probable value once data and prior are combined. It also says why a prior fades as data accumulate: $N$ equal readings hold $N$ shares of the stiffness against the one share of the prior.',
+        'Each amber arrow shows $(x_i - \\hat{\\theta})/\\sigma_i^2$, the score contribution of one Gaussian sensor. Setting the ink net pull to zero yields the maximum-likelihood estimate, an average weighted by each sensor’s precision $1/\\sigma_i^2$. Because precisions add directly, the fused variance $1/\\sum_i(1/\\sigma_i^2)$ always improves whenever any independent sensor is included, whereas a plain average deteriorates when a noisy sensor joins. A Gaussian prior $\\mathcal{N}(\\mu_\\theta, \\sigma_\\theta^2)$ enters as one extra pull of precision $1/\\sigma_\\theta^2$, producing the MAP estimate as a precision-weighted combination of data and prior whose prior weight fades as more measurements arrive.',
       equations: [
         {
           sentence:
-            'The efficient fusion weighs each observation by its precision, the inverse of its variance.',
+            'Optimal sensor fusion weights each measurement by its precision $1/\\sigma_i^2$, and the fused variance is the inverse of the total precision.',
           latex:
             '\\hat\\theta = \\frac{\\sum_i x_i/\\sigma_i^2}{\\sum_i 1/\\sigma_i^2}, \\qquad \\mathrm{Var}(\\hat\\theta) = \\frac{1}{\\sum_i 1/\\sigma_i^2}',
           caption:
-            'It solves $\\sum_i (x_i - \\hat\\theta)/\\sigma_i^2 = 0$, the pulls of the figure. In matrix form $\\mathbf{h}_{opt} = \\mathbf{C}^{-1}\\mathbf{1}/(\\mathbf{1}^T\\mathbf{C}^{-1}\\mathbf{1})$, with $\\mathbf{C}$ the covariance matrix of the sensor noises, $\\mathbf{1}$ a vector of ones and $\\mathbf{h}_{opt}$ the weights. The plain average of the same readings has variance $\\sum_i \\sigma_i^2/N^2$, never smaller.',
+            'Balancing $\\sum_i (x_i - \\hat\\theta)/\\sigma_i^2 = 0$ cancels the amber arrows in the figure. For correlated noise with covariance $\\mathbf{C}$, the matrix form is $\\mathbf{h}_{opt} = \\mathbf{C}^{-1}\\mathbf{1}/(\\mathbf{1}^T\\mathbf{C}^{-1}\\mathbf{1})$.',
         },
         {
           sentence:
-            'MAP is the same balance with the prior seated as one more measurement.',
+            'Under a Gaussian prior, the MAP estimate balances the sensor pulls together with one extra pull from the prior.',
           latex:
             '\\hat\\theta_{MAP} = \\frac{\\sum_i x_i/\\sigma_i^2 + \\mu_\\theta/\\sigma_\\theta^2}{\\sum_i 1/\\sigma_i^2 + 1/\\sigma_\\theta^2}, \\qquad \\sigma^2_{\\theta|\\mathbf{x}} = \\frac{1}{\\sum_i 1/\\sigma_i^2 + 1/\\sigma_\\theta^2}',
           caption:
-            'In shrinkage form this is $\\hat{\\theta}_{MAP} = \\alpha\\,\\hat{\\theta}_{ML} + (1-\\alpha)\\,\\mu_\\theta$, with $\\alpha$ the share of the stiffness that the readings hold, the one the figure reads out. The second fraction is the variance of the posterior. The June 2026 final has one pixel $x_0$ of noise variance $\\sigma_0^2$ and writes the answer as $x_0/k + \\mu_\\theta/m$, naming the two divisors $\\alpha$ and $\\beta$, with $k = 1 + \\sigma_0^2/\\sigma_\\theta^2$ and $m = 1 + \\sigma_\\theta^2/\\sigma_0^2$. So $1/k$ is the share $\\alpha$ of the figure.',
+            'Equivalently, $\\hat{\\theta}_{MAP} = \\alpha\\,\\hat{\\theta}_{ML} + (1-\\alpha)\\,\\mu_\\theta$, where $\\alpha$ is the data share of total precision shown in the figure readout, and $\\sigma^2_{\\theta|\\mathbf{x}}$ is the posterior variance.',
         },
       ],
       prediction: {
@@ -163,10 +162,10 @@ export const estimationLesson: LessonRecord = {
           { label: 'It changes nothing', correct: false },
         ],
         answer:
-          'It lowers it, a little: $7.78$ against $8.22$ for sensors 2 and 3 alone. Its weight, $1/\\sigma_1^2 = 1/144$, is tiny but positive, so it still adds stiffness, and the variance is one over the total stiffness. The plain average pays for the broken sensor in full: its variance is $20.1$. The June 2026 final asks the same with eight good pixels, where the weighted average lands just under $\\sigma^2/8$.',
+          'Keeping sensor 1 lowers the variance slightly, from $8.22$ to $7.78$. Its weight $1/\\sigma_1^2 = 1/144$ is small yet positive, so it still adds precision to the denominator, whereas the plain average suffers in full with variance $20.1$.',
       },
       transfer:
-        'Final Jun 2026, Ex. 1: the defective pixel, with $\\sigma^2$ the noise variance of each good pixel and $\\sigma_0^2$ that of the broken one. Do (a) the single pixel, (b) the fusion of nine, (c) the two limits $\\sigma_0^2 = \\sigma^2$ and $\\sigma_0^2 \\gg \\sigma^2$, and (d–e) the MAP estimate with a $N(\\mu_\\theta, \\sigma_\\theta^2)$ prior. Draw the pulls of each part before writing its formula.',
+        'For eight good pixels of noise variance $\\sigma^2$ and one noisy pixel of variance $\\sigma_0^2$, balance the pulls to derive the fused ML estimate, check the limits $\\sigma_0^2 = \\sigma^2$ and $\\sigma_0^2 \\gg \\sigma^2$, and add a $\\mathcal{N}(\\mu_\\theta, \\sigma_\\theta^2)$ prior for MAP.',
       examRefs: [
         'Final Jun 2026, Ex. 1: defective pixel fusion + MAP',
         'Final Jun 2025, Ex. 2: greenhouse sensors of unequal quality, plain average against ML and MAP',
@@ -178,27 +177,27 @@ export const estimationLesson: LessonRecord = {
       title: 'ML frequency: line the samples up',
       question:
         'How does maximum likelihood find a frequency, and how precisely can it?',
-      trap: 'A tone $A e^{j2\\pi f n}$ is buried in noise. Its frequency $f$ is unknown, and so is its complex amplitude $A$, its size and its phase. You hold $N$ samples $x(n)$. The textbook answer is one line, the frequency that maximizes $|X(f)|^2$, and it reads like a change of representation: take a transform, pick its peak. Read that way it explains neither why the peak is there nor how sharp it can be.',
+      trap: 'Estimating the unknown frequency $f$ and complex amplitude $A$ of a tone $A e^{j2\\pi f n}$ from $N$ noisy samples leads to maximizing $|X(f)|^2$. Treating that rule as a black-box Fourier transform hides both why the peak forms and why frequency precision improves so much faster with $N$ than amplitude precision.',
       object:
-        'Read it as a test instead. A tone of frequency $f$ turns by a fixed angle from each sample to the next. Propose a candidate $f$, turn every sample back by the angle that candidate predicts for it, and add what you get. If the candidate is right, every turned-back sample points the same way and they add up. If it is wrong, they point all over and cancel. The figure lays the turned-back samples head to tail so you can see the sum being made.',
+        'A tone at frequency $f$ rotates by $2\\pi f$ radians per sample. On the right panel, testing a candidate frequency unwinds each sample by that angle and lays the 16 arrows head to tail. When the candidate matches the tone, the arrows line up into a long rose sum whose squared length traces the curve on the left.',
       payoff:
-        'The sum you built is $X(f)/N$, the Fourier transform working as a detector. At the right candidate it is the amplitude estimate $\\hat{A}_{ML} = X(f)/N$, which is how the recipe treats the unknown amplitude: maximize over it first, substitute it back, and what is left to maximize over $f$ is $|X(f)|^2/N$, the periodogram. The chain also shows the two limits of the method. It closes on itself one turn off, at $1/N$, so a record of $N$ samples resolves about $1/N$. Near the peak the estimate is far finer than that: its spread follows the Cramér–Rao bound, which falls as $1/N^3$ in variance. But the score of a frequency does not factor, so no efficient estimator exists for finite $N$, and the bound describes maximum likelihood only while the tone stands clear of the noise. Below that, some records are won by a ripple of noise, and their answers lie anywhere in the band.',
+        'The rose sum equals $X(f)/N$, so maximizing over the unknown complex amplitude first yields $\\hat{A}_{ML} = X(f)/N$ and leaves the periodogram $|X(f)|^2/N$ to maximize over $f$. Shifting the candidate by $1/N$ adds one extra turn across the record, curling the arrow chain into a closed loop and setting the main-lobe width at $1/N$. While the tone stands above the noise, the 200 repeated estimates in the third step cluster tightly around the Cramér–Rao bound, whose variance drops as $1/N^3$ because late samples rotate by larger angles and respond sharply to tiny frequency errors. Once noise grows strong enough for random chains to beat the true peak, ML jumps to false peaks across the band and leaves the local Cramér–Rao floor behind.',
       equations: [
         {
           sentence:
-            'Maximize over amplitude first. The survivor is a matched-filter score swept across frequency.',
+            'Maximizing over the complex amplitude first leaves the periodogram $|X(f)|^2/N$ to maximize over frequency.',
           latex:
             '\\hat f_{ML} = \\arg\\max_f \\frac{|X(f)|^2}{N}, \\qquad X(f) = \\sum_{n=0}^{N-1} x(n)\\, e^{-j2\\pi f n} = \\mathbf{s}(f)^H\\mathbf{x}, \\qquad \\hat A_{ML} = \\tfrac{1}{N} X(\\hat f_{ML})',
           caption:
-            '$\\mathbf{s}(f)$ is a clean tone at $f$ and $^H$ the conjugate transpose, so $X(f)$ adds the samples after turning each one back. The figure plots the squared length of $X(f)/N$, which is $|X(f)|^2/N$ divided by $N$ and peaks at the same candidate.',
+            'Here $\\mathbf{s}(f)$ is a unit tone at candidate $f$, so $X(f)$ unwinds and sums the samples. The left plot draws $|X(f)/N|^2$, which peaks at the exact same candidate.',
         },
         {
           sentence:
-            'With amplitude and phase unknown, frequency information still grows with the cube of the observation length.',
+            'Even with unknown amplitude and phase, the Cramér–Rao variance bound for frequency falls as $1/N^3$.',
           latex:
             '\\sigma^2_{CR(f)} = \\frac{6}{4\\pi^2\\, \\mathrm{SNR}\\; N(N-1)(N+1)} \\;\\approx\\; \\frac{3}{2\\pi^2\\,\\mathrm{SNR}\\,N^3}, \\qquad \\mathrm{SNR} = \\frac{|A|^2}{\\sigma^2}',
           caption:
-            'This is the complex tone $A e^{j2\\pi f n}$ in complex noise of power $\\sigma^2$, the model the figure simulates and the bound its last step draws. With the complex amplitude $A$ known the bound is about 4 times lower, $3/(4\\pi^2\\,\\mathrm{SNR}\\,N(N-1)(2N-1))$. Either way the $1/N^3$ is why splitting the data into blocks is a bad idea for a frequency.',
+            'This bound describes the complex tone $A e^{j2\\pi f n}$ in circular complex noise of power $\\sigma^2$ simulated in the figure. Knowing $A$ lowers the bound by roughly a factor of 4 while keeping the $1/N^3$ scaling.',
         },
       ],
       prediction: {
@@ -210,10 +209,10 @@ export const estimationLesson: LessonRecord = {
           { label: 'By about $\\sqrt{8}$', correct: true },
         ],
         answer:
-          'By about $\\sqrt{8} \\approx 2.8$. The last samples of a longer record are turned by larger angles, so they are more sensitive to a small error in $f$: the information grows as $N^3$, against $N$ for an amplitude, and the spread falls as $N^{-3/2}$. This only holds while the tone is clear. With the tone buried, a longer record first has to win back the records it was losing to peaks of noise.',
+          'Doubling the record shrinks the spread by about $\\sqrt{8} \\approx 2.8$. Because later samples unwind by larger angles, Fisher information grows as $N^3$ and the standard deviation falls as $N^{-3/2}$ as long as the tone stays above the noise-peak threshold.',
       },
       transfer:
-        'Slides exercise: two ML frequency estimates from half-blocks, averaged, against one estimate from the full block. Show that the variance ratio is about 4 and explain it with the $N^3$ law before doing the algebra.',
+        'Compare averaging two ML frequency estimates from half-length blocks against one estimate from the full block of length $N$. Use the $1/N^3$ variance law to explain why splitting the record costs roughly a factor of 4 in variance.',
       examRefs: [
         'Slides T3: ML frequency estimation, known and unknown amplitude',
         'Slides T3: block-splitting frequency estimation exercise (variance ratio 4)',
@@ -225,34 +224,35 @@ export const estimationLesson: LessonRecord = {
       title: 'The whole posterior: peak or balance point',
       question:
         'Once the prior and the data are combined, which single number should you report?',
-      trap: 'E3 folded the prior into a weighted average and called the result MAP. There the most probable value and the average value were the same number, so it is easy to believe that Bayesian estimation has one answer. What it has is a whole curve, the posterior $f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x})$: the density of the parameter $\\theta$ once the data $\\mathbf{x}$ are known. A single number is a summary of that curve, and a summary has to be chosen.',
+      trap: 'When both the prior and the likelihood are Gaussian, the posterior is symmetric so its peak and its mean coincide. In general, combining prior belief with data produces an entire posterior curve $f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x})$, and turning that curve into a single number depends on how errors are priced.',
       object:
-        'Three curves share one axis of candidate values. The prior $f_\\theta(\\theta)$ says how plausible each $\\theta$ was before the experiment. The likelihood $f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta)$ says how well each $\\theta$ explains the data. The posterior is built from those two, and the figure builds it in front of you. Then it asks you to report one number from it, under two different prices for being wrong.',
+        'Three curves share the horizontal axis in the figure: the dashed prior $f_\\theta(\\theta)$ before the experiment, the amber likelihood $f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta)$ from the observed data, and their rescaled product, the blue posterior. After forming that curve, you drag a single report along it under two different error costs.',
       payoff:
-        'The posterior is the product of prior and likelihood at each value, rescaled to unit area. Which point of it to report depends on the price of an error. If the price is the square of the error, a report $c$ costs $\\sigma^2_{\\theta|\\mathbf{x}} + (c - E\\{\\theta|\\mathbf{x}\\})^2$ on average, and only the mean, the point where the curve would balance, makes the second term vanish: that is the MMSE estimate. If only a near-exact answer counts, the best report is where the curve is highest, the MAP estimate. It is also the cheaper one to compute: the peak does not move when you skip the integral $f_{\\mathbf{x}}(\\mathbf{x})$ that rescales the product, which the mean needs. On a symmetric posterior the two agree, which is why E3 needed one formula: a Gaussian times a Gaussian is a Gaussian, and a symmetric hill balances under its own peak. They part when the curve is lopsided, and most of all against a wall. With a flat prior, or with a lot of data, MAP returns to ML.',
+        'Multiplying the prior by the likelihood at every $\\theta$ and normalizing to unit area builds the blue posterior curve. Under squared-error cost, reporting $c$ incurs average error $\\sigma^2_{\\theta|\\mathbf{x}} + (c - E\\{\\theta|\\mathbf{x}\\})^2$, which is minimized at the posterior mean, giving the MMSE (minimum mean squared error) estimate at the balance point of the curve. Under a narrow hit-or-miss window, the highest chance of landing near the truth sits at the posterior peak, giving the MAP estimate, which can be computed without evaluating the normalizing integral $f_{\\mathbf{x}}(\\mathbf{x})$. Symmetric posteriors make both points coincide, while skewed curves or hard parameter walls pull the peak and mean apart.',
       equations: [
         {
           sentence:
-            'The posterior is the likelihood times the prior, rescaled to unit area.',
+            'Bayes’ rule forms the posterior by multiplying likelihood and prior, then dividing by the total area $f_{\\mathbf{x}}(\\mathbf{x})$.',
           latex:
             'f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x}) = \\frac{f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta)\\, f_\\theta(\\theta)}{f_{\\mathbf{x}}(\\mathbf{x})}, \\qquad f_{\\mathbf{x}}(\\mathbf{x}) = \\int f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta)\\, f_\\theta(\\theta)\\, d\\theta',
           caption:
-            'The denominator does not depend on $\\theta$: it only sets the height of the curve, never the position of its peak.',
-        },
-        {
-          sentence: 'MAP takes the peak of the posterior. MMSE takes its mean.',
-          latex:
-            '\\hat\\theta_{MAP} = \\arg\\max_\\theta f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x}) = \\arg\\max_\\theta \\big[\\ln f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta) + \\ln f_\\theta(\\theta)\\big], \\qquad \\hat\\theta_{MMSE} = E\\{\\theta|\\mathbf{x}\\} = \\int \\theta\\, f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x})\\, d\\theta',
-          caption:
-            'The slides reach the first through a window: $\\hat\\theta_{MAP}$ maximizes $\\Pr\\{|\\hat\\theta - \\theta| < \\epsilon \\mid \\mathbf{x}\\}$ as $\\epsilon \\to 0$, the chance of a hit of the third step. With the uniform prior on $[0, V_G]$ the posterior is the likelihood cut at the walls, so $\\hat{\\theta}_{MAP}$ is the measured mean $\\bar{x}$ held between $0$ and $V_G$.',
+            'Because the denominator does not depend on $\\theta$, it rescales the vertical axis without shifting the location of the peak.',
         },
         {
           sentence:
-            'With Bernoulli data and a Beta prior, the prior acts like extra trials, and both estimates are fractions.',
+            'The MAP estimate selects the peak of the posterior, while the MMSE estimate selects its mean.',
+          latex:
+            '\\hat\\theta_{MAP} = \\arg\\max_\\theta f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x}) = \\arg\\max_\\theta \\big[\\ln f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta) + \\ln f_\\theta(\\theta)\\big], \\qquad \\hat\\theta_{MMSE} = E\\{\\theta|\\mathbf{x}\\} = \\int \\theta\\, f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x})\\, d\\theta',
+          caption:
+            'The MAP estimate maximizes $\\Pr\\{|\\hat\\theta - \\theta| < \\epsilon \\mid \\mathbf{x}\\}$ as the hit window $\\epsilon$ shrinks to zero. Against uniform walls $[0, V_G]$, the peak clamps $\\bar{x}$ to the wall while the mean stays strictly inside.',
+        },
+        {
+          sentence:
+            'With Bernoulli trials and a Beta prior, the prior parameters act like virtual trials and both estimates simplify to fractions.',
           latex:
             'f_\\theta(\\theta) \\propto \\theta^{\\alpha_0-1}(1-\\theta)^{\\beta_0-1} \\;\\Longrightarrow\\; \\hat\\theta_{MAP} = \\frac{k + \\alpha_0 - 1}{N + \\alpha_0 + \\beta_0 - 2}, \\qquad \\hat\\theta_{MMSE} = \\frac{k + \\alpha_0}{N + \\alpha_0 + \\beta_0}, \\qquad \\hat\\theta_{ML} = \\frac{k}{N}',
           caption:
-            '$k = \\mathbf{1}^T\\mathbf{x}$ is the number of ones, and the posterior is $\\text{Beta}(\\alpha_0 + k, \\beta_0 + N - k)$. In the figure the flat prior is $\\text{Beta}(1, 1)$, the decreasing one $\\text{Beta}(1, 2)$ and the skeptical one $\\text{Beta}(2, 6)$. The MAP fraction gives an interior peak when both posterior shapes exceed one. For a monotone density the mode lies at an endpoint. The Nov 2021 midterm uses the prior $(L+1)(1-p)^L$, which is $\\text{Beta}(1, L+1)$, so $\\hat{p}_{MAP} = \\mathbf{1}^T\\mathbf{x}/(N+L)$: the prior counts as $L$ extra people who stayed healthy.',
+            'Here $k = \\mathbf{1}^T\\mathbf{x}$ counts the ones and the posterior is $\\text{Beta}(\\alpha_0 + k, \\beta_0 + N - k)$. The figure compares flat $\\text{Beta}(1, 1)$, decreasing $\\text{Beta}(1, 2)$, and skeptical $\\text{Beta}(2, 6)$ priors.',
         },
       ],
       prediction: {
@@ -264,10 +264,10 @@ export const estimationLesson: LessonRecord = {
           { label: 'Halfway between the two', correct: false },
         ],
         answer:
-          'The mean. Reporting $c$ costs the variance of the posterior plus $(c - E\\{\\theta|\\mathbf{x}\\})^2$ on average, and only the mean makes the second term vanish. Here the posterior is $\\text{Beta}(6, 3)$, with its mean at $6/9 = 0.667$ and its peak at $5/7 = 0.714$, so reporting the peak costs $(5/7 - 2/3)^2$ more. The peak answers another question: which single value is the most probable.',
+          'The posterior mean gives the lowest average squared error. Reporting any value $c$ costs the posterior variance plus $(c - E\\{\\theta|\\mathbf{x}\\})^2$, so here the $\\text{Beta}(6, 3)$ mean at $6/9 = 0.667$ beats the peak at $5/7 = 0.714$ by $(5/7 - 2/3)^2$.',
       },
       transfer:
-        'Midterm Nov 2021, Ex. 1(f–h): find $\\hat{p}_{MAP}$, write it as $\\frac{N}{N+L}\\,\\hat{p}_{ML}$, and use that factor to get its mean and variance and to decide whether it is consistent. Then repeat the MAP for the general Beta prior of slide 94.',
+        'For Bernoulli observations with a decreasing prior $(L+1)(1-p)^L$, write $\\hat{p}_{MAP} = \\frac{N}{N+L}\\,\\hat{p}_{ML}$, compute its mean and variance, check its consistency as $N \\to \\infty$, and extend the formula to a general Beta prior.',
       examRefs: [
         'Midterm Nov 2021, Ex. 1(f–h): Bernoulli data with a decreasing prior, MAP, its mean and variance',
         'Final Jan 2026, Ex. 1: Poisson counts with an exponential prior, MAP',

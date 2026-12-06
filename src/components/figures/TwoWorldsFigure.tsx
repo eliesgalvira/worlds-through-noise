@@ -71,21 +71,21 @@ const TITLE = 'Two piles of readings and one cutoff'
 
 /** What each step says as it opens, before the learner compares. */
 const OPENING: Readonly<Record<Scene, string>> = {
-  one: 'Blood ferritin, one reading per patient. Anemic patients read around 42 and healthy ones around 58, with the same spread, so the two piles overlap. The test calls anemia below the cutoff. The dots under the axis are 40 patients whose diagnosis you are not told. Drag the cutoff.',
+  one: 'The amber curve shows blood ferritin for anemic patients around 42, and the blue curve shows healthy patients around 58. Every reading left of the dashed cutoff is called anemia, and the 40 grey dots underneath are unlabeled patients. Drag the cutoff along the axis.',
   average:
-    'Now each decision uses the average of $N$ daily readings of the same patient. Raise $N$ and watch the two piles, and the 40 patients under them.',
+    'Each patient is now judged on the average of $N$ daily readings. Raise $N$ and watch how the two curves and the 40 patient dots narrow around their means.',
   outside:
-    'One thing changes: the cutoff of this step opens at 30, below both means. Averaging is as good as before. Raise $N$ again.',
+    'Here the cutoff opens at 30, below both means, while the averaging rule stays the same. Raise $N$ and watch what happens to the misses.',
 }
 
 const ONE_COMPARED =
-  'The red area is the share of healthy patients that fall below the cutoff and are alarmed. The amber area is the share of anemic patients that fall above it and are missed. Drag the cutoff and watch one area grow as the other shrinks. The dots now show who was who.'
+  'The red shaded area is the share of healthy patients falsely alarmed below the cutoff, and the amber shaded area is the share of anemic patients missed above it. Dragging the cutoff trades one area for the other while the colored marks below reveal each patient’s true group.'
 
 /** What the piles of an average look like, with one day and with more. */
 const PILES_OF_ONE =
-  'With $N = 1$ these are still the piles of a single reading. Raise $N$: the average of $N$ readings has a spread of $11/\\sqrt{N}$, so each pile narrows around its own mean and grows taller, its area still 1.'
+  'With $N = 1$ these curves still show a single day’s reading. Raising $N$ narrows the average’s spread to $11/\\sqrt{N}$, making each curve taller around its own mean while keeping area 1.'
 const PILES_OF_MANY =
-  'The faint curves are the piles of a single reading. The average of $N$ readings has a spread of $11/\\sqrt{N}$, so each pile narrows around its own mean and grows taller, its area still 1.'
+  'The faint curves mark a single day’s reading. Averaging $N$ days narrows each curve to spread $11/\\sqrt{N}$ around its own mean while keeping area 1.'
 
 /** Where a cutoff stands with respect to the two means. */
 type Place = 'below' | 'on-anemic' | 'between' | 'on-healthy' | 'above'

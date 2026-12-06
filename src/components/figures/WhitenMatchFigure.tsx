@@ -103,27 +103,27 @@ const READING_TONES = ['fill-h1-ink', 'fill-detection']
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   aim: {
     predict:
-      'Each dot is one trial of two samples: blue with noise alone, amber with the pulse added. The rose line is your detector. It scores a trial by where the trial falls along it, and the faint lines across it are one noise width apart, the spread of the blue dots in that direction. So the amber shadow reads the gap between the two piles of scores, drawn beside the plane. The detector starts along the pulse. Turn it and look for the widest gap.',
+      'Each blue dot is a noise-only trial and each amber dot adds the pulse, while the rose detector projects every trial onto itself and stacks the scores on the right. The faint cross-lines stand one noise width apart, so the amber shadow measures the gap between the two piles. Turn the rose line from the pulse direction to search for the widest gap.',
     compare:
-      'The green line is the direction with the widest gap, and it is not the pulse direction. Along the pulse the shadow is longest, but the detector also collects the loud noise. Leaning toward the quiet axis shortens the shadow a little and the noise width much more. The next steps reach that direction without a search.',
+      'The green line marks the direction with the widest gap, tilted away from the pulse toward the quiet noise axis. Leaning that way shortens the pulse shadow slightly while shrinking the noise width much more.',
   },
   round: {
     predict:
-      'Now change the coordinates, not the detector. Drag the grip on the long axis of the noise inward until the noise is round. Every trial moves, and the detector is carried along with them: its lines travel with the dots.',
+      'Drag the grip on the long axis of the blue noise ellipse inward until the ellipse becomes a circle. Every trial moves under this coordinate squeeze and carries your detector along with it.',
     compare:
-      'Every trial kept its score, so the piles beside the plane never moved: a change of coordinates cannot improve a detector. What changed is the picture. In round noise every direction is one width wide, so the gap is just the length of the shadow of the pulse.',
+      'Because every trial kept its exact score, the piles on the right never moved. Making the noise round gives every direction unit noise width, turning the separation directly into the length of the pulse’s shadow.',
   },
   again: {
     predict:
-      'The noise is round, so the lines of every detector are the same distance apart. Turn the detector and make the shadow of the pulse as long as you can.',
+      'Now that the noise is round, the faint cross-lines stay the same spacing apart in every direction. Turn the rose detector to make the amber shadow of the pulse as long as possible.',
     compare:
-      'In round noise the gap is the length of the pulse times the cosine of the angle to your detector. The longest shadow is the pulse itself, so the best detector points straight at the whitened pulse. This is the matched filter: in white noise, match the pulse.',
+      'In round noise the gap equals the whitened pulse length times the cosine of the angle to your detector. Pointing straight along the whitened pulse gives the longest shadow, which is the matched filter.',
   },
   back: {
     predict:
-      'This detector points straight at the pulse in the round view. Now undo the change of coordinates: drag the grip back out until the noise has its original shape. The detector is carried along, so every trial keeps its score.',
+      'Starting from the matched filter in the round view, drag the grip outward to restore the original colored noise. Your detector rides back along with the coordinates, keeping every trial’s score unchanged.',
     compare:
-      'The gap did not change on the way back. In the original plane the detector does not lie along the pulse. It is the pulse squeezed twice, once to whiten the pulse and once more to carry the detector back, which is $\\mathbf{C}^{-1}\\mathbf{p}$: each part of the pulse divided by the noise power along its axis.',
+      'The separation stays at its maximum all the way back to the original plane. Squeezing the pulse once to whiten it and once more on the return yields $\\mathbf{C}^{-1}\\mathbf{p}$, weighting each noise axis inversely by its variance.',
   },
 }
 
@@ -136,7 +136,7 @@ const ROUND_PREDICTION: PredictionRecord = {
     { label: 'It narrows it, the pulse gets distorted', correct: false },
   ],
   answer:
-    'Whitening is a change of coordinates, $\\tilde{\\mathbf{x}} = \\mathbf{C}^{-1/2}\\mathbf{x}$. The same detector written in the new coordinates is $\\tilde{\\mathbf{h}} = \\mathbf{C}^{1/2}\\mathbf{h}$, and then $\\tilde{\\mathbf{h}}^T\\tilde{\\mathbf{x}} = \\mathbf{h}^T\\mathbf{x}$ for every trial. Same scores, same piles, same gap. Whitening detects nothing. It makes the best direction easy to see.',
+    'Whitening applies the coordinate change $\\tilde{\\mathbf{x}} = \\mathbf{C}^{-1/2}\\mathbf{x}$ while carrying the detector to $\\tilde{\\mathbf{h}} = \\mathbf{C}^{1/2}\\mathbf{h}$, so every inner product $\\tilde{\\mathbf{h}}^T\\tilde{\\mathbf{x}} = \\mathbf{h}^T\\mathbf{x}$ stays identical. The piles and their gap stay fixed, while the round view exposes the best direction at a glance.',
 }
 
 const AGAIN_PREDICTION: PredictionRecord = {
@@ -147,7 +147,7 @@ const AGAIN_PREDICTION: PredictionRecord = {
     { label: 'Any direction, round noise treats all alike', correct: false },
   ],
   answer:
-    'Round noise is one width wide in every direction, so only the shadow of the pulse matters, and a shadow is longest along the thing itself. The widest gap is the length of the whitened pulse, $\\sqrt{\\mathbf{p}^T\\mathbf{C}^{-1}\\mathbf{p}}$.',
+    'Because round noise has width 1 in every direction, separation depends solely on the length of the pulse shadow, which is largest straight along the whitened pulse and equals $\\sqrt{\\mathbf{p}^T\\mathbf{C}^{-1}\\mathbf{p}}$.',
 }
 
 const BACK_PREDICTION: PredictionRecord = {
@@ -159,7 +159,7 @@ const BACK_PREDICTION: PredictionRecord = {
     { label: 'Along the loud axis', correct: false },
   ],
   answer:
-    'The whitened pulse is $\\mathbf{C}^{-1/2}\\mathbf{p}$. Carrying a detector back multiplies it by $\\mathbf{C}^{-1/2}$ once more, so in the original plane it is $\\mathbf{h} = \\mathbf{C}^{-1}\\mathbf{p}$. The part of the pulse along the loud axis shrinks and the part along the quiet axis grows, so the detector swings toward the quiet axis. Its gap is the one found in the round view.',
+    'Carrying the whitened pulse $\\mathbf{C}^{-1/2}\\mathbf{p}$ back into the original plane multiplies by $\\mathbf{C}^{-1/2}$ again, giving $\\mathbf{h} = \\mathbf{C}^{-1}\\mathbf{p}$. Shrinking the loud-axis component and boosting the quiet-axis component swings the detector toward the quiet axis while preserving the maximum gap.',
 }
 
 /** The squeeze counts as done, or as undone, within half a percent. */

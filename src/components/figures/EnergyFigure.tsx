@@ -151,21 +151,21 @@ const TITLE = 'Hearing a signal by its loudness alone'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   square: {
     predict:
-      'Two samples are squared and added. That is all a detector can do when it knows only that a signal would raise the power. The upper row shows that energy with noise alone and with the signal, counted in noise widths from its noise-only mean. The lower row is a receiver that knows the waveform and reads the same two samples. Drag the threshold: both rows spend the same budget of false alarms, the hatched red area.',
+      'The upper row shows an energy detector that squares and sums two samples, measured in noise widths from its noise-only mean, while the lower row shows a receiver that knows the waveform on the same two samples. Both share the hatched red false-alarm budget, so drag the threshold to compare them.',
     compare:
-      'The green area is what each detector catches. With two samples both piles of the energy are exponentials, and their tails are tied by a power: the caught share is the budget raised to the ratio of the two powers, here $1/2$. The receiver catches more of the same signals from the same two samples.',
+      'The green area marks each detector’s detection rate. With two samples, both energy curves are exponential and yield $P_D = \\alpha^{1/2}$, whereas the receiver that knows the waveform catches a larger share from the exact same samples.',
   },
   more: {
     predict:
-      'Each detector now reads $N$ samples at the same power. Drag the point in the other plot to lengthen the record, or press Four times the samples, and watch the gap of each row.',
+      'Both detectors now read $N$ samples at constant signal power. Drag the rose point on the right plot, or press Four times the samples, and watch the separation grow in each row.',
     compare:
-      'Both gaps grow like $\\sqrt{N}$, and the piles of the energy lose their skew as the record grows: a sum of many squares is close to Gaussian. The curves give the detections of each detector at every record length. The solid one is exact up to 512 samples. The dashed one is its Gaussian approximation, which errs for short records.',
+      'Both gaps grow as $\\sqrt{N}$, and summing many squares smooths the skewed energy curve toward a Gaussian bell. On the right, the solid black curve is exact up to 512 samples while the dashed curve shows the Gaussian approximation.',
   },
   whisper: {
     predict:
-      'The power now falls as the record grows. It keeps the value you set at 16 samples and fades like the power of $N$ you choose. Lengthen the record and watch both gaps.',
+      'Signal power now fades with $N$, anchored to your chosen level at 16 samples. Pick a decay exponent and lengthen the record to watch the two detection curves diverge.',
     compare:
-      'Past 512 samples the energy detector is drawn with its Gaussian approximation, and the plot says so.',
+      'Past 512 samples, the energy detector uses the Gaussian approximation noted on the plot.',
   },
 }
 
@@ -181,7 +181,7 @@ const MORE_PREDICTION: PredictionRecord = {
     },
   ],
   answer:
-    'Averaging $N$ squares leaves the two piles of the energy $P$ apart and narrows them like $1/\\sqrt{N}$, so their gap is $\\sqrt{N/2}\\,P/\\sigma^2$ noise widths. The receiver adds up the waveform itself, and its gap is $\\sqrt{N P/\\sigma^2}$. Both grow like $\\sqrt{N}$. They differ in how they depend on the power: in proportion for the energy detector, as a square root for the receiver. A weak signal hurts the energy detector far more.',
+    'The energy detector separates its two distributions by $\\sqrt{N/2}\\,P/\\sigma^2$ noise widths and the matched receiver by $\\sqrt{N P/\\sigma^2}$, so quadrupling $N$ doubles both gaps. Because the energy detector scales linearly with $P/\\sigma^2$ rather than its square root, weak signals penalize it much more heavily.',
 }
 
 const WHISPER_PREDICTION: PredictionRecord = {
@@ -196,7 +196,7 @@ const WHISPER_PREDICTION: PredictionRecord = {
     { label: 'Both sink, the signal fades too fast', correct: false },
   ],
   answer:
-    'With $P \\propto N^{-2/3}$ the gap of the energy detector goes like $\\sqrt{N}\\,N^{-2/3} = N^{-1/6}$ and closes, while the gap of the receiver goes like $\\sqrt{N \\cdot N^{-2/3}} = N^{1/6}$ and opens. Any fade between $N^{-1/2}$ and $N^{-1}$ does the same. The approach is slow, because a sixth root barely moves: a million times more samples close the gap of the energy detector by a factor of 10 only.',
+    'With $P \\propto N^{-2/3}$, the energy gap shrinks as $\\sqrt{N}\\,N^{-2/3} = N^{-1/6}$ toward its false-alarm floor while the receiver’s gap grows as $\\sqrt{N \\cdot N^{-2/3}} = N^{1/6}$ toward 1. Any exponent between $-1/2$ and $-1$ splits the two detectors this way, though the sixth root moves slowly.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

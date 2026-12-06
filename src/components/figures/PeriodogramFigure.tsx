@@ -94,21 +94,21 @@ const TITLE = 'Which turning speed lines the samples up?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   align: {
     predict:
-      'Sixteen samples of a tone that turns at an unknown frequency, with a little noise. For a candidate frequency $f$, turn sample $n$ back by $n$ times that speed and lay the sixteen arrows head to tail. The rose arrow is their sum, divided by sixteen. Drag the candidate and look for the longest sum.',
+      'On the right, 16 samples of a noisy tone are unwound at your candidate frequency $f$ and laid head to tail, forming the rose average arrow. Drag the rose point on the left plot to search for the frequency that makes the arrow longest.',
     compare:
-      'On the left, the squared length of the sum at every candidate near the peak, the lobe your dots were tracing. It falls to nothing one whole turn away, at $1/N$ on either side. On the right, the faint chains are the ones at the peak and one turn away from it.',
+      'The blue curve on the left plots the squared sum length across nearby candidates, dropping to near zero at $1/N$ on either side of the peak. Faint chains on the right compare the straight alignment at the peak against the closed loop one turn away.',
   },
   bury: {
     predict:
-      'One thing changes: the noise is four times stronger, and these are the same sixteen samples with that noise. Drag the candidate across the whole band again and look for the longest sum.',
+      'The same 16 samples now carry four times stronger noise. Drag the candidate frequency across the full band to look for the tallest peak.',
     compare:
-      'The curve is the squared length of the sum at every candidate of the band. The green dot is its highest point, which is the answer of maximum likelihood. The dashed line is where the tone really is.',
+      'The blue curve sweeps the squared sum across the whole band, marking the highest point with a green dot for maximum likelihood against the dashed line of the true tone.',
   },
   repeat: {
     predict:
-      'One record gave one answer. Now 200 records are drawn like this one, each with its own noise, and each is searched for its longest sum. Set the noise and the length of the record.',
+      'Now 200 noisy records are searched the same way for their highest periodogram peak. Adjust the noise spread $\\sigma$ and record length $N$ to test when the estimates stay tight around the tone.',
     compare:
-      'Each dot under the axis is the answer of one record. The amber bracket around the tone is the Cramér–Rao bound, the least spread any unbiased estimate can have. The dots far from it are peaks of noise, and the bound says nothing about them.',
+      'Each blue dot under the axis is one record’s ML estimate, and the amber bracket around the true tone marks the Cramér–Rao spread. Dots scattered far outside that bracket come from random noise peaks.',
   },
 }
 
@@ -121,7 +121,7 @@ const ALIGN_PREDICTION: PredictionRecord = {
     { label: 'Almost nothing: the chain closes', correct: true },
   ],
   answer:
-    'Off by $1/N$ cycles per sample, the last sample is turned one whole turn more than the first. The $N$ arrows then point evenly around a circle and their sum closes on itself. Half that error already bends the chain to $2/\\pi$ of its length. This is why $N$ samples tell apart frequencies about $1/N$ apart, and why a longer record is so much sharper.',
+    'Shifting the candidate by $1/N$ cycles per sample adds one full extra turn across the $N$ samples, pointing the arrows evenly around a circle so their sum cancels. That cancellation sets the frequency resolution near $1/N$.',
 }
 
 const BURY_PREDICTION: PredictionRecord = {
@@ -132,7 +132,7 @@ const BURY_PREDICTION: PredictionRecord = {
     { label: 'Not always: a ripple of noise can stand higher', correct: true },
   ],
   answer:
-    'At a wrong candidate the sum is not zero: the noise alone adds up to a chain of random length. When the tone is weak, one of those chains can outgrow the chain of the tone. Maximum likelihood keeps the longest sum whatever made it, and then answers with a frequency far from the tone.',
+    'At any wrong frequency, the noise arrows still add up to a random chain. When the tone is weak, one of those random chains can outgrow the true peak, causing maximum likelihood to report an outlier far from the tone.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

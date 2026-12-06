@@ -5,10 +5,9 @@ export const wienerLesson: LessonRecord = {
   ordinal: '04',
   title: 'Wiener filtering',
   thesis:
-    'The Wiener filter is the bottom of a bowl. Everything else — normal equations, orthogonality, prediction, cancellation — is a way of describing where the bottom is.',
+    'The Wiener filter sits at the bottom of a quadratic error bowl, and the normal equations, orthogonality, prediction and cancellation all describe that same lowest point.',
   intro: [
-    'Topic 4 asks one question in four costumes: given an observed process $x(n)$ and a desired process $d(n)$, which fixed linear filter makes its output resemble $d(n)$ best in mean square? Identification, equalization, prediction and interference cancellation only differ in which wire carries which signal.',
-    'What you need to own is the error surface: the power of what the filter misses, drawn as a height over all the filters you could choose. It is a bowl, and the best filter is its lowest point. Topic 5 will roll a ball down this exact bowl, so time spent feeling its shape pays twice.',
+    'Given an observed process $x(n)$ and a desired process $d(n)$, a Wiener filter chooses fixed linear weights that make the mean squared error as small as possible. Identification, interference cancellation, prediction and equalization all share the same bowl of error power over the filter weights, differing only in which signal enters each wire.',
   ],
   modules: [
     {
@@ -16,35 +15,35 @@ export const wienerLesson: LessonRecord = {
       title: 'The error bowl',
       question:
         'A filter has two weights and one job, to copy a target. Which way should the weights move, and what is left when no move helps?',
-      trap: 'A filter listens to an input $x(n)$ and tries to copy a target $d(n)$ from the two latest samples, weighted and added: $y(n) = h_0\\,x(n) + h_1\\,x(n-1)$. What it misses is the error $e(n) = d(n) - y(n)$, and the score is the error power $\\xi = E\\{e^2(n)\\}$. A formula for the best weights exists. Memorized, it says nothing about why it is true.',
+      trap: 'A two-tap filter combines the two latest input samples as $y(n) = h_0\\,x(n) + h_1\\,x(n-1)$ to match a target $d(n)$, leaving error $e(n) = d(n) - y(n)$ and mean squared error power $\\xi = E\\{e^2(n)\\}$. Memorizing the matrix inverse for the optimal weights hides both why the surface has a unique minimum and why part of the error remains there.',
       object:
-        'So hold the weights in your hand. Every pair $\\mathbf{h} = (h_0, h_1)$ is a point on a floor, with its own error power. Here the filter is learning an unknown system: the target is that system’s response to a probe signal, plus measurement noise. One instrument helps you, a red arrow whose two components are $E\\{x(n)\\,e(n)\\}$ and $E\\{x(n-1)\\,e(n)\\}$, what the error still has in common with each input.',
+        'Each pair of weights $\\mathbf{h} = (h_0, h_1)$ sits at a point on the left plane with a corresponding error power, while the filter tries to identify an unknown two-tap system probed through measurement noise. At your chosen weights, the red arrow displays $E\\{\\mathbf{x}e\\}$, the remaining correlation between the error and the two inputs $x(n)$ and $x(n-1)$, and the side view on the right plots the length of the error vector $e$.',
       payoff:
-        'The arrow is $E\\{\\mathbf{x}e\\} = \\mathbf{r}_{xd} - \\mathbf{R}_x\\mathbf{h}$. Here $\\mathbf{r}_{xd} = E\\{\\mathbf{x}(n)\\,d(n)\\}$ is what the target shares with the inputs, and $\\mathbf{R}_x = E\\{\\mathbf{x}(n)\\,\\mathbf{x}^T(n)\\}$ is what the inputs share with each other. At the silent filter the arrow is $\\mathbf{r}_{xd}$ itself, which is why an unplugged system leaves it at zero and the descent never starts. Setting the arrow to zero gives the normal equations, $\\mathbf{R}_x\\mathbf{h}_{opt} = \\mathbf{r}_{xd}$, and says in the same breath that the best error is uncorrelated with every input, the orthogonality principle. They are one sentence in two notations. The side view adds Pythagoras: the error power is the floor $\\xi_{\\min}$ plus an excess that depends only on how far $\\mathbf{h}$ stands from the bottom.',
+        'The red arrow equals $E\\{\\mathbf{x}e\\} = \\mathbf{r}_{xd} - \\mathbf{R}_x\\mathbf{h}$, where $\\mathbf{r}_{xd} = E\\{\\mathbf{x}(n)\\,d(n)\\}$ measures what the target shares with the inputs and $\\mathbf{R}_x = E\\{\\mathbf{x}(n)\\,\\mathbf{x}^T(n)\\}$ measures how the inputs correlate with one another. At the silent filter the arrow reduces to $\\mathbf{r}_{xd}$, so unplugging the system zeroes the arrow and keeps the optimal weights at the origin. Setting the arrow to zero produces the normal equations $\\mathbf{R}_x\\mathbf{h}_{opt} = \\mathbf{r}_{xd}$ and states the orthogonality principle at the same time: the optimal error is uncorrelated with every input sample. In the side view, the green leg orthogonal to the input plane is the unreachable floor $\\sqrt{\\xi_{\\min}}$, and the red leg inside the plane is the excess error that vanishes as $\\mathbf{h}$ reaches the bottom.',
       equations: [
         {
           sentence:
-            'The error power is a quadratic bowl over the filter plane, and its lowest point solves the normal equations.',
+            'The error power forms a quadratic bowl over the filter plane, and its lowest point solves the normal equations.',
           latex:
             '\\xi(\\mathbf{h}) = P_d - \\mathbf{r}_{xd}^H\\mathbf{h} - \\mathbf{h}^H\\mathbf{r}_{xd} + \\mathbf{h}^H\\mathbf{R}_x\\mathbf{h}, \\qquad \\mathbf{R}_x\\,\\mathbf{h}_{opt} = \\mathbf{r}_{xd}',
           caption:
-            'In the figure the rings are level curves of $\\xi(\\mathbf{h})$, and the red arrow is $\\mathbf{r}_{xd} - \\mathbf{R}_x\\mathbf{h}$, minus half the slope of the bowl. For real signals the two middle terms merge into $-2\\,\\mathbf{h}^T\\mathbf{r}_{xd}$.',
+            'The rings in the left panel trace level curves of $\\xi(\\mathbf{h})$, and the red arrow $\\mathbf{r}_{xd} - \\mathbf{R}_x\\mathbf{h}$ points directly downhill at minus half the bowl’s gradient. For real signals the two middle terms combine into $-2\\,\\mathbf{h}^T\\mathbf{r}_{xd}$.',
         },
         {
           sentence:
-            'At the bottom the error is statistically orthogonal to every observation the filter can see.',
+            'At the bottom of the bowl, the optimal error is statistically orthogonal to every input observation.',
           latex:
             'E\\{\\mathbf{x}(n)\\, e^*_{opt}(n)\\} = \\mathbf{0}, \\qquad \\xi_{min} = P_d - \\mathbf{h}_{opt}^H\\mathbf{r}_{xd}',
           caption:
-            'Off the bottom, $\\xi = \\xi_{\\min} + \\Delta\\mathbf{h}^H\\mathbf{R}_x\\Delta\\mathbf{h}$ with $\\Delta\\mathbf{h} = \\mathbf{h} - \\mathbf{h}_{opt}$. It is the triangle of the side view: the green leg is $\\sqrt{\\xi_{\\min}}$, the red leg is the square root of the excess, and the error $e$ is the hypotenuse.',
+            'Away from the bottom, $\\xi = \\xi_{\\min} + \\Delta\\mathbf{h}^H\\mathbf{R}_x\\Delta\\mathbf{h}$ with $\\Delta\\mathbf{h} = \\mathbf{h} - \\mathbf{h}_{opt}$. In the side-view right triangle, the green vertical leg has length $\\sqrt{\\xi_{\\min}}$, the red horizontal leg is the square root of the excess power, and the error $e$ is the hypotenuse.',
         },
         {
           sentence:
-            'Identifying a system probed with white symbols: noise on the filter input shrinks the bottom toward the origin and does not turn it.',
+            'When identifying a system probed with white symbols, input noise shrinks the optimal weights toward the origin without rotating them.',
           latex:
             '\\mathbf{h}_{opt} = \\frac{SNR}{SNR+1}\\,\\mathbf{c}, \\qquad \\xi_{min} = \\sigma_{w_d}^2 + \\frac{P_s\\,\\|\\mathbf{c}\\|^2}{SNR+1}, \\qquad SNR = \\frac{P_s}{\\sigma_{w_x}^2}',
           caption:
-            'Here $\\mathbf{x} = \\mathbf{s} + \\mathbf{w}_x$ and $d = \\mathbf{c}^H\\mathbf{s} + w_d$. Without input noise $\\mathbf{h}_{opt} = \\mathbf{c}$ whatever the color of $s(n)$. With a colored probe and input noise, the bottom also leaves the line through $\\mathbf{c}$.',
+            'Here $\\mathbf{x} = \\mathbf{s} + \\mathbf{w}_x$ and $d = \\mathbf{c}^H\\mathbf{s} + w_d$. Without input noise $\\mathbf{h}_{opt} = \\mathbf{c}$ for any probe color, whereas combining a colored probe with input noise pulls the bottom off the line through $\\mathbf{c}$.',
         },
       ],
       prediction: {
@@ -54,10 +53,10 @@ export const wienerLesson: LessonRecord = {
           { label: 'No, part of it stays out of reach', correct: true },
         ],
         answer:
-          'What is left at the bottom is the part of $d(n)$ that shares nothing with $x(n)$ or $x(n-1)$, here the measurement noise on the target. It stands at $90^\\circ$ on the plane of the inputs, and no pair of weights can shorten it. The arrow vanishes exactly when the error has only that part left.',
+          'When the correlation arrow vanishes, the remaining error is the part of $d(n)$ that shares nothing with $x(n)$ or $x(n-1)$, namely the measurement noise on the target. Because that component stands at $90^\\circ$ to the input plane, no pair of weights can shorten it.',
       },
       transfer:
-        'System identification is an exam staple: $\\mathbf{x} = \\mathbf{s} + \\mathbf{w}_x$ and $d = \\mathbf{c}^H\\mathbf{s} + w_d$ with white $s(n)$ give $\\mathbf{h}_{opt} = \\frac{SNR}{SNR+1}\\,\\mathbf{c}$. Locate that answer in the third step of the figure: compare, choose the white probe, raise the input noise, and check that the bottom slides along the line to $\\mathbf{c}$ without turning. Then say what changes if $s(n)$ is not white.',
+        'For system identification with $\\mathbf{x} = \\mathbf{s} + \\mathbf{w}_x$ and $d = \\mathbf{c}^H\\mathbf{s} + w_d$, verify in the third step that raising input noise under a white probe slides $\\mathbf{h}_{opt} = \\frac{SNR}{SNR+1}\\,\\mathbf{c}$ straight toward the origin, and explain why a colored probe also turns the solution off that line.',
       examRefs: [
         'Slides T4 Example 1: identification, $\\mathbf{h}_{opt} = \\frac{SNR}{SNR+1}\\mathbf{c}$',
         'Slides T4, orthogonality principle: $E\\{\\mathbf{x}(n)e_{opt}^*(n)\\} = \\mathbf{0}$ and the error orthogonal to the signal plane',
@@ -68,35 +67,35 @@ export const wienerLesson: LessonRecord = {
       title: 'One knob against the jackhammer',
       question:
         'A second microphone hears the jackhammer. How much of it should you subtract, and is the quietest result the cleanest one?',
-      trap: 'A concert hall with roadwork outside. Microphone 1 records the music you want plus the jackhammer you do not: $x(n) = s(n) + w(n)$. Microphone 2 sits by the window and hears the jackhammer plus a leak of the music, $y(n) = \\alpha\\,s(n) + w(n)$, where the number $\\alpha$ between 0 and 1 says how much music leaks in. Music and jackhammer are uncorrelated, and each has power 1.',
+      trap: 'Inside a concert hall with roadwork outside, microphone 1 records the desired music plus the jackhammer, $x(n) = s(n) + w(n)$, while microphone 2 by the window records the jackhammer plus a fraction $\\alpha \\in [0, 1]$ of leaked music, $y(n) = \\alpha\\,s(n) + w(n)$. Both sources are uncorrelated with unit power, and choosing a subtraction gain solely to minimize total output power can silently sacrifice music to lower the meter.',
       object:
-        'The canceller is a single knob, a gain $h$: the output is microphone 1 minus $h$ times microphone 2, $z(n) = x(n) - h\\,y(n)$. The design rule is the rule of the bowl, choose the $h$ that makes the output power $E\\{z^2(n)\\}$ smallest. A recent final exam built its whole filtering exercise on this one knob.',
+        'The canceller uses a single gain knob $h$ to form the output $z(n) = x(n) - h\\,y(n)$ and chooses $h$ to minimize the output power $E\\{z^2(n)\\}$. The left strips display the output waveform alongside the surviving music and jackhammer components, while the right plot traces the output power curve as you turn the knob.',
       payoff:
-        'Write the output as $z(n) = A\\,s(n) + B\\,w(n)$. The knob sets both gains at once, $A = 1 - h\\alpha$ and $B = 1 - h$. Music and jackhammer are uncorrelated, so their powers add: the grey band is $A^2$, the red band is $B^2$, and the curve on top is $P_z = A^2 + B^2$, a slice of the Wiener bowl in one dimension. Its bottom is where the two slopes cancel, not where the red band closes, and the two places coincide only when the reference is clean. That is the design rule the exam asks for: put the second microphone where it hears the jackhammer and not the music. Keep this small system in mind for Topic 5, where a rule that feels the slope of this parabola turns the knob by itself.',
+        'Collecting terms by source writes the output as $z(n) = A\\,s(n) + B\\,w(n)$ with gains $A = 1 - h\\alpha$ on the music and $B = 1 - h$ on the jackhammer. Because the two sources are uncorrelated, their powers add into the stacked grey band $A^2$ and red band $B^2$, forming the one-dimensional Wiener parabola $P_z(h) = A^2 + B^2$. Its lowest point sits where the falling music power balances the rising jackhammer power, which coincides with complete jackhammer removal only when the reference microphone is clean ($\\alpha = 0$). Keeping the reference free of music leak is therefore essential before minimizing power.',
       equations: [
         {
           sentence:
-            'One coefficient, one parabola: the output power and the gain that minimizes it.',
+            'A single subtraction gain traces a quadratic output-power parabola with one optimal setting.',
           latex:
             'P_z(h) = (1-h\\alpha)^2 + (1-h)^2, \\qquad h_{opt} = \\frac{\\alpha+1}{\\alpha^2+1}',
           caption:
-            'The first square is the grey band of the figure, the music left. The second is the red band, the jackhammer left. With $\\alpha = 0$ the minimum is at $h_{opt} = 1$ and the cancellation is total.',
+            'The first square draws the grey music band and the second draws the red jackhammer band. When $\\alpha = 0$, the minimum sits at $h_{opt} = 1$ and removes the jackhammer completely.',
         },
         {
           sentence:
-            'At the least-power gain the output keeps some of both sources, and their power ratio depends only on the leak.',
+            'At the minimum-power gain, both sources survive in the output with a power ratio set solely by the leak.',
           latex:
             'A = \\frac{1-\\alpha}{\\alpha^2+1}, \\qquad B = \\frac{\\alpha(\\alpha-1)}{\\alpha^2+1}, \\qquad SNR_z = \\frac{A^2}{B^2} = \\frac{1}{\\alpha^2}',
           caption:
-            'The third step of the figure measures these three numbers as the leak moves. At $\\alpha = 1$ both gains are zero: the quietest output is silence.',
+            'The third step tracks these three values across $\\alpha$. When $\\alpha = 1$ both microphones hear the exact same mixture, so $h_{opt} = 1$ cancels everything to silence.',
         },
         {
           sentence:
-            'In general form, the scalar Wiener filter is a correlation divided by a power.',
+            'In general scalar form, the one-tap Wiener weight equals the cross-correlation divided by the input power.',
           latex:
             'h_{opt} = \\frac{r_{yx}}{P_y}, \\qquad \\xi_{min} = \\sigma_x^2\\,(1 - |\\rho_{xy}|^2)',
           caption:
-            'Here the filter input is microphone 2, $y$, and the reference is microphone 1, $x$. $\\rho_{xy}$ is their correlation coefficient, and $|\\rho_{xy}|^2$ is the fraction of the reference power a one-tap filter can remove. Check: $r_{yx} = \\alpha + 1$ and $P_y = \\alpha^2 + 1$.',
+            'With microphone 2 ($y$) as the filter input and microphone 1 ($x$) as the reference, $r_{yx} = \\alpha + 1$ and $P_y = \\alpha^2 + 1$. The squared correlation $|\\rho_{xy}|^2$ gives the fraction of reference power a one-tap filter can remove.',
         },
       ],
       prediction: {
@@ -113,10 +112,10 @@ export const wienerLesson: LessonRecord = {
           },
         ],
         answer:
-          'At $h = 1$ the jackhammer cancels exactly and the music survives at half amplitude, so the output power is $1/4$. The quietest gain is $h = 6/5$, with power $1/5$: it accepts a little jackhammer, $B = -1/5$, to remove more of the leaked music, $A = 2/5$. The rule minimizes power, and to a power minimizer music and jackhammer are equally unwelcome.',
+          'At $h = 1$ the jackhammer cancels completely while the music remains at half amplitude, leaving output power $1/4$. Pushing the gain to $h_{opt} = 6/5$ lowers total power further to $1/5$ by letting a small jackhammer component $B = -1/5$ back in so that more leaked music cancels ($A = 2/5$), because minimizing total power penalizes music and noise equally.',
       },
       transfer:
-        'Final Jun 2026, Ex. 2, parts a to d: derive $P_z$, minimize it, write $z = As + Bw$, and say where to put the microphone. The workbook below walks it one step at a time. Parts e to g hand the same knob to LMS on the Adaptive page.',
+        'Work through the two-microphone canceller by deriving $P_z(h)$, finding $h_{opt}$, writing $z(n) = As(n) + Bw(n)$, and stating the physical placement rule for microphone 2. The worked problem below walks parts a to d, and the Adaptive lesson hands the same knob to LMS.',
       examRefs: [
         'Final Jun 2026, Ex. 2: two-microphone canceller, scalar Wiener + LMS',
         'Slides T4: fetal ECG and helicopter cancellation architectures',
@@ -127,35 +126,35 @@ export const wienerLesson: LessonRecord = {
       title: 'A signal that remembers can be predicted',
       question:
         'A predictor guesses the next sample from the ones before it. How many of them does a tone need, and what can no predictor guess?',
-      trap: 'A one-step predictor guesses the sample that is coming from the $Q$ samples before it, $\\hat{x}(n) = \\sum_{k=1}^{Q} h_k\\,x(n-k)$, and what it misses is the prediction error $e(n) = x(n) - \\hat{x}(n)$. The slides attach two claims to it: the prediction-error filter whitens, and a predictor separates tones from noise. Filed as two more facts, they hide the one thing a predictor works with, which is how much of a sample its own past already holds: the memory that the autocorrelation measured in Topic 1.',
+      trap: 'A one-step linear predictor estimates the next sample from the $Q$ preceding samples as $\\hat{x}(n) = \\sum_{k=1}^{Q} h_k\\,x(n-k)$, leaving prediction error $e(n) = x(n) - \\hat{x}(n)$. Memorizing separately that the prediction-error filter whitens and that predictors isolate narrowband tones obscures the single mechanism behind both: a linear predictor can cancel only the part of a sample correlated with its own past.',
       object:
-        'Look at the predictor from the other end. From its input to its error it is one filter, $e(n) = x(n) - \\sum_k h_k\\,x(n-k)$, and that filter has $Q$ zeros in the $z$ plane, one for each tap. Where the zeros stand decides which signals pass into the error and which do not. In the first step you place the two zeros of a two-tap predictor by hand, on a pure tone whose frequency nobody tells you. From the second step on, the Wiener predictor places them, and all it is given is the autocorrelation.',
+        'Viewing the predictor from input $x(n)$ to error $e(n)$ turns it into a polynomial filter $1 - \\sum_{k=1}^{Q} h_k z^{-k}$ with $Q$ zeros drawn as crosses on the right $z$-plane. On the left, the upper strips show the signal, prediction and error over time, while the lower panel records the resulting error power as you move the zeros or change the filter length $Q$.',
       payoff:
-        'A cosine obeys $x(n) = \\allowbreak {2\\cos(2\\pi f_0)\\,x(n-1)} - x(n-2)$ at every sample, whatever its amplitude and phase. So two taps predict it without error, and the error filter $1 - 2\\cos(2\\pi f_0)\\,z^{-1} + z^{-2}$ has its two crosses on the black marks, $e^{\\pm j2\\pi f_0}$. A real tone costs two zeros and each tap brings one: $M$ real tones need $Q = 2M$ taps, and $M$ complex tones need $Q = M$. The Wiener predictor finds those places without being told a frequency, because the autocorrelation holds them. Without noise $\\mathbf{R}_x$ has rank $2M$, and from $Q = 2M$ on the normal equations $\\mathbf{R}_x\\mathbf{h} = \\mathbf{r}_x$ have a solution whose error is zero. With white noise the dashed line of the third step is a floor. Noise has no memory, so its power $\\sigma_w^2$ passes into the error whole, the past samples bring some of their own, and the zeros step back from the circle to let less of it through. Three exam objects are this one behaviour. The prediction-error filter whitens because, with enough taps, it removes everything the past explains and leaves what has no memory. The adaptive line enhancer is this predictor with a delay long enough for the wideband part to forget itself while the tones still remember, so the tones come out at the prediction and the rest at the error. And the frequencies of $M$ tones can be read off the zeros of the error filter.',
+        'Any real cosine satisfies $x(n) = \\allowbreak {2\\cos(2\\pi f_0)\\,x(n-1)} - x(n-2)$ at every sample regardless of amplitude or phase, so two taps predict it with zero error by placing the error filter’s two crosses on the unit circle at $e^{\\pm j2\\pi f_0}$. Because each tap supplies one zero, $M$ real tones require $Q = 2M$ real taps while $M$ complex tones require $Q = M$ complex taps, and the Wiener predictor locates those zeros from the autocorrelation $\\mathbf{R}_x$ alone. Adding white noise introduces an unpredictable floor of power $\\sigma_w^2$ that passes straight into the error, pulling the optimal zeros slightly inside the unit circle to curb noise amplification through the past taps. This same behavior explains whitening, frequency estimation from error-filter zeros, and the adaptive line enhancer, where a delay decorrelates wideband noise while narrowband tones stay predictable.',
       equations: [
         {
           sentence:
-            'The one-step predictor and its floor: what remains is what has no memory.',
+            'The optimal one-step predictor solves the normal equations with shifted autocorrelation lags, leaving only what the past cannot explain.',
           latex:
             '\\mathbf{R}_x\\,\\mathbf{h}_{opt} = \\mathbf{r}_x, \\qquad \\xi_{min} = r_x(0) - \\mathbf{r}_x^H\\mathbf{h}_{opt}',
           caption:
-            'Here $\\mathbf{r}_x = [\\,r_x(1),\\ \\dots,\\ r_x(Q)\\,]^T$: the target is the sample that is coming, so the cross-correlation is the autocorrelation one step later. The bars of the figure are this $\\xi_{min}$ for each length, measured on the record.',
+            'Because the target is the upcoming sample, the cross-correlation vector holds lags $\\mathbf{r}_x = [\\,r_x(1),\\ \\dots,\\ r_x(Q)\\,]^T$. The lower bars plot the measured error power alongside this design value for each length $Q$.',
         },
         {
           sentence:
-            'For one complex tone $A e^{j2\\pi f_0 n}$ in white noise the optimum is a steering vector, scaled by how much memory survives the noise.',
+            'For one complex tone $A e^{j2\\pi f_0 n}$ in white noise, the optimal predictor is a scaled steering vector whose error approaches the noise floor from above.',
           latex:
             '\\mathbf{h}_{opt} = \\mathbf{s}(-f_0)\\, e^{-j2\\pi f_0}\\, \\frac{\\mathrm{SNR}}{1 + Q\\cdot\\mathrm{SNR}}, \\qquad \\xi_{min} = \\sigma_w^2\\left(1 + \\frac{\\mathrm{SNR}}{1+Q\\cdot\\mathrm{SNR}}\\right)',
           caption:
-            'With $\\mathbf{s}(-f_0) = [1,\\ e^{-j2\\pi f_0},\\ \\dots,\\ e^{-j2\\pi f_0(Q-1)}]^T$ and $SNR = |A|^2/\\sigma_w^2$. As $SNR \\to 0$ the filter gives up: $\\mathbf{h} \\to \\mathbf{0}$ and $\\xi_{\\min} \\to r_x(0)$. As $SNR \\to \\infty$ at fixed noise the prediction holds the whole tone and $\\xi_{\\min} \\to \\sigma_w^2(1 + 1/Q)$: the noise of the new sample plus the noise the $Q$ taps let through. Only if $\\sigma_w^2 \\to 0$ does $\\xi_{\\min} \\to 0$.',
+            'Here $\\mathbf{s}(-f_0) = [1,\\ e^{-j2\\pi f_0},\\ \\dots,\\ e^{-j2\\pi f_0(Q-1)}]^T$ and $SNR = |A|^2/\\sigma_w^2$. As $SNR \\to 0$ the filter shrinks to zero, whereas as $SNR \\to \\infty$ at fixed noise power the error approaches $\\sigma_w^2(1 + 1/Q)$: the new sample’s noise plus the noise passed through the $Q$ taps.',
         },
         {
           sentence:
-            'A real tone is two complex tones, so it costs two zeros: the noiseless predictor of one real cosine has exactly two taps.',
+            'Because a real cosine splits into two conjugate complex tones, cancelling it requires two zeros and therefore two real taps.',
           latex:
             'A\\cos(2\\pi f_0 n + \\varphi) = \\tfrac{A}{2}e^{j\\varphi}e^{j2\\pi f_0 n} + \\tfrac{A}{2}e^{-j\\varphi}e^{-j2\\pi f_0 n} \\;\\Longrightarrow\\; H_{eq}(z) = 1 - 2\\cos(2\\pi f_0)\\,z^{-1} + z^{-2}',
           caption:
-            'That is $\\mathbf{h}_{opt} = [2\\cos 2\\pi f_0,\\ -1]^T$, with zeros at $e^{\\pm j2\\pi f_0}$: the first step of the figure with its crosses on the marks. $M$ complex tones need $Q \\geq M$ complex taps, and $M$ real tones need $Q \\geq 2M$ real taps.',
+            'The optimal weights $\\mathbf{h}_{opt} = [2\\cos 2\\pi f_0,\\ -1]^T$ place zeros at $e^{\\pm j2\\pi f_0}$, matching the first step of the figure. In general, $M$ complex tones need $Q \\geq M$ complex taps and $M$ real tones need $Q \\geq 2M$ real taps.',
         },
       ],
       prediction: {
@@ -167,10 +166,10 @@ export const wienerLesson: LessonRecord = {
           { label: 'No finite length does it', correct: false },
         ],
         answer:
-          'Each cosine is two points of the unit circle, $e^{\\pm j2\\pi f_k}$, and the error vanishes only when every one of the four has a zero on it. A predictor of $Q$ taps has $Q$ zeros, so $Q = 4$ is the shortest. With fewer the Wiener predictor does what it can with the zeros it has, and part of each tone gets through. With more, the zeros to spare are free and the error stays at zero.',
+          'Each real cosine corresponds to a conjugate pair $e^{\\pm j2\\pi f_k}$ on the unit circle, so two tones place four marks that all require a zero for the error to vanish. Because a $Q$-tap predictor provides $Q$ zeros, $Q = 4$ is the shortest length that achieves zero error.',
       },
       transfer:
-        'Exercise 5.1, the adaptive line enhancer with its overlaid spectra: choose the decorrelation delay $D$ so that the wideband channel forgets itself and the narrowband channels do not, then say what appears at $y(n)$ and what appears at $e(n)$.',
+        'For an adaptive line enhancer receiving wideband and narrowband signals together, choose the decorrelation delay $D$ so that the wideband component forgets itself while the tones stay correlated, and state which signal appears at the prediction $y(n)$ and which appears at the error $e(n)$.',
       examRefs: [
         'Slides T4 Examples 3–5: carrier recovery, multi-tone prediction, ALE',
         'Final Jan 2026, Ex. 2 (d–g): pilot-tone predictor, $SNR_{out} = Q \\cdot SNR$',
@@ -183,35 +182,35 @@ export const wienerLesson: LessonRecord = {
       title: 'Clean a signal, undo a channel',
       question:
         'How many taps does a noisy signal deserve, and what should an equalizer do about the noise?',
-      trap: 'Two exam requests look like different chapters: design a Wiener filter of length $M$ to estimate $s(n)$ from $x(n) = s(n) + w(n)$, and design an equalizer for the channel $\\mathbf{c}$. Both are the normal equations again, $\\mathbf{R}_x\\mathbf{h} = \\mathbf{r}_{xd}$, and only the wire that carries $d(n)$ changes. Solved by rote, the formula hides the judgment it makes: how much to trust each sample when part of it is noise.',
+      trap: 'Denoising a correlated signal $s(n)$ in white noise and equalizing a smeared channel $\\mathbf{c}$ look like separate design problems, even though both solve $\\mathbf{R}_x\\mathbf{h} = \\mathbf{r}_{xd}$ with a different desired signal $d(n)$. Solving the equations mechanically hides how the Wiener filter trades correlation against noise amplification on every tap.',
       object:
-        'Two machines. The denoiser is handed a signal with memory, $s(n) = a\\,s(n-1) + v(n)$, heard through white noise, and must return $s(n)$: its target is $d(n) = s(n)$. The equalizer is handed symbols smeared by a channel, $x(n) = s(n) + c_1\\,s(n-1) + w(n)$, and must return each symbol one sample late: $d(n) = s(n-1)$. In both, every tap weighs one of the latest samples heard, and the error is what the weighted sum misses of the target.',
+        'The figure runs both tasks side by side across its steps. First, a denoiser estimates a correlated signal $s(n) = a\\,s(n-1) + v(n)$ from noisy observations $x(n) = s(n) + w(n)$, plotting the optimal tap stems beside the error power curve for each filter length. Then an equalizer recovers symbols smeared by $x(n) = s(n) + c_1\\,s(n-1) + w(n)$, comparing the combined impulse response and stacked error bars of a zero-forcer against the Wiener filter.',
       payoff:
-        'A Wiener filter spends its taps where the correlation is, and discounts every sample by its noise. In the first step the faint stems are what each sample alone is worth, and they fade as $0.8^k$: the second tap takes most of what the first one left, and after a few taps the dots lie on the dashed floor. The error of the denoiser has a one-line form, $\\xi_{\\min} = \\sigma_w^2\\,h_0$, so pricing the first tap prices the whole filter. Take the memory away and every old tap goes to zero, which is the same sentence read backwards. For the equalizer the error is two things added, the interference between symbols that is left and the noise that is let through: $\\|\\mathbf{c} * \\mathbf{h} - \\boldsymbol{\\delta}\\|^2 + \\sigma_w^2\\|\\mathbf{h}\\|^2$ for symbols of power 1. The zero-forcer drives the amber part down and pays in the red one. The Wiener equalizer minimizes the sum, which puts $\\frac{1}{SNR}\\mathbf{I}$ inside the inverse: at high SNR it is the zero-forcer, and as the noise grows it ends as the channel reversed, a matched filter.',
+        'Every Wiener filter places weight only where past samples stay correlated with the target and discounts every tap for the noise it admits. In the denoiser, the faint single-sample stems decay as $0.8^k$, so the first two taps already capture nearly all the error reduction down to the dashed floor, and orthogonality compresses the minimum error to $\\xi_{\\min} = \\sigma_w^2\\,h_0$. Removing the signal’s memory collapses every older tap to zero. For the equalizer, total error splits into residual intersymbol interference plus amplified noise, $\\|\\mathbf{c} * \\mathbf{h} - \\boldsymbol{\\delta}\\|^2 + \\sigma_w^2\\|\\mathbf{h}\\|^2$: the zero-forcer drives the amber interference term down at the cost of a tall red noise bar, whereas the Wiener equalizer adds $\\frac{1}{SNR}\\mathbf{I}$ inside the inverse to balance both terms, behaving like a zero-forcer at high SNR and like a matched filter at low SNR.',
       equations: [
         {
           sentence:
-            'Denoising in white noise: the cross-correlation is the autocorrelation of the signal itself, and the noise only loads the diagonal.',
+            'In white-noise denoising, the cross-correlation equals the signal autocorrelation and the noise adds only to the diagonal.',
           latex:
             '\\left(\\mathbf{R}_s + \\sigma_w^2\\mathbf{I}\\right)\\mathbf{h}_{opt} = \\mathbf{r}_s, \\qquad \\mathbf{r}_s = [\\,r_s(0),\\ \\dots,\\ r_s(M-1)\\,]^T, \\qquad \\xi_{min} = r_s(0) - \\mathbf{h}_{opt}^T\\mathbf{r}_s = \\sigma_w^2\\,h_0',
           caption:
-            'For the AR(1) signal, $r_s(m) = \\frac{\\sigma_v^2}{1-a^2}\\,a^{|m|}$. The last equality is orthogonality in one line: $\\xi_{\\min} = E\\{e\\,s\\} = -E\\{e\\,w(n)\\} = h_0\\sigma_w^2$.',
+            'For the AR(1) signal, $r_s(m) = \\frac{\\sigma_v^2}{1-a^2}\\,a^{|m|}$. Orthogonality gives the compact error identity $\\xi_{\\min} = E\\{e\\,s\\} = -E\\{e\\,w(n)\\} = h_0\\sigma_w^2$.',
         },
         {
           sentence:
-            'Equalizing: the channel matrix builds both correlations, and the SNR decides between inverting the channel and matching it.',
+            'In channel equalization, the channel matrix shapes both correlations and the SNR smoothly shifts the solution from inversion to matching.',
           latex:
             '\\mathbf{x}(n) = \\mathbf{C}^H\\mathbf{s}(n) + \\mathbf{w}(n), \\qquad \\mathbf{h}_{opt} = \\left(\\mathbf{C}^H\\mathbf{C} + \\tfrac{1}{SNR}\\,\\mathbf{I}\\right)^{-1}\\mathbf{C}^H\\boldsymbol{\\delta}(n_0+1)',
           caption:
-            'As $SNR \\to \\infty$ it becomes $(\\mathbf{C}^H\\mathbf{C})^{-1}\\mathbf{C}^H\\boldsymbol{\\delta}$, the zero-forcer of the third step. As $SNR \\to 0$, $\\mathbf{h}_{opt} \\to SNR\\cdot\\mathbf{C}^H\\boldsymbol{\\delta}$, the filter matched to the channel: $[c_{L-1}^*, \\dots, c_0^*]^T$ for $Q = L$ and $n_0 = L-1$.',
+            'As $SNR \\to \\infty$ this reduces to the zero-forcer $(\\mathbf{C}^H\\mathbf{C})^{-1}\\mathbf{C}^H\\boldsymbol{\\delta}$, whereas as $SNR \\to 0$ it approaches the matched filter $SNR\\cdot\\mathbf{C}^H\\boldsymbol{\\delta}$, equal to $[c_{L-1}^*, \\dots, c_0^*]^T$ when $Q = L$ and $n_0 = L-1$.',
         },
         {
           sentence:
-            'If the signals carry a mean, subtract it, filter what is left, and add the mean of the target back: the affine estimator.',
+            'When the signals have nonzero means, subtracting the input mean before filtering and adding back the target mean yields the affine MMSE estimator.',
           latex:
             '\\hat{d}(n) = \\mathbf{h}_a^H\\left(\\mathbf{x}(n) - \\mathbf{m}_x\\right) + m_d, \\qquad \\mathbf{h}_a = \\mathbf{C}_x^{-1}\\mathbf{c}_{xd}, \\qquad \\xi_{min}^{affine} = \\sigma_d^2 - \\mathbf{c}_{xd}^H\\mathbf{C}_x^{-1}\\mathbf{c}_{xd}',
           caption:
-            'Covariances replace correlations. A purely linear filter on the same signals can only do worse or equal: $\\xi_{min}^{linear} = \\xi_{min}^{affine} + \\frac{|m_d - \\mathbf{c}_{xd}^H\\mathbf{C}_x^{-1}\\mathbf{m}_x|^2}{1 + \\mathbf{m}_x^H\\mathbf{C}_x^{-1}\\mathbf{m}_x}$.',
+            'Covariances replace correlations in the affine solution, while a purely linear filter pays a nonnegative penalty $\\xi_{min}^{linear} - \\xi_{min}^{affine} = \\frac{|m_d - \\mathbf{c}_{xd}^H\\mathbf{C}_x^{-1}\\mathbf{m}_x|^2}{1 + \\mathbf{m}_x^H\\mathbf{C}_x^{-1}\\mathbf{m}_x}$.',
         },
       ],
       prediction: {
@@ -223,10 +222,10 @@ export const wienerLesson: LessonRecord = {
           { label: 'As near to zero as you like', correct: false },
         ],
         answer:
-          'Hardly at all. Ten taps reach $0.434$, and a hundred reach the same $0.434$. What a sample $k$ steps back shares with $s(n)$ decays as $0.8^k$, and the recent samples already carry most of it, so the tenth adds very little. Of everything a filter of any length can take off the raw error $\\sigma_w^2 = 1$, the first two taps already took $95\\%$.',
+          'Ten taps lower the error only slightly, from $0.462$ to $0.434$, and a hundred taps settle at that same $0.434$. Because correlation with $s(n)$ decays as $0.8^k$ and the two newest samples already carry most of the useful memory, those first two taps capture $95\\%$ of the total reduction any causal filter can achieve.',
       },
       transfer:
-        'Do Exercise 4.1 by hand and check it against the first step of the figure. Then Slides Example 2: write $\\mathbf{C}^H$ for $L = Q = 2$ and $n_0 = 1$, take both limits of the SNR, and say which one amplifies noise and why.',
+        'Solve the two-tap AR(1) denoiser by hand and verify it against the first step. Then write $\\mathbf{C}^H$ for a two-tap equalizer with $L = Q = 2$ and $n_0 = 1$, take the high-SNR and low-SNR limits, and explain why the high-SNR limit amplifies noise.',
       examRefs: [
         'Exercise collection, Ex. 4.1: AR(1) signal in white noise, $M = 2$',
         'Slides T4 Example 2: an equalizer that is a zero-forcer at high SNR and a matched filter at low SNR',

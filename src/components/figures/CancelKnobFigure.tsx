@@ -86,21 +86,21 @@ const TITLE = 'How much of microphone 2 should you subtract?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   clean: {
     predict:
-      'Microphone 2 sits by the window and hears only the jackhammer. The output is microphone 1 minus $h$ times microphone 2. Turn the knob and look for the gain where the output is quietest.',
+      'Microphone 2 hears only the jackhammer, and the output subtracts $h$ times microphone 2 from microphone 1. Turn the gain knob to find where the output power on the right reaches its minimum.',
     compare:
-      'The red band is the jackhammer power left in the output, $B^2$, and the grey band is the music power left, $A^2$. Their sum is the output power. With a clean reference the red band closes at $h = 1$ and the music is untouched.',
+      'The stacked red band shows remaining jackhammer power $B^2$ and the grey band shows remaining music power $A^2$, summing to the output power curve. With a clean reference, the red band closes completely at $h = 1$ while leaving the music untouched.',
   },
   leaky: {
     predict:
-      'Now microphone 2 also hears the music at half strength, a leak $\\alpha = 1/2$. The knob subtracts that music too. Turn it again and look for the quietest output.',
+      'Microphone 2 now picks up the music at half strength ($\\alpha = 1/2$), so subtracting microphone 2 removes some music as well. Turn the knob again to locate the lowest output power.',
     compare:
-      'Both gains are marked on the same recording. The red band closes at $h = 1$, yet the sum keeps falling until the grey band stops shrinking faster than the red band grows. Jump between the two gains and watch the jackhammer row.',
+      'Both gains are marked on the same recording: the red jackhammer band still closes at $h = 1$, yet total power continues falling until the grey music band stops shrinking faster than the red band grows. Jump between the two gains and watch the jackhammer strip on the left.',
   },
   move: {
     predict:
-      'From here the knob follows the least-power rule on its own. Slide the leak $\\alpha$ and watch what the quietest output keeps of the music and of the jackhammer.',
+      'The knob now tracks the minimum-power gain automatically. Slide the music leak $\\alpha$ and watch how the remaining music and jackhammer components respond.',
     compare:
-      'From here the knob follows the least-power rule on its own. Slide the leak $\\alpha$ and watch what the quietest output keeps of the music and of the jackhammer.',
+      'The knob now tracks the minimum-power gain automatically. Slide the music leak $\\alpha$ and watch how the remaining music and jackhammer components respond.',
   },
 }
 
@@ -112,7 +112,7 @@ const CLEAN_PREDICTION: PredictionRecord = {
     { label: 'More than 1', correct: false },
   ],
   answer:
-    'With a clean reference, subtracting all of microphone 2 removes the jackhammer and touches nothing else. The output is the music alone, with power 1, and any other gain only adds jackhammer power on top.',
+    'With a clean reference, subtracting microphone 2 with gain $h = 1$ cancels the jackhammer completely while leaving the music at power 1, whereas any other gain adds leftover jackhammer power on top.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

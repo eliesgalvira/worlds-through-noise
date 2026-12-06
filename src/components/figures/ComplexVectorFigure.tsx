@@ -117,27 +117,27 @@ const TITLE = 'Turn a complex variable and watch its real part'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   line: {
     predict:
-      'Each dot is one draw of a complex variable $z = u + jv$ of power 1. This one is purely real: every draw lies on the real axis, and the bars under the plane count where the real parts fall. One draw is in ink, with its real part in blue. Drag the rose handle to multiply every draw by $e^{j\\phi}$.',
+      'Each dot on the left is one draw of a purely real variable $z = u + jv$ of power 1, and the bars underneath count where its real parts fall. One draw is highlighted in ink with its blue real leg. Drag the rose handle to rotate every draw by $e^{j\\phi}$.',
     compare:
-      'The blue curve is the law: the power the real part keeps at every angle. The real variable hands all of it over to the imaginary part in a quarter turn and takes it back in the next. The cloud at $90^\\circ$ is not a bell with no width: every real part is the same number, 0.',
+      'The blue curve on the right gives the theoretical power left in the real part at every angle $\\phi$. A quarter turn moves all of the power onto the imaginary axis, collapsing every real part onto the single value 0, and the next quarter turn brings it back.',
   },
   round: {
     predict:
-      'The same draws, shaped differently: real and imaginary part now share the power equally and are uncorrelated. Turn the cloud again and watch the bars and the power of the real part.',
+      'The same 260 draws are now shaped so the real and imaginary parts are uncorrelated and share the total power equally. Rotate the rose handle and watch the histogram and the measured power on the right.',
     compare:
-      'The law is flat at one half: a round cloud has no preferred angle. The dots you measured wobble around it because they come from 260 draws, not from the law.',
+      'Because a round cloud has no preferred angle, the blue law stays flat at one half across the full turn. The measured dots wobble slightly around that line only because they come from 260 finite draws.',
   },
   shape: {
     predict:
-      'Now the two sliders shape the cloud. It opens with equal power in both parts, but they are correlated. Turn it and see whether the real part holds still.',
+      'Use the two sliders to change how power splits between the real and imaginary parts and how strongly they correlate. Starting with equal powers and nonzero correlation, rotate the cloud to test whether the real part holds steady.',
     compare:
-      'The ellipse is where the law puts one standard deviation. The power of the real part swings around one half, twice per turn, by half the size of the pseudo-variance $E\\{z^2\\}$. Move the sliders until the curve goes flat.',
+      'The blue ellipse marks one standard deviation of the cloud. The real-part power oscillates twice per turn around one half by half the magnitude of the pseudo-variance $E\\{z^2\\}$, flattening completely only when both sliders make the ellipse a circle.',
   },
   slope: {
     predict:
-      'A different question on the same plane. The rings are a real cost, $f(z) = |z - c|^2$, the squared distance to the point $c$. The short rose segment is a small step from your point. Its direction is yours to choose, and the slope of $f$ along it is measured. Try a step along the real axis, then one along the imaginary axis.',
+      'The blue rings are contours of the real cost $f(z) = |z - c|^2$ around the black dot $c$, and the rose arrow shows a small step from your point $z$. Try stepping along the real axis and then along the imaginary axis while watching the slope on the right.',
     compare:
-      'The blue leg is the slope along the real axis and the amber leg the slope along the imaginary axis. Half of the first plus $j$ times half of the second is one complex number, the green arrow $\\partial f/\\partial z^*$. It points straight uphill, away from $c$.',
+      'The blue leg is the real slope $\\partial f/\\partial u$ and the amber leg is the imaginary slope $\\partial f/\\partial v$. Combining half of the first with $j$ times half of the second forms the green arrow $\\partial f/\\partial z^*$, which points straight uphill away from $c$.',
   },
 }
 
@@ -150,7 +150,7 @@ const LINE_PREDICTION: PredictionRecord = {
     { label: 'None', correct: true },
   ],
   answer:
-    'The quarter turn carries every draw from the real axis onto the imaginary axis, so the real part is exactly 0 in every draw. No power is lost: $E\\{|z|^2\\}$ is still 1, now all of it in the imaginary part. On the way there the real part keeps $\\cos^2\\phi$ of it.',
+    'A $90^\\circ$ rotation carries every draw onto the imaginary axis, leaving every real part equal to 0. Total power $E\\{|z|^2\\}$ stays at 1 in the imaginary part, while the real part keeps $\\cos^2\\phi$ along the turn.',
 }
 
 const SHAPE_PREDICTION: PredictionRecord = {
@@ -161,7 +161,7 @@ const SHAPE_PREDICTION: PredictionRecord = {
     { label: 'No, the correlation leaves a long diagonal', correct: true },
   ],
   answer:
-    'Round needs two things at once: equal powers and no correlation. One number checks both, the pseudo-variance $E\\{z^2\\} = (\\sigma_u^2 - \\sigma_v^2) + j\\,2\\rho\\,\\sigma_u\\sigma_v$, with no conjugate inside. The power of the real part swings around one half by half the size of that number, and it stays flat only when $E\\{z^2\\} = 0$.',
+    'A circular cloud requires equal variances and zero correlation at the same time. Both conditions are captured by the pseudo-variance $E\\{z^2\\} = (\\sigma_u^2 - \\sigma_v^2) + j\\,2\\rho\\,\\sigma_u\\sigma_v$, which sets the swing of the real-part power and vanishes only for a round cloud.',
 }
 
 const SLOPE_PREDICTION: PredictionRecord = {
@@ -172,7 +172,7 @@ const SLOPE_PREDICTION: PredictionRecord = {
     { label: 'No, each direction gives its own', correct: true },
   ],
   answer:
-    'The cost is real. Along a real step the ratio is the real slope $\\partial f/\\partial u$, and along an imaginary step it is $-j\\,\\partial f/\\partial v$. The two agree only where both slopes are zero, so $f$ has no ordinary derivative anywhere else. What it has is a slope with two parts, and $\\partial f/\\partial z^* = \\tfrac{1}{2}(\\partial f/\\partial u + j\\,\\partial f/\\partial v)$ packs them into one number: an arrow that points straight uphill, half the steepest slope long, and zero only at the minimum.',
+    'Because $f$ is real-valued, a real step gives $\\partial f/\\partial u$ while an imaginary step gives $-j\\,\\partial f/\\partial v$, so the ratio depends on direction everywhere except the minimum. The conjugate derivative $\\partial f/\\partial z^* = \\tfrac{1}{2}(\\partial f/\\partial u + j\\,\\partial f/\\partial v)$ packs both partial slopes into one uphill arrow that vanishes only at the minimum.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

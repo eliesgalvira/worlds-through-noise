@@ -89,21 +89,21 @@ const TITLE = 'What does a budget of false alarms buy?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   spend: {
     predict:
-      'One number decides. With noise alone it is centred on 0, with the signal it is shifted right by $\\sqrt{\\mathrm{ENR}}$, and its spread is 1 either way. Above the threshold you declare a signal. The hatched red area is the noise that crosses, your false alarms. The green area is the signal that crosses, your detections. Drag the threshold and watch the point in the other plot.',
+      'The blue curve is noise centered at 0 and the amber curve adds the signal, shifted right by $\\sqrt{\\mathrm{ENR}}$. Above the dashed threshold you declare a signal, paying the hatched red false alarms to gain the green detections. Drag the threshold and watch the rose point move in the right panel.',
     compare:
-      'Every threshold is one point, and together they draw this curve: all the exchanges of false alarms for detections that this sensor offers. The short green line is its slope where you stand, the detections one more false alarm would buy. It equals the ratio of the two heights at the threshold, the two dots on the dashed line. Under the axis the separation splits at the threshold into the two distances that set the two areas.',
+      'Every threshold traces one point of the ROC curve on the right, showing all false-alarm and detection pairs this sensor can reach. The short green tangent shows how many detections one extra false alarm buys at your threshold, matching the height ratio of the two dots on the dashed line.',
   },
   energy: {
     predict:
-      'The faint curve is that of the first step, with $N = 4$ samples. Each sample adds the same energy, so $\\mathrm{ENR} = N A^2/\\sigma^2$ grows with $N$. Here $A^2/\\sigma^2 = 1$, so $\\sqrt{\\mathrm{ENR}} = \\sqrt{N}$. Keep the budget where it is and double the samples.',
+      'The faint curve stays at $N = 4$ samples, where each sample contributes $A^2/\\sigma^2 = 1$ so $\\sqrt{\\mathrm{ENR}} = \\sqrt{N}$. Keep the false-alarm budget fixed and double $N$ to see where the rose point moves.',
     compare:
-      'The samples are still $N = 4$, so nothing has moved: the two curves lie on each other. The threshold stands where the budget puts it, and the noise pile alone sets it. Double the samples and compare again.',
+      'With $N$ still at 4 both curves overlap. Because the false-alarm budget pins the threshold to the blue noise curve alone, doubling $N$ leaves the threshold fixed and lifts the rose point straight up.',
   },
   prior: {
     predict:
-      'Now count both mistakes at once. The signal is present a fraction $p$ of the time, so each pile is drawn at its own weight: $1 - p$ for the noise, $p$ for the signal. Hatched red is the false alarms and amber the misses. Under the axis the two add up to the error probability, as a share of all decisions. Move the threshold, the samples and the prior.',
+      'The signal now occurs with prior probability $p$, scaling the blue noise curve by $1 - p$ and the amber signal curve by $p$. The hatched red area is weighted false alarms, the amber area is weighted misses, and the bar below adds both into total error $P_e$.',
     compare:
-      'The green line stands where the two weighted piles cross: that threshold has the least error. In the other plot the dashed lines join points of equal error, all with slope $(1 - p)/p$, and the least error is where one of them just touches the curve. More samples shorten the amber part of the bar. The red part does not move.',
+      'The green vertical line marks where the two weighted curves cross, giving the minimum total error. On the right, the dashed lines of slope $(1 - p)/p$ connect equal-error points, and raising $N$ shrinks only the amber miss bar while the red false-alarm bar stays fixed.',
   },
 }
 
@@ -116,7 +116,7 @@ const SPEND_PREDICTION: PredictionRecord = {
     { label: 'More, the last ones are the cheapest', correct: false },
   ],
   answer:
-    'The first false alarms are spent far to the right, where the signal pile towers over the noise pile, and each one buys many detections. Further in, the two piles are closer in height and the rate drops. That rate is the slope of the curve, and it equals the ratio of the two heights at the threshold, the likelihood ratio.',
+    'The first false alarms lie far to the right, where the amber signal curve towers over the blue noise curve, so each false alarm buys many detections. Closer to zero the two heights converge and the ROC slope, which equals their likelihood ratio, flattens out.',
 }
 
 const PRIOR_PREDICTION: PredictionRecord = {
@@ -131,7 +131,7 @@ const PRIOR_PREDICTION: PredictionRecord = {
     { label: 'No, with a rare signal the false alarms decide', correct: false },
   ],
   answer:
-    'With the budget fixed, energy appears in the misses only. The error is $P_e = (1-p)\\,\\alpha + p\\,(1 - P_D)$, and the misses, $1 - P_D = Q(d_M - Q^{-1}(\\alpha))$, fall as the distance $d_M$ grows. So more energy lowers the error for every prior between 0 and 1, whether it is known or not. What it cannot remove is the first term, the false alarms the budget allowed.',
+    'With the false-alarm budget fixed at $\\alpha$, total error is $P_e = (1-p)\\,\\alpha + p\\,Q(d_M - Q^{-1}(\\alpha))$. Raising energy increases $d_M$ and lowers the miss term for every prior $p \\in (0, 1)$, while the budgeted false-alarm term $(1-p)\\,\\alpha$ stays untouched.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

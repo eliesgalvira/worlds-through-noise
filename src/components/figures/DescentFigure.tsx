@@ -92,21 +92,21 @@ const TITLE = 'Which part of the error does one hop remove?'
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   hop: {
     predict:
-      'The rings are level curves of the error bowl of Topic 4, seen from above, and the green dot is its bottom. Steepest descent reads the slope where the ball stands and hops against it, by the slope times a step size $\\mu$. The red arrow is the hop it is about to take. Take hops one at a time.',
+      'The rings trace level curves of the error bowl around the green optimal filter, and the red arrow shows the next steepest-descent hop of length $\\mu$ times the local gradient. Take hops one at a time and watch how the ball moves across and along the valley.',
     compare:
-      'The dashed lines are the two axes of the bowl. Measured along them, the error is two legs: an amber one across the valley and a blue one along it. One hop multiplies each leg by its own factor, and on the right each part falls on a straight line of its own.',
+      'The dashed lines mark the bowl’s two principal axes, splitting the error into an amber leg across the steep valley and a blue leg along the shallow one. Because one hop scales each leg by its own factor, each component falls along a straight line on the right-hand log plot.',
   },
   limit: {
     predict:
-      'The same bowl and the same start. Only the step size changes: make the hops longer, a little at a time, and take them again from the start.',
+      'Keeping the same bowl and starting point, lengthen the step size gradually and take hops from the start to watch when the steep descent breaks down.',
     compare:
-      'The amber leg is the one that misbehaves first. Its factor per hop is one minus $\\mu$ times the steep curvature. Past zero it changes sign, and the ball crosses the valley at every hop. At minus one the amber line on the right lies flat, and beyond it climbs.',
+      'The amber steep leg fails first because its factor $1 - \\mu\\lambda_{\\max}$ turns negative past $1/\\lambda_{\\max}$, bouncing across the valley on every hop. At $\\mu = 2/\\lambda_{\\max}$ the factor hits $-1$, flattening the amber line on the right before it climbs above 1.',
   },
   round: {
     predict:
-      'One thing changes: a constant $\\alpha$ is added to the curvature that the descent feels along every axis. The rings are still the true bowl. Raise $\\alpha$ and hop down again.',
+      'Adding a constant $\\alpha$ to every curvature makes the descent feel a rounder bowl while the rings still show the true error surface. Raise $\\alpha$ and hop down again.',
     compare:
-      'The faint rings are the rounder bowl the descent now follows, and the ring with a dot is its bottom, where the ball comes to rest. The two legs are measured from there, and on the right both fall away. The error does not follow them to the floor: it settles on the dashed line, what that resting place costs on the true bowl.',
+      'The faint rings show the rounder regularized bowl and its circled resting point $\\mathbf{h}_r$. Both mode legs decay quickly toward $\\mathbf{h}_r$, while the true error power levels off on the dashed line at the permanent offset $\\Delta\\xi(\\mathbf{h}_r)$.',
   },
 }
 
@@ -125,7 +125,7 @@ const LIMIT_PREDICTION: PredictionRecord = {
     { label: 'Never: a longer hop only overshoots more', correct: false },
   ],
   answer:
-    'Past $1/\\lambda_{\\max}$ the steep factor $1 - \\mu\\lambda_{\\max}$ is negative: the ball lands on the other side of the valley, and it still ends closer as long as the factor is smaller than one in size. At $\\mu = 2/\\lambda_{\\max}$ the factor is $-1$ and every hop lands as far on the other side as it started. Beyond that each hop lands further out. The steepest axis sets the limit because it is the first to reach $-1$.',
+    'Past $1/\\lambda_{\\max}$ the steep factor $1 - \\mu\\lambda_{\\max}$ becomes negative so the ball bounces across the valley, yet it still shrinks while $|1 - \\mu\\lambda_{\\max}| < 1$. At $\\mu = 2/\\lambda_{\\max}$ the factor reaches $-1$ so each hop mirrors the last, and beyond that every hop grows outward.',
 }
 
 const ROUND_PREDICTION: PredictionRecord = {
@@ -137,7 +137,7 @@ const ROUND_PREDICTION: PredictionRecord = {
     { label: 'It no longer comes to rest', correct: false },
   ],
   answer:
-    'The descent now follows $\\mathbf{R}_x + \\alpha\\mathbf{I}$, whose axes have curvatures $\\lambda_i + \\alpha$. The shallow one gains far more in proportion than the steep one, so the spread falls and the crawl shortens. But that rounder bowl has its bottom elsewhere, at $\\mathbf{h}_r = (\\mathbf{R}_x + \\alpha\\mathbf{I})^{-1}\\mathbf{R}_x\\mathbf{h}_{opt}$, pulled toward the origin. The ball rests there, and on the true bowl that point stands $\\Delta\\xi(\\mathbf{h}_r)$ above the floor for good.',
+    'Because the descent follows $\\mathbf{R}_x + \\alpha\\mathbf{I}$, raising every eigenvalue to $\\lambda_i + \\alpha$ narrows the spread and speeds convergence, while shifting the minimum to $\\mathbf{h}_r = (\\mathbf{R}_x + \\alpha\\mathbf{I})^{-1}\\mathbf{R}_x\\mathbf{h}_{opt}$ closer to the origin. The ball settles at $\\mathbf{h}_r$ with permanent excess error $\\Delta\\xi(\\mathbf{h}_r)$ on the true bowl.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

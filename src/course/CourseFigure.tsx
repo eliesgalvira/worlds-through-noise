@@ -16,6 +16,7 @@ import { PowerTerrainFigure } from '@/components/figures/PowerTerrainFigure.tsx'
 import { PredictorFigure } from '@/components/figures/PredictorFigure.tsx'
 import { TwoWorldsFigure } from '@/components/figures/TwoWorldsFigure.tsx'
 import { WhitenMatchFigure } from '@/components/figures/WhitenMatchFigure.tsx'
+import { WienerFirFigure } from '@/components/figures/WienerFirFigure.tsx'
 import type { LessonModuleRecord } from '@/domain/types.ts'
 
 type FigureFactory = () => ReactNode
@@ -36,6 +37,7 @@ const figureRegistry: Record<string, FigureFactory> = {
   W1: () => <ErrorBowlFigure />,
   W2: () => <CancelKnobFigure />,
   W3: () => <PredictorFigure />,
+  W4: () => <WienerFirFigure />,
   A1: () => <DescentFigure />,
   A2: () => <LmsFigure />,
 }

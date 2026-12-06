@@ -109,6 +109,42 @@ export const INTERACCIONES: Readonly<Record<string, Interaccion>> = {
       [deslizar('Samples', 256), pulsar('Show the answer')],
     ],
   },
+  W1: {
+    antes: [],
+    pasos: [
+      [pulsar('Step along the arrow')],
+      [pulsar('Snap to')],
+      [deslizar('Input correlation', 0.9)],
+      [deslizar('Input correlation', 0), deslizar('Input noise power', 1)],
+    ],
+  },
+  W2: {
+    antes: [deslizar('Cancellation gain', 0)],
+    pasos: [
+      [deslizar('Cancellation gain', 1)],
+      [deslizar('Music leak into mic 2', 0.5)],
+      [pulsar('Snap to')],
+      [deslizar('Music leak into mic 2', 1), pulsar('Snap to')],
+    ],
+  },
+  W3: {
+    antes: [deslizar('Tone SNR', 0), deslizar('Predictor length', 1)],
+    pasos: [
+      [deslizar('Tone SNR', 30)],
+      [deslizar('Predictor length', 2)],
+      [pulsar('Two tones')],
+      [deslizar('Predictor length', 4)],
+    ],
+  },
+  W4: {
+    antes: [],
+    pasos: [
+      [deslizar('Filter length', 10)],
+      [deslizar('Signal memory', 0)],
+      [pulsar('Channel equalizer'), deslizar('Channel SNR', -10)],
+      [deslizar('Channel SNR', 40), deslizar('Equalizer length', 8)],
+    ],
+  },
 }
 
 /** One line per transition, for the reviewer's `interaccion-<figura>.txt`. */

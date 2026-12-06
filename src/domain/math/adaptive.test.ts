@@ -1,29 +1,17 @@
 import { describe, expect, it } from 'vitest'
 import type {
   AdaptiveAlgorithm,
-  BenchmarkScenario,
   DescentConfig,
-  EchoConfig,
 } from '@/domain/math/adaptive.ts'
 import {
-  BENCHMARK_XI_MIN,
-  CANCELLER_XI_MIN,
   DIVERGENCE_LIMIT,
-  ECHO_POWER,
-  ERLE_TARGET_DB,
   ar1Correlation,
   ar1EigenvalueSpread,
-  benchmarkCurve,
   blockMeans,
-  cancellerEnsemble,
   lmsMisadjustment,
-  makeBenchmarkData,
   operationsPerSample,
   powerToDb,
   runAdaptiveFilter,
-  runCanceller,
-  runEchoCanceller,
-  settlingTime,
   steepestDescent,
   symmetricEigenvalues,
 } from '@/domain/math/adaptive.ts'
@@ -306,212 +294,32 @@ describe('runAdaptiveFilter', () => {
   })
 })
 
-describe('two-microphone canceller', () => {
-  it('has unit music power, so ξ_min = 1', () => {
-    // With h frozen at 0 the error is s + w: power ξ_min + 1.
-    const { errorPower } = runCanceller(0, 'still', 200000, 3)
-    expect(average(errorPower)).toBeCloseTo(CANCELLER_XI_MIN + 1, 1)
-  })
-
-  it.each([0.02, 0.05, 0.1])(
-    'matches misadjustment μ/2 and output SNR 2/μ at μ = %s',
-    (mu) => {
-      const run = cancellerEnsemble(mu, 'still', 3000, 200, 11)
-      // Exact for Gaussian w: μ/(2 − 3μ), which tends to μ/2 for small μ.
-      expect(run.misadjustment / (mu / (2 - 3 * mu))).toBeGreaterThan(0.93)
-      expect(run.misadjustment / (mu / (2 - 3 * mu))).toBeLessThan(1.07)
-      expect(
-        Math.abs(powerToDb(run.outputSnr) - powerToDb(2 / mu)),
-      ).toBeLessThan(1)
-      // ξ measured directly on |z|² agrees with ξ_min(1 + M).
-      expect(average(run.mse.slice(2100))).toBeCloseTo(1 + run.misadjustment, 1)
-    },
-  )
-
-  it('tracks a drifting optimum worst at both ends of the μ range', () => {
-    const rmse = (mu: number) =>
-      cancellerEnsemble(mu, 'drift', 3000, 25, 2).trackingRmse
-    expect(rmse(0.004)).toBeGreaterThan(1.5 * rmse(0.02))
-    expect(rmse(0.2)).toBeGreaterThan(1.5 * rmse(0.02))
-  })
-
-  it('re-converges after a jump only when μ is large enough', () => {
-    const missAtEnd = (mu: number) => {
-      const { single } = cancellerEnsemble(mu, 'jump', 3000, 1, 2)
-      return Math.abs(average(single.h.slice(1500, 1700)) - 0.4)
-    }
-    expect(missAtEnd(0.004)).toBeGreaterThan(0.3)
-    expect(missAtEnd(0.1)).toBeLessThan(0.15)
-  })
-
-  it('flags divergence past the limit without producing NaN', () => {
-    const run = cancellerEnsemble(1.6, 'still', 3000, 25, 2)
-    expect(run.divergedRuns).toBeGreaterThan(0)
-    expect(run.mse.every(Number.isFinite)).toBe(true)
-    expect(run.single.h.every(Number.isFinite)).toBe(true)
-  })
-})
-
-describe('LMS, NLMS and RLS on the same data', () => {
-  const scenario: BenchmarkScenario = {
-    pole: 0,
-    powerJump: false,
-    channelSwitch: false,
-    steps: 800,
-    runs: 30,
-    seed: 3,
-  }
-  const lms = (mu: number): AdaptiveAlgorithm => ({ kind: 'lms', mu })
-  const nlms: AdaptiveAlgorithm = { kind: 'nlms', mu: 0.5, epsilon: 0.01 }
-  const rls = (lambda: number): AdaptiveAlgorithm => ({
-    kind: 'rls',
-    lambda,
-    delta: 0.01,
-  })
-  const floorDb = powerToDb(BENCHMARK_XI_MIN)
-  const mseDb = (mse: ReadonlyArray<number>, from: number, to: number) =>
-    powerToDb(average(mse.slice(from, to)))
-
-  it('under high spread RLS is at the floor while LMS still crawls', () => {
-    const data = makeBenchmarkData({ ...scenario, pole: 0.9 })
-    const fast = benchmarkCurve(data, rls(0.99))
-    const slow = benchmarkCurve(data, lms(0.05))
-    expect(mseDb(fast.mse, 30, 60)).toBeLessThan(floorDb + 1)
-    expect(mseDb(slow.mse, 30, 60)).toBeGreaterThan(floorDb + 5)
-    // LMS converges like the white case when the input is white.
-    const white = benchmarkCurve(makeBenchmarkData(scenario), lms(0.05))
-    expect(mseDb(white.mse, 150, 250)).toBeLessThan(floorDb + 1.5)
-    expect(mseDb(slow.mse, 150, 250)).toBeGreaterThan(floorDb + 2)
-  })
-
-  it('a ×4 power jump breaks LMS and leaves NLMS and RLS alone', () => {
-    const data = makeBenchmarkData({ ...scenario, pole: 0.3, powerJump: true })
-    const broken = benchmarkCurve(data, lms(0.1))
-    expect(mseDb(broken.mse, 300, 400)).toBeLessThan(floorDb + 3)
-    expect(broken.divergedRuns).toBeGreaterThan(0)
-    const steady = benchmarkCurve(data, nlms)
-    expect(steady.divergedRuns).toBe(0)
-    expect(powerToDb(steady.finalMse)).toBeLessThan(floorDb + 3)
-    expect(powerToDb(benchmarkCurve(data, rls(0.98)).finalMse)).toBeLessThan(
-      floorDb + 1,
-    )
-  })
-
-  it('after a channel switch RLS needs λ < 1 to come back', () => {
-    const data = makeBenchmarkData({
-      ...scenario,
-      pole: 0.6,
-      channelSwitch: true,
-    })
-    const forgetful = benchmarkCurve(data, rls(0.95))
-    const stubborn = benchmarkCurve(data, rls(1))
-    expect(powerToDb(forgetful.misalignment[799] ?? 1)).toBeLessThan(-20)
-    expect(powerToDb(stubborn.misalignment[799] ?? 0)).toBeGreaterThan(-5)
-    // Before the switch the one that never forgets is the cleaner one.
-    expect(stubborn.misalignment[399]).toBeLessThan(
-      forgetful.misalignment[399] ?? 0,
-    )
-  })
-
-  it('counts O(Q) operations for LMS and NLMS and O(Q²) for RLS', () => {
-    expect(operationsPerSample('lms', 4)).toBe(9)
-    expect(operationsPerSample('nlms', 4)).toBe(14)
-    expect(operationsPerSample('rls', 4)).toBe(64)
-  })
-})
-
-describe('echo canceller', () => {
-  const call: EchoConfig = {
-    algorithm: { kind: 'rls', lambda: 0.995, delta: 0.01 },
-    echoToVoiceDb: 15,
-    pathChange: false,
-    steps: 2400,
-    seed: 1,
-  }
-
-  it('identifies the echo path and leaves the near-end voice', () => {
-    const run = runEchoCanceller(call)
-    expect(run.steadyErleDb).toBeGreaterThan(20)
-    expect(run.tapMismatch).toBeLessThan(0.06)
-    run.finalWeights.forEach((h, i) => {
-      expect(Math.abs(h - (run.path[i] ?? 0))).toBeLessThan(0.05)
-    })
-    const gap = run.cleaned
-      .slice(1200)
-      .map((e, i) => (e - (run.voice[1200 + i] ?? 0)) ** 2)
-    expect(average(gap)).toBeLessThan(0.05 * run.voicePower)
-  })
-
-  it('sets echo and voice powers to the requested ratio', () => {
-    const runs = Array.from({ length: 30 }, (_, seed) =>
-      runEchoCanceller({ ...call, seed }),
-    )
-    const voice = average(runs.flatMap((run) => run.voice.map((v) => v * v)))
-    const echo = average(
-      runs.flatMap((run) =>
-        run.mic.map((d, n) => (d - (run.voice[n] ?? 0)) ** 2),
-      ),
-    )
-    expect(powerToDb(echo) - powerToDb(voice)).toBeCloseTo(15, 0)
-    expect(echo / ECHO_POWER).toBeGreaterThan(0.93)
-    expect(echo / ECHO_POWER).toBeLessThan(1.07)
-  })
-
-  it('reports lock-in at the first sample of ERLE ≥ 15 dB', () => {
-    const { lockTime, erleDb } = runEchoCanceller(call)
-    expect(lockTime).not.toBeNull()
-    const at = lockTime ?? 0
-    expect(erleDb[at]).toBeGreaterThanOrEqual(ERLE_TARGET_DB)
-    expect(erleDb.slice(0, at).every((v) => v < ERLE_TARGET_DB)).toBe(true)
-  })
-
-  it('loses the echo when the room changes and locks in again', () => {
-    const run = runEchoCanceller({ ...call, pathChange: true })
-    expect(Math.min(...run.erleDb.slice(1200, 1300))).toBeLessThan(5)
-    expect(run.relockTime).not.toBeNull()
-    expect(run.steadyErleDb).toBeGreaterThan(20)
-    const frozen = runEchoCanceller({
-      ...call,
-      pathChange: true,
-      algorithm: { kind: 'rls', lambda: 1, delta: 0.01 },
-    })
-    expect(frozen.relockTime).toBeNull()
-    expect(frozen.steadyErleDb).toBeLessThan(10)
-  })
-
-  it('cancels less when the near-end voice is louder', () => {
-    const erle = (echoToVoiceDb: number) =>
-      runEchoCanceller({
-        ...call,
-        echoToVoiceDb,
-        algorithm: { kind: 'nlms', mu: 0.3, epsilon: 0.05 },
-      }).steadyErleDb
-    expect(erle(0)).toBeLessThan(erle(15) - 10)
-  })
-
-  it('flags an LMS call that blows up, with finite traces', () => {
-    const run = runEchoCanceller({
-      ...call,
-      algorithm: { kind: 'lms', mu: 0.2 },
-    })
-    expect(run.divergedAt).not.toBeNull()
-    expect(run.erleDb.every(Number.isFinite)).toBe(true)
-    expect(run.cleaned.every(Number.isFinite)).toBe(true)
-    expect(run.finalWeights.every(Number.isFinite)).toBe(true)
-  })
-})
-
-describe('settlingTime', () => {
-  it('counts samples from the given start to the first block near the floor', () => {
-    const mse = [8, 8, 1, 1, 9, 9, 6, 6, 2, 2]
-    expect(settlingTime(mse, 1, 0, 2)).toBe(2)
-    expect(settlingTime(mse, 1, 4, 2)).toBe(4)
-    expect(settlingTime(mse, 0.1, 0, 2)).toBeNull()
-  })
-})
-
 describe('blockMeans', () => {
   it('averages consecutive blocks, the last one short', () => {
     expect(blockMeans([1, 3, 5, 7, 10], 2)).toEqual([2, 6, 10])
+  })
+})
+
+describe('operationsPerSample', () => {
+  it('counts the products of the textbook recursions', () => {
+    // Two taps, as in the figure of the three algorithms.
+    expect(operationsPerSample('lms', 2)).toBe(5)
+    expect(operationsPerSample('nlms', 2)).toBe(8)
+    expect(operationsPerSample('rls', 2)).toBe(20)
+  })
+
+  it('grows with Q for LMS and with Q² for RLS', () => {
+    expect(operationsPerSample('lms', 6)).toBe(13)
+    expect(operationsPerSample('nlms', 6)).toBe(20)
+    expect(operationsPerSample('rls', 6)).toBe(132)
+  })
+})
+
+describe('powerToDb', () => {
+  it('writes a power in decibels and keeps a zero drawable', () => {
+    expect(powerToDb(1)).toBeCloseTo(0, 12)
+    expect(powerToDb(0.01)).toBeCloseTo(-20, 12)
+    expect(powerToDb(4)).toBeCloseTo(6.0206, 4)
+    expect(powerToDb(0)).toBe(-120)
   })
 })

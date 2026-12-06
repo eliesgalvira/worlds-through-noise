@@ -151,6 +151,10 @@ function Plot({
   const grab = useRef(NO_GRAB)
   // A finger went down on the drag area: if it ends as a tap, place the mark.
   const tapPending = useRef(false)
+  // The pointer that is dragging over the plot. A finger is captured by
+  // whatever it touches first, the bare plot included, so the capture alone
+  // would take a scroll that starts outside the drag area for a drag.
+  const dragging = useRef<number | null>(null)
 
   // Before paint, so the first frame already has the right text size.
   useLayoutEffect(() => {
@@ -214,6 +218,7 @@ function Plot({
           return
         }
         tapPending.current = false
+        dragging.current = null
         if (
           dragArea !== undefined &&
           !(
@@ -229,12 +234,26 @@ function Plot({
           return
         }
         grab.current = NO_GRAB
+        dragging.current = event.pointerId
         event.currentTarget.setPointerCapture(event.pointerId)
         emit(event.clientX, event.clientY)
       }}
       onPointerMove={(event) => {
-        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+        if (
+          dragging.current === event.pointerId &&
+          event.currentTarget.hasPointerCapture(event.pointerId)
+        ) {
           emit(event.clientX, event.clientY)
+        }
+      }}
+      onPointerUp={(event) => {
+        if (dragging.current === event.pointerId) {
+          dragging.current = null
+        }
+      }}
+      onPointerCancel={(event) => {
+        if (dragging.current === event.pointerId) {
+          dragging.current = null
         }
       }}
       onClick={(event) => {
@@ -430,20 +449,33 @@ function Legend({ items }: LegendProps) {
 type AxisTicksProps = {
   /** Baseline y of the axis, in viewBox units. */
   readonly y: number
-  readonly ticks: ReadonlyArray<{ readonly x: number; readonly label: string }>
+  /**
+   * How far under the axis the numbers are written. A plot whose handle
+   * rests on the axis writes them a little lower, clear of the handle.
+   */
+  readonly labelY?: number
+  readonly ticks: ReadonlyArray<{
+    readonly x: number
+    readonly label: string
+    /**
+     * Where the number sits on its mark: centred, or ending on it when the
+     * mark stands at the right edge of the plot and the number would leave.
+     */
+    readonly anchor?: 'middle' | 'end'
+  }>
 }
 
 /** Small tick marks with their numbers under a horizontal plot axis. */
-function AxisTicks({ y, ticks }: AxisTicksProps) {
+function AxisTicks({ y, labelY = 14, ticks }: AxisTicksProps) {
   return (
     <g className="fill-muted-foreground stroke-muted-foreground">
       {ticks.map((tick) => (
         <g key={tick.label}>
           <line x1={tick.x} y1={y} x2={tick.x} y2={y + 4} strokeWidth={1} />
           <text
-            x={tick.x}
-            y={y + 14}
-            textAnchor="middle"
+            x={tick.anchor === 'end' ? tick.x + 2 : tick.x}
+            y={y + labelY}
+            textAnchor={tick.anchor ?? 'middle'}
             stroke="none"
             className="font-mono plot-text-xs"
           >
@@ -581,6 +613,39 @@ function PlotArrow({
   )
 }
 
+type SpreadBracketProps = {
+  /** The two ends and, when it has one, the centre, in viewBox units. */
+  readonly from: number
+  readonly to: number
+  readonly centre?: number
+  readonly y: number
+  /** Stroke class of the bracket. */
+  readonly className: string
+  /** Half height of the end ticks, in viewBox units. */
+  readonly tick?: number
+}
+
+/** A spread drawn to scale: a bar between two end ticks, its centre marked. */
+function SpreadBracket({
+  from,
+  to,
+  centre,
+  y,
+  className,
+  tick = 4,
+}: SpreadBracketProps) {
+  const mark = (x: number, half: number) =>
+    `M ${x.toFixed(1)} ${(y - half).toFixed(1)} V ${(y + half).toFixed(1)}`
+  return (
+    <path
+      d={`${mark(from, tick)} M ${from.toFixed(1)} ${y.toFixed(1)} H ${to.toFixed(1)} ${mark(to, tick)}${centre === undefined ? '' : ` ${mark(centre, tick * 1.5)}`}`}
+      fill="none"
+      className={className}
+      strokeWidth={1.6}
+    />
+  )
+}
+
 export type { LegendItem }
 
 export {
@@ -594,5 +659,6 @@ export {
   PlotArrow,
   ReadoutNote,
   ReadoutRow,
+  SpreadBracket,
   Sym,
 }

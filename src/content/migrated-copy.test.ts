@@ -4,9 +4,11 @@ import {
   MIGRATED_MODULES,
   copyFaults,
   copyReport,
+  delimiterFaults,
   formulaFaults,
   formulaReport,
   inlineFormulas,
+  templateSkeletons,
 } from '@/content/copy-rules.ts'
 import { lessons } from '@/content/lessons.ts'
 import type { LessonModuleRecord, WorkedProblemRecord } from '@/domain/types.ts'
@@ -178,12 +180,74 @@ describe('formulaFaults', () => {
     expect(formulaFaults('\\frac{\\sigma^2}{N}; \\qquad b')).toEqual([])
   })
 
+  it('names prose that lost the delimiter before it', () => {
+    // An unpaired `$` turns the sentence after it into one long formula.
+    expect(formulaFaults(', so the noise leaves 1.55 times as strong')).toEqual(
+      ['prose inside a formula'],
+    )
+    expect(formulaFaults('Down to 0 dB the noise rises')).toEqual([
+      'prose inside a formula',
+    ])
+  })
+
+  it('lets words through where a formula sets them as words', () => {
+    expect(formulaFaults('P_{noise} = \\sigma_h^2')).toEqual([])
+    expect(formulaFaults('x \\quad \\text{for all n and m}')).toEqual([])
+    expect(
+      formulaFaults('\\begin{aligned} a &= b \\\\ c &= d \\end{aligned}'),
+    ).toEqual([])
+    expect(formulaFaults('\\mathrm{ERLE} = 10\\log_{10} x')).toEqual([])
+  })
+
   it('names a thin space that lost its backslash', () => {
     expect(formulaFaults('\\mathcal{H}_0: ; x(n) = w(n)')).toEqual(fault)
     expect(formulaFaults('N\\!\\left(a,; d_M^2\\right)')).toEqual(fault)
     expect(formulaFaults('[1, ; e^{j2\\pi f_0}]')).toEqual(fault)
     expect(formulaFaults('a;\\Longrightarrow; b')).toEqual(fault)
     expect(formulaFaults('; a')).toEqual(fault)
+  })
+})
+
+describe('templateSkeletons', () => {
+  it('reads a template with its numbers replaced', () => {
+    const source = 'const a = `At $n = ${String(n)}$ the gain is $${two(g)}$.`'
+    expect(templateSkeletons(source)).toEqual(['At $n = 0$ the gain is $0$.'])
+  })
+
+  it('reads the templates nested in a branch too', () => {
+    const source =
+      'const a = `One. ${ok ? `Yes, $${x}$.` : `No, ${y}$ at all.`} End.`'
+    expect(templateSkeletons(source)).toEqual([
+      'Yes, $0$.',
+      'No, 0$ at all.',
+      'One. 0 End.',
+    ])
+  })
+
+  it('is not misled by braces, quotes and comments in the code between', () => {
+    const source = [
+      'const b = { a: \'`\', c: "}" } // a ` in a comment',
+      'const c = `Got ${[1, 2].map((v) => { return v }).join(", ")} here.`',
+    ].join('\n')
+    expect(templateSkeletons(source)).toEqual(['Got 0 here.'])
+  })
+
+  it('unfolds the doubled backslash of a formula', () => {
+    const source = 'const d = `$\\\\mu = ${m}$`'
+    expect(templateSkeletons(source)).toEqual(['$\\mu = 0$'])
+  })
+})
+
+describe('delimiterFaults', () => {
+  it('lets paired formulas through', () => {
+    expect(delimiterFaults('At $n = 0$ the gain is $0$.')).toEqual([])
+    expect(delimiterFaults('No formula at all.')).toEqual([])
+  })
+
+  it('names a formula that is never closed', () => {
+    expect(delimiterFaults('No, 0$ at all.')).toEqual([
+      'a formula that is opened and never closed',
+    ])
   })
 })
 

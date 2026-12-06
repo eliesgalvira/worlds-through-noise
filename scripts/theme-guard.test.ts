@@ -1,7 +1,14 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { MIGRATED_SOURCES, copyReport } from '../src/content/copy-rules.ts'
+import {
+  MIGRATED_SOURCES,
+  copyReport,
+  delimiterFaults,
+  formulaReport,
+  inlineFormulas,
+  templateSkeletons,
+} from '../src/content/copy-rules.ts'
 
 const SRC = new URL('../src/', import.meta.url).pathname
 
@@ -84,5 +91,25 @@ describe('copy of the migrated figures', () => {
       .filter((text) => text.includes(' '))
     expect(sentences.length).toBeGreaterThan(5)
     expect(copyReport(sentences)).toEqual([])
+  })
+
+  // A sentence built in code is read in every branch, rendered or not: an
+  // edit that drops one `$` leaves the rest of it set as a formula.
+  it.each(MIGRATED_SOURCES)('%s pairs the $ of every sentence', (path) => {
+    const source = readFileSync(join(SRC, path), 'utf8')
+    const plain = (
+      source.match(/'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"/g) ?? []
+    ).map((quoted) => quoted.slice(1, -1).replaceAll('\\\\', '\\'))
+    const sentences = [...templateSkeletons(source), ...plain].filter(
+      (text) => text.includes('$') && text.includes(' '),
+    )
+    expect(
+      sentences.flatMap((text) =>
+        delimiterFaults(text).map(
+          (fault) => `${fault}: «${text.slice(0, 70)}»`,
+        ),
+      ),
+    ).toEqual([])
+    expect(formulaReport(sentences.flatMap(inlineFormulas))).toEqual([])
   })
 })

@@ -179,7 +179,7 @@ async function runStep(page: Page, scope: string, paso: Paso): Promise<void> {
       .locator(`${scope} button`)
       .filter({ hasText: paso.pulsar })
       .first()
-    if (paso.pulsar === 'Channel equalizer') {
+    if (paso.pulsar === 'Undo a channel') {
       await button.focus()
       await button.press('Enter')
       const length = await sliderIn(page, scope, 'Equalizer length')

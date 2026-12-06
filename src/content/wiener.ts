@@ -124,30 +124,30 @@ export const wienerLesson: LessonRecord = {
     },
     {
       id: 'W3',
-      title: 'A signal that remembers is a signal you can predict',
+      title: 'A signal that remembers can be predicted',
       question:
-        'Why does a linear predictor separate tones from noise — without being told any frequencies?',
-      trap: 'Two claims from the lecture notes: “the prediction-error filter is a whitening filter,” and “the ALE separates narrowband signals from wideband noise.” Heard cold, they sound like two more facts to file. They are one fact about memory — the memory you learned to measure with the autocorrelation in Topic 1 — and a predictor makes it audible.',
+        'A predictor guesses the next sample from the ones before it. How many of them does a tone need, and what can no predictor guess?',
+      trap: 'A one-step predictor guesses the sample that is coming from the $Q$ samples before it, $\\hat{x}(n) = \\sum_{k=1}^{Q} h_k\\,x(n-k)$, and what it misses is the prediction error $e(n) = x(n) - \\hat{x}(n)$. The slides attach two claims to it: the prediction-error filter whitens, and a predictor separates tones from noise. Filed as two more facts, they hide the one thing a predictor works with, which is how much of a sample its own past already holds: the memory that the autocorrelation measured in Topic 1.',
       object:
-        'A one-step predictor bets on the next sample using the previous $Q$ samples. Its only ammunition is correlation: a tone, whose autocorrelation never decays, is perfectly predictable from its past; white noise, whose autocorrelation is a single spike, is a coin flip no history can call. Feed the predictor tone-plus-noise and it can only chase the part with memory. Its output is a cleaned tone; its error, $e(n)$, is whatever refused to be predicted — the noise.',
-      action:
-        'In the figure, slide the tone’s SNR and watch the optimal predictor split a real signal into two traces: the prediction $y(n)$ closes in on the hidden tone, and the error $e(n)$ keeps the noise. Then look at the frequency response of the prediction-error filter (input minus prediction). As the SNR grows, a notch digs itself into the response exactly at the tone frequency — and nobody told the filter that frequency. The autocorrelation did. Now count. The figure’s tones are real cosines, and a real cosine is two spectral lines, at $+f_0$ and $-f_0$: with $Q = 1$ the filter has one zero and cannot reach either line; with $Q = 2$ both notches appear. Switch to two tones and find the first $Q$ that digs all four.',
+        'Look at the predictor from the other end. From its input to its error it is one filter, $e(n) = x(n) - \\sum_k h_k\\,x(n-k)$, and that filter has $Q$ zeros in the $z$ plane, one for each tap. Where the zeros stand decides which signals pass into the error and which do not. In the first step you place the two zeros of a two-tap predictor by hand, on a pure tone whose frequency nobody tells you. From the second step on, the Wiener predictor places them, and all it is given is the autocorrelation.',
       payoff:
-        'Three exam objects collapse into this one behavior. The adaptive line enhancer (ALE) is this predictor with a delay chosen long enough that the wideband part forgets itself while the narrowband part still remembers. The whitening interpretation is this predictor with enough taps: it eats all the memory, leaving a white error — the principle behind DPCM and speech coding. And the eigen-story from Topic 1 closes the loop: as $\\sigma^2 \\to 0$, $\\mathbf{R}_x$ loses rank, $\\xi_{\\min} \\to 0$, and the error filter pins a zero on the unit circle at $e^{j2\\pi f_0}$. Prediction is the autocorrelation, weaponized.',
+        'A cosine obeys $x(n) = \\allowbreak {2\\cos(2\\pi f_0)\\,x(n-1)} - x(n-2)$ at every sample, whatever its amplitude and phase. So two taps predict it without error, and the error filter $1 - 2\\cos(2\\pi f_0)\\,z^{-1} + z^{-2}$ has its two crosses on the black marks, $e^{\\pm j2\\pi f_0}$. A real tone costs two zeros and each tap brings one: $M$ real tones need $Q = 2M$ taps, and $M$ complex tones need $Q = M$. The Wiener predictor finds those places without being told a frequency, because the autocorrelation holds them. Without noise $\\mathbf{R}_x$ has rank $2M$, and from $Q = 2M$ on the normal equations $\\mathbf{R}_x\\mathbf{h} = \\mathbf{r}_x$ have a solution whose error is zero. With white noise the dashed line of the third step is a floor. Noise has no memory, so its power $\\sigma_w^2$ passes into the error whole, the past samples bring some of their own, and the zeros step back from the circle to let less of it through. Three exam objects are this one behaviour. The prediction-error filter whitens because, with enough taps, it removes everything the past explains and leaves what has no memory. The adaptive line enhancer is this predictor with a delay long enough for the wideband part to forget itself while the tones still remember, so the tones come out at the prediction and the rest at the error. And the frequencies of $M$ tones can be read off the zeros of the error filter.',
       equations: [
         {
           sentence:
             'The one-step predictor and its floor: what remains is what has no memory.',
           latex:
             '\\mathbf{R}_x\\,\\mathbf{h}_{opt} = \\mathbf{r}_x, \\qquad \\xi_{min} = r_x(0) - \\mathbf{r}_x^H\\mathbf{h}_{opt}',
+          caption:
+            'Here $\\mathbf{r}_x = [\\,r_x(1),\\ \\dots,\\ r_x(Q)\\,]^T$: the target is the sample that is coming, so the cross-correlation is the autocorrelation one step later. The bars of the figure are this $\\xi_{min}$ for each length, measured on the record.',
         },
         {
           sentence:
-            'For one complex tone $A e^{j2\\pi f_0 n}$ in white noise the optimum is a steering vector scaled by how much memory survives the noise.',
+            'For one complex tone $A e^{j2\\pi f_0 n}$ in white noise the optimum is a steering vector, scaled by how much memory survives the noise.',
           latex:
             '\\mathbf{h}_{opt} = \\mathbf{s}(-f_0)\\, e^{-j2\\pi f_0}\\, \\frac{\\mathrm{SNR}}{1 + Q\\cdot\\mathrm{SNR}}, \\qquad \\xi_{min} = \\sigma_w^2\\left(1 + \\frac{\\mathrm{SNR}}{1+Q\\cdot\\mathrm{SNR}}\\right)',
           caption:
-            'With $\\mathbf{s}(-f_0) = [1,\\ e^{-j2\\pi f_0},\\ \\dots,\\ e^{-j2\\pi f_0(Q-1)}]^T$ and $SNR = |A|^2/\\sigma_w^2$. $SNR \\to 0$: the filter gives up ($\\mathbf{h} \\to \\mathbf{0}$, $\\xi_{\\min} \\to r_x(0)$). $SNR \\to \\infty$ at fixed noise: the prediction holds the whole tone, the error filter has a null at $f_0$, and $\\xi_{\\min} \\to \\sigma_w^2(1 + 1/Q)$: the noise of the new sample plus the noise the $Q$ taps let through. Only if $\\sigma_w^2 \\to 0$ does $\\xi_{\\min} \\to 0$.',
+            'With $\\mathbf{s}(-f_0) = [1,\\ e^{-j2\\pi f_0},\\ \\dots,\\ e^{-j2\\pi f_0(Q-1)}]^T$ and $SNR = |A|^2/\\sigma_w^2$. As $SNR \\to 0$ the filter gives up: $\\mathbf{h} \\to \\mathbf{0}$ and $\\xi_{\\min} \\to r_x(0)$. As $SNR \\to \\infty$ at fixed noise the prediction holds the whole tone and $\\xi_{\\min} \\to \\sigma_w^2(1 + 1/Q)$: the noise of the new sample plus the noise the $Q$ taps let through. Only if $\\sigma_w^2 \\to 0$ does $\\xi_{\\min} \\to 0$.',
         },
         {
           sentence:
@@ -155,40 +155,43 @@ export const wienerLesson: LessonRecord = {
           latex:
             'A\\cos(2\\pi f_0 n + \\varphi) = \\tfrac{A}{2}e^{j\\varphi}e^{j2\\pi f_0 n} + \\tfrac{A}{2}e^{-j\\varphi}e^{-j2\\pi f_0 n} \\;\\Longrightarrow\\; H_{eq}(z) = 1 - 2\\cos(2\\pi f_0)\\,z^{-1} + z^{-2}',
           caption:
-            'That is $\\mathbf{h}_{opt} = [2\\cos 2\\pi f_0,\\ -1]^T$, with zeros at $e^{\\pm j2\\pi f_0}$. $M$ complex tones need $Q \\geq M$ complex taps; $M$ real tones need $Q \\geq 2M$ real taps.',
+            'That is $\\mathbf{h}_{opt} = [2\\cos 2\\pi f_0,\\ -1]^T$, with zeros at $e^{\\pm j2\\pi f_0}$: the first step of the figure with its crosses on the marks. $M$ complex tones need $Q \\geq M$ complex taps, and $M$ real tones need $Q \\geq 2M$ real taps.',
         },
       ],
       prediction: {
         question:
-          '$M$ distinct complex tones $A_k e^{j2\\pi f_k n}$ in noise. What is the minimum predictor length that can cancel them all as $\\sigma^2 \\to 0$? And if the $M$ tones are real cosines?',
+          'Two cosines of different frequencies and no noise. What is the shortest predictor whose error vanishes?',
+        options: [
+          { label: '$Q = 2$: one tap for each tone', correct: false },
+          { label: '$Q = 4$: two taps for each tone', correct: true },
+          { label: 'No finite length does it', correct: false },
+        ],
         answer:
-          '$Q = M$: the error filter needs $M$ zeros on the unit circle, one per tone — equivalently $\\mathbf{R}_t$ has rank $M$. A real cosine is two complex tones, at $\\pm f_k$, so $M$ real cosines need $Q = 2M$ real taps. The figure shows it: one real tone needs $Q = 2$, two need $Q = 4$.',
+          'Each cosine is two points of the unit circle, $e^{\\pm j2\\pi f_k}$, and the error vanishes only when every one of the four has a zero on it. A predictor of $Q$ taps has $Q$ zeros, so $Q = 4$ is the shortest. With fewer the Wiener predictor does what it can with the zeros it has, and part of each tone gets through. With more, the zeros to spare are free and the error stays at zero.',
       },
       transfer:
-        'Exercise 5.1 (ALE / spectrum overlay): choose the decorrelation delay $D$ so the wideband channel forgets itself but the narrowband channels do not, then explain what appears at $y(n)$ and at $e(n)$.',
+        'Exercise 5.1, the adaptive line enhancer with its overlaid spectra: choose the decorrelation delay $D$ so that the wideband channel forgets itself and the narrowband channels do not, then say what appears at $y(n)$ and what appears at $e(n)$.',
       examRefs: [
         'Slides T4 Examples 3–5: carrier recovery, multi-tone prediction, ALE',
         'Final Jan 2026, Ex. 2 (d–g): pilot-tone predictor, $SNR_{out} = Q \\cdot SNR$',
         'Exercise collection, Ex. 4.19: frequencies of $M$ complex tones from the zeros of the error filter',
-        'Final Jun 2025, Ex. 3: echo cancellation with regularized $\\mathbf{R}_x$ (adds $\\alpha\\mathbf{I}$ — shifts every eigenvalue)',
+        'Final Jun 2025, Ex. 3: echo cancellation with a regularized $\\mathbf{R}_x$, which adds $\\alpha$ to every eigenvalue',
       ],
     },
     {
       id: 'W4',
-      title: 'Clean it or undo it: taps are bought with correlation',
+      title: 'Clean a signal, undo a channel',
       question:
-        'How many taps does a noisy signal deserve, and why does the best equalizer refuse to invert the channel?',
-      trap: 'Two exam requests look like different chapters: “design a Wiener filter of length $M$ to estimate $s(n)$ from $x(n) = s(n) + w(n)$,” and “design an equalizer for the channel $\\mathbf{c}$.” Both are the normal equations again, $\\mathbf{R}_x\\mathbf{h}_{opt} = \\mathbf{r}_{xd}$; only the wire that carries $d(n)$ changes. What the formula hides is the judgment it makes: how much to trust each sample when part of it is noise.',
+        'How many taps does a noisy signal deserve, and what should an equalizer do about the noise?',
+      trap: 'Two exam requests look like different chapters: design a Wiener filter of length $M$ to estimate $s(n)$ from $x(n) = s(n) + w(n)$, and design an equalizer for the channel $\\mathbf{c}$. Both are the normal equations again, $\\mathbf{R}_x\\mathbf{h} = \\mathbf{r}_{xd}$, and only the wire that carries $d(n)$ changes. Solved by rote, the formula hides the judgment it makes: how much to trust each sample when part of it is noise.',
       object:
-        'Two machines. The denoiser is handed a signal with memory, $s(n) = a\\,s(n-1) + v(n)$, buried in white noise, and must return $s(n)$. Its reference is $d(n) = s(n)$, so $\\mathbf{r}_{xd}$ is just $r_s(0), r_s(1), \\dots$ and $\\mathbf{R}_x$ is the same autocorrelation with $\\sigma_w^2$ added on the diagonal. The equalizer is handed symbols smeared by a channel, $x(n) = \\sum_k c_k^*\\,s(n-k) + w(n)$, and must return the symbol a little late: $d(n) = s(n - n_0)$.',
-      action:
-        'In the figure, start on the denoiser, which opens on the numbers of Exercise 4.1, and read its two taps and its error straight off the plot. Add taps one at a time: the error curve drops, then lies down on a floor, because samples far in the past remember little of $s(n)$. Slide the memory $a$ to zero and every tap but the first dies. Then switch to the equalizer and sweep the SNR. At low SNR the taps copy the channel backwards: a matched filter, which only gathers the symbol’s energy. At high SNR the eight taps approximate the channel’s inverse and the end-to-end response is nearly flat. Reduce the length to two taps and look for the dip that remains.',
+        'Two machines. The denoiser is handed a signal with memory, $s(n) = a\\,s(n-1) + v(n)$, heard through white noise, and must return $s(n)$: its target is $d(n) = s(n)$. The equalizer is handed symbols smeared by a channel, $x(n) = s(n) + c_1\\,s(n-1) + w(n)$, and must return each symbol one sample late: $d(n) = s(n-1)$. In both, every tap weighs one of the latest samples heard, and the error is what the weighted sum misses of the target.',
       payoff:
-        'One sentence covers both machines: a Wiener filter spends its taps where the correlation is, and discounts everything by the noise. For the denoiser that gives $\\xi_{\\min} = \\sigma_w^2 h_0$: price the first tap and you have priced the whole filter. For the equalizer it puts $\\frac{1}{SNR}\\mathbf{I}$ inside the inverse. That term is why the optimum never fully inverts a weak channel: the finite-length zero-forcer minimizes residual interference and can amplify noise, and the bowl counts both.',
+        'A Wiener filter spends its taps where the correlation is, and discounts every sample by its noise. In the first step the faint stems are what each sample alone is worth, and they fade as $0.8^k$: the second tap takes most of what the first one left, and after a few taps the dots lie on the dashed floor. The error of the denoiser has a one-line form, $\\xi_{\\min} = \\sigma_w^2\\,h_0$, so pricing the first tap prices the whole filter. Take the memory away and every old tap goes to zero, which is the same sentence read backwards. For the equalizer the error is two things added, the interference between symbols that is left and the noise that is let through: $\\|\\mathbf{c} * \\mathbf{h} - \\boldsymbol{\\delta}\\|^2 + \\sigma_w^2\\|\\mathbf{h}\\|^2$ for symbols of power 1. The zero-forcer drives the amber part down and pays in the red one. The Wiener equalizer minimizes the sum, which puts $\\frac{1}{SNR}\\mathbf{I}$ inside the inverse: at high SNR it is the zero-forcer, and as the noise grows it ends as the channel reversed, a matched filter.',
       equations: [
         {
           sentence:
-            'Denoising in white noise: the cross-correlation is the signal’s own autocorrelation, and the noise only loads the diagonal.',
+            'Denoising in white noise: the cross-correlation is the autocorrelation of the signal itself, and the noise only loads the diagonal.',
           latex:
             '\\left(\\mathbf{R}_s + \\sigma_w^2\\mathbf{I}\\right)\\mathbf{h}_{opt} = \\mathbf{r}_s, \\qquad \\mathbf{r}_s = [\\,r_s(0),\\ \\dots,\\ r_s(M-1)\\,]^T, \\qquad \\xi_{min} = r_s(0) - \\mathbf{h}_{opt}^T\\mathbf{r}_s = \\sigma_w^2\\,h_0',
           caption:
@@ -200,7 +203,7 @@ export const wienerLesson: LessonRecord = {
           latex:
             '\\mathbf{x}(n) = \\mathbf{C}^H\\mathbf{s}(n) + \\mathbf{w}(n), \\qquad \\mathbf{h}_{opt} = \\left(\\mathbf{C}^H\\mathbf{C} + \\tfrac{1}{SNR}\\,\\mathbf{I}\\right)^{-1}\\mathbf{C}^H\\boldsymbol{\\delta}(n_0+1)',
           caption:
-            '$SNR \\to \\infty$: $(\\mathbf{C}^H\\mathbf{C})^{-1}\\mathbf{C}^H\\boldsymbol{\\delta}$, the zero-forcer. $SNR \\to 0$: $\\mathbf{h}_{opt} \\to SNR\\cdot\\mathbf{C}^H\\boldsymbol{\\delta}$, the filter matched to the channel, $[c_{L-1}^*, \\dots, c_0^*]^T$ for $Q = L$ and $n_0 = L-1$.',
+            'As $SNR \\to \\infty$ it becomes $(\\mathbf{C}^H\\mathbf{C})^{-1}\\mathbf{C}^H\\boldsymbol{\\delta}$, the zero-forcer of the third step. As $SNR \\to 0$, $\\mathbf{h}_{opt} \\to SNR\\cdot\\mathbf{C}^H\\boldsymbol{\\delta}$, the filter matched to the channel: $[c_{L-1}^*, \\dots, c_0^*]^T$ for $Q = L$ and $n_0 = L-1$.',
         },
         {
           sentence:
@@ -213,15 +216,20 @@ export const wienerLesson: LessonRecord = {
       ],
       prediction: {
         question:
-          'In Exercise 4.1 two taps leave $\\xi_{\\min} = 0.462$. How much lower does the error go with ten taps? With a hundred?',
+          'In Exercise 4.1 two taps leave an error of $0.462$. How much lower does it go with ten taps?',
+        options: [
+          { label: 'To about a fifth of that', correct: false },
+          { label: 'Hardly at all: to $0.434$', correct: true },
+          { label: 'As near to zero as you like', correct: false },
+        ],
         answer:
-          'Barely. Ten taps reach $0.434$ and a hundred reach the same $0.434$: the raw correlation decays as $0.8^m$, and recent samples already carry most of that information. The tenth sample therefore adds very little. Of everything a causal filter can take off the raw error $\\sigma_w^2 = 1$, the first two taps already took $95\\%$.',
+          'Hardly at all. Ten taps reach $0.434$, and a hundred reach the same $0.434$. What a sample $k$ steps back shares with $s(n)$ decays as $0.8^k$, and the recent samples already carry most of it, so the tenth adds very little. Of everything a filter of any length can take off the raw error $\\sigma_w^2 = 1$, the first two taps already took $95\\%$.',
       },
       transfer:
-        'Do Exercise 4.1 by hand and check it against the figure. Then Slides Example 2: write $\\mathbf{C}^H$ for $L = Q = 2$ and $n_0 = 1$, take both limits of the SNR, and say which one amplifies noise and why.',
+        'Do Exercise 4.1 by hand and check it against the first step of the figure. Then Slides Example 2: write $\\mathbf{C}^H$ for $L = Q = 2$ and $n_0 = 1$, take both limits of the SNR, and say which one amplifies noise and why.',
       examRefs: [
         'Exercise collection, Ex. 4.1: AR(1) signal in white noise, $M = 2$',
-        'Slides T4 Example 2: equalizer — zero-forcer at high SNR, matched filter at low SNR',
+        'Slides T4 Example 2: an equalizer that is a zero-forcer at high SNR and a matched filter at low SNR',
         'Exercise collection, Ex. 4.24: two-tap equalizer for a 2-PAM link',
         'Topic 4 note on non-zero-mean signals: linear against affine MMSE estimator',
       ],

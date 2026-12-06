@@ -4,7 +4,6 @@ import {
   betaMode,
   betaPdf,
   boundedLevelPosterior,
-  centeredSquares,
   errorProbability,
   integrate,
   lagrangeTangency,
@@ -12,7 +11,6 @@ import {
   pseudoVariance,
   rotateSpread,
   sampleSecondMoments,
-  varianceEstimatorTheory,
 } from '@/domain/math/bayesian.ts'
 import {
   binomialPmf,
@@ -216,67 +214,6 @@ describe('Gaussian prior times Gaussian likelihood', () => {
       normalPdf(3, closed.mean, closed.sd),
       9,
     )
-  })
-})
-
-describe('variance estimators S/N, S/(N−1) and S/(N+1)', () => {
-  it('has bias −σ²/N when dividing by N and none when dividing by N−1', () => {
-    expect(varianceEstimatorTheory(6, 6, 1).bias).toBeCloseTo(-1 / 6, 12)
-    expect(varianceEstimatorTheory(10, 10, 3).bias).toBeCloseTo(-0.3, 12)
-    expect(varianceEstimatorTheory(6, 5, 1).bias).toBeCloseTo(0, 12)
-  })
-
-  it('has the variances 2(N−1)σ⁴/N² and 2σ⁴/(N−1)', () => {
-    expect(varianceEstimatorTheory(6, 6, 2).variance).toBeCloseTo(
-      (2 * 5 * 4) / 36,
-      12,
-    )
-    expect(varianceEstimatorTheory(6, 5, 2).variance).toBeCloseTo(
-      (2 * 4) / 5,
-      12,
-    )
-  })
-
-  it.each([3, 6, 20, 64])(
-    'has its lowest MSE at the divisor N+1, with N below N−1 (N = %d)',
-    (n) => {
-      const mseAt = (divisor: number) =>
-        varianceEstimatorTheory(n, divisor, 1).mse
-      expect(mseAt(n)).toBeLessThan(mseAt(n - 1))
-      expect(mseAt(n + 1)).toBeLessThan(mseAt(n))
-      expect(mseAt(n + 1)).toBeLessThan(mseAt(n + 1.01))
-      expect(mseAt(n + 1)).toBeLessThan(mseAt(n + 0.99))
-    },
-  )
-
-  it('gets N+1 from the optimal scaling ρ = θ²/(θ² + σ²) of slide 17', () => {
-    const n = 6
-    const unbiased = varianceEstimatorTheory(n, n - 1, 1)
-    const rho = 1 / (1 + unbiased.variance)
-    expect(rho).toBeCloseTo((n - 1) / (n + 1), 12)
-    expect(varianceEstimatorTheory(n, n + 1, 1).mse).toBeCloseTo(
-      rho * unbiased.variance,
-      12,
-    )
-  })
-
-  it('is what simulated Gaussian experiments measure', () => {
-    const rng = makeRng(11)
-    const n = 6
-    const runs = 40000
-    let sum = 0
-    let squares = 0
-    for (let run = 0; run < runs; run += 1) {
-      const s = centeredSquares(gaussianVector(rng, n))
-      sum += s
-      squares += s * s
-    }
-    const mean = sum / runs
-    const variance = squares / runs - mean * mean
-    const theory = varianceEstimatorTheory(n, n, 1)
-    expect(mean / n - 1).toBeCloseTo(theory.bias, 2)
-    expect(variance / n ** 2).toBeCloseTo(theory.variance, 1)
-    expect(mean / (n - 1)).toBeCloseTo(1, 1)
   })
 })
 

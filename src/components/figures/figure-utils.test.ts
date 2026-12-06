@@ -7,6 +7,7 @@ import {
   minusSign,
   niceTicks,
   percentInMath,
+  signedNumber,
 } from '@/components/figures/figure-utils.ts'
 
 describe('niceTicks', () => {
@@ -74,5 +75,15 @@ describe('numbers as they are printed', () => {
   it('uses a true minus sign', () => {
     expect(minusSign('-0.75')).toBe('−0.75')
     expect(minusSign('0.75')).toBe('0.75')
+  })
+
+  it('writes the sign of a change, and none on what rounds to nothing', () => {
+    expect(signedNumber(0.923, 3)).toBe('+0.923')
+    expect(signedNumber(-0.147, 3)).toBe('−0.147')
+    expect(signedNumber(0, 3)).toBe('0.000')
+    // A value that prints as zero carries no sign either way.
+    expect(signedNumber(-0.0004, 3)).toBe('0.000')
+    expect(signedNumber(0.0004, 3)).toBe('0.000')
+    expect(signedNumber(Number.NaN, 2)).toBe('—')
   })
 })

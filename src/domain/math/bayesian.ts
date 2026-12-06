@@ -143,28 +143,6 @@ export function boundedLevelPosterior({
   }
 }
 
-/** Sum of squared distances to the sample mean. */
-export function centeredSquares(samples: ReadonlyArray<number>): number {
-  const mean = samples.reduce((acc, x) => acc + x, 0) / samples.length
-  return samples.reduce((acc, x) => acc + (x - mean) ** 2, 0)
-}
-
-/**
- * Bias, variance and MSE of S/divisor for N Gaussian samples of variance σ²,
- * where S is the sum of squares around the sample mean: S/σ² is chi-squared
- * with N − 1 degrees of freedom, so E{S} = (N−1)σ² and Var{S} = 2(N−1)σ⁴.
- */
-export function varianceEstimatorTheory(
-  sampleCount: number,
-  divisor: number,
-  noiseVariance: number,
-): { readonly bias: number; readonly variance: number; readonly mse: number } {
-  const freedom = sampleCount - 1
-  const bias = (freedom / divisor - 1) * noiseVariance
-  const variance = (2 * freedom * noiseVariance ** 2) / divisor ** 2
-  return { bias, variance, mse: mse(bias, variance) }
-}
-
 /** Second-order description of a zero-mean complex variable z = u + jv. */
 export type ComplexSpread = {
   readonly varRe: number

@@ -40,6 +40,19 @@ export function minusSign(text: string): string {
   return text.replace('-', '−')
 }
 
+/** A number with its sign always written: a plus, or a true minus. */
+export function signedNumber(value: number, digits: number): string {
+  if (!Number.isFinite(value)) {
+    return '—'
+  }
+  const text = Math.abs(value).toFixed(digits)
+  // A value that rounds to zero carries no sign.
+  if (Number(text) === 0) {
+    return text
+  }
+  return `${value < 0 ? '−' : '+'}${text}`
+}
+
 export function formatNumber(value: number, digits: number): string {
   if (!Number.isFinite(value)) {
     return '—'

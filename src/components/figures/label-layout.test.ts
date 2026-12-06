@@ -4,6 +4,7 @@ import {
   around,
   ascent,
   awayFrom,
+  besideLine,
   descent,
   dotBox,
   firm,
@@ -294,6 +295,61 @@ describe('the smallest size a compact layout is drawn at', () => {
   it('gives a label the room its line takes around the baseline', () => {
     expect(ascent(10, 1) + descent(10, 1)).toBeCloseTo(13, 12)
     expect(descent(10, LARGEST_UNIT)).toBeCloseTo(4.02, 12)
+  })
+})
+
+describe('besideLine', () => {
+  const sides = { left: 10, right: 210 }
+
+  it('puts a name on the side it prefers when the plot has room there', () => {
+    expect(besideLine(100, 40, 6, 5, sides, metrics)).toEqual({
+      x: 105,
+      y: 40,
+      anchor: 'start',
+    })
+    expect(besideLine(100, 40, 6, 5, sides, metrics, 'end')).toEqual({
+      x: 95,
+      y: 40,
+      anchor: 'end',
+    })
+  })
+
+  it('moves it to the other side when its own has no room', () => {
+    // Six characters are 36 units wide: no room right of a line at 190.
+    expect(besideLine(190, 40, 6, 5, sides, metrics)).toEqual({
+      x: 185,
+      y: 40,
+      anchor: 'end',
+    })
+    expect(besideLine(30, 40, 6, 5, sides, metrics, 'end')).toEqual({
+      x: 35,
+      y: 40,
+      anchor: 'start',
+    })
+  })
+
+  it('holds a name too long for either side against the edge it would pass', () => {
+    // Thirty characters are 180 units wide in a plot 200 wide.
+    const late = besideLine(150, 40, 30, 5, sides, metrics)
+    expect(late.anchor).toBe('end')
+    expect(textBox(late, 30, metrics).left).toBeCloseTo(sides.left, 12)
+    const early = besideLine(60, 40, 30, 5, sides, metrics)
+    expect(early.anchor).toBe('start')
+    expect(textBox(early, 30, metrics).right).toBeCloseTo(sides.right, 12)
+  })
+
+  it('keeps every name inside the plot, wherever the line stands', () => {
+    for (let x = sides.left; x <= sides.right; x += 5) {
+      for (const chars of [4, 12, 20]) {
+        const box = textBox(
+          besideLine(x, 40, chars, 6, sides, metrics),
+          chars,
+          metrics,
+        )
+        expect(box.left).toBeGreaterThanOrEqual(sides.left - 1e-9)
+        expect(box.right).toBeLessThanOrEqual(sides.right + 1e-9)
+      }
+    }
   })
 })
 

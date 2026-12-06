@@ -27,6 +27,12 @@ export type Box = {
 }
 
 const FIRM = 100
+/**
+ * What covering one `firm` box costs. A place that costs this much lies on
+ * a mark or on another name: a name that can do without one is better left
+ * out than put there.
+ */
+export const FIRM_COST = FIRM
 const OUTSIDE = 10 * FIRM
 
 /** A box no label may cover while any other place is left. */
@@ -226,6 +232,36 @@ export function flankingNames(
             toRight(names.after, rows[1]),
     },
   }
+}
+
+/**
+ * Where a name sits beside a vertical line at `x`: on the preferred side
+ * when the plot has room for it there, on the other side when it does not.
+ * A name too long for either side is held against the edge it overflows.
+ */
+export function besideLine(
+  x: number,
+  y: number,
+  chars: number,
+  gap: number,
+  frame: { readonly left: number; readonly right: number },
+  metrics: LabelMetrics,
+  prefer: 'start' | 'end' = 'start',
+): Spot {
+  const width = chars * metrics.charWidth
+  const fitsAfter = x + gap + width <= frame.right
+  const fitsBefore = x - gap - width >= frame.left
+  const after: Spot = { x: x + gap, y, anchor: 'start' }
+  const before: Spot = { x: x - gap, y, anchor: 'end' }
+  if (prefer === 'start' ? fitsAfter : fitsBefore) {
+    return prefer === 'start' ? after : before
+  }
+  if (prefer === 'start' ? fitsBefore : fitsAfter) {
+    return prefer === 'start' ? before : after
+  }
+  return x - frame.left > frame.right - x
+    ? { x: Math.max(x - gap, frame.left + width), y, anchor: 'end' }
+    : { x: Math.min(x + gap, frame.right - width), y, anchor: 'start' }
 }
 
 /** Candidates ordered so the ones farthest from a point come first. */

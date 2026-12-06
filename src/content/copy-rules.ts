@@ -19,15 +19,28 @@ export const MIGRATED_MODULES: ReadonlyArray<string> = [
   'D3',
   'D4',
   'D5',
+  'E1',
+  'E2',
+  'E3',
+  'E4',
+  'E5',
   'W1',
   'W2',
+  'W3',
+  'W4',
+  'A1',
+  'A2',
+  'A3',
+  'A4',
 ]
 
 /** Lessons whose introduction and workbook already follow the rules. */
 export const MIGRATED_LESSONS: ReadonlyArray<string> = [
   'processes',
   'detection',
+  'estimation',
   'wiener',
+  'adaptive',
 ]
 
 /** Sources under `src/` whose every sentence a learner may read. */
@@ -41,8 +54,19 @@ export const MIGRATED_SOURCES: ReadonlyArray<string> = [
   'components/figures/WhitenMatchFigure.tsx',
   'components/figures/EnergyFigure.tsx',
   'components/figures/BitVoteFigure.tsx',
+  'components/figures/EstimatorRaceFigure.tsx',
+  'components/figures/CurvatureFigure.tsx',
+  'components/figures/FusionSpringsFigure.tsx',
+  'components/figures/PeriodogramFigure.tsx',
+  'components/figures/BayesianPosteriorFigure.tsx',
   'components/figures/ErrorBowlFigure.tsx',
   'components/figures/CancelKnobFigure.tsx',
+  'components/figures/PredictorFigure.tsx',
+  'components/figures/WienerFirFigure.tsx',
+  'components/figures/DescentFigure.tsx',
+  'components/figures/LmsFigure.tsx',
+  'components/figures/NlmsRlsFigure.tsx',
+  'components/figures/EchoCancellerFigure.tsx',
   'components/figures/HomeScreenFigure.tsx',
   'components/figures/AnemiaRocFigure.tsx',
   'components/figures/scene.tsx',
@@ -97,6 +121,19 @@ export function copyReport(texts: ReadonlyArray<string>): Array<string> {
  * outside every bracket is a thin space that lost its backslash.
  */
 export function formulaFaults(latex: string): ReadonlyArray<string> {
+  // Three plain words in a row are a sentence: prose whose `$` went missing
+  // and that KaTeX would set as one unbreakable line of italic letters.
+  const bare = latex.replaceAll(
+    /\\(?:text|textbf|textit|mathrm|operatorname)\s*\{[^{}]*\}/g,
+    ' ',
+  )
+  if (
+    /(?<![\\a-zA-Z])[A-Za-z]{2,} [A-Za-z]{2,} [A-Za-z]{2,}(?![A-Za-z])/.test(
+      bare,
+    )
+  ) {
+    return ['prose inside a formula']
+  }
   let depth = 0
   for (let at = 0; at < latex.length; at += 1) {
     const char = latex[at] ?? ''
@@ -132,4 +169,82 @@ export function formulaReport(formulas: ReadonlyArray<string>): Array<string> {
   return formulas.flatMap((latex) =>
     formulaFaults(latex).map((fault) => `${fault}: «${latex.slice(0, 70)}»`),
   )
+}
+
+/**
+ * The template literals of a source, the ones nested in an interpolation
+ * included, each with its interpolations replaced by a `0`: what a sentence
+ * built in code reads like, whatever numbers it prints. A branch that no
+ * test happens to render is read all the same.
+ */
+export function templateSkeletons(source: string): Array<string> {
+  type Reading =
+    | { readonly kind: 'template'; text: string }
+    | { readonly kind: 'code'; depth: number }
+  const found: Array<string> = []
+  const stack: Array<Reading> = [{ kind: 'code', depth: 0 }]
+  let at = 0
+  while (at < source.length) {
+    const reading = stack[stack.length - 1]
+    if (reading === undefined) {
+      break
+    }
+    const char = source[at] ?? ''
+    const next = source[at + 1] ?? ''
+    if (reading.kind === 'template') {
+      if (char === '\\') {
+        reading.text += char + next
+        at += 2
+      } else if (char === '`') {
+        found.push(reading.text.replaceAll('\\\\', '\\'))
+        stack.pop()
+        at += 1
+      } else if (char === '$' && next === '{') {
+        reading.text += '0'
+        stack.push({ kind: 'code', depth: 0 })
+        at += 2
+      } else {
+        reading.text += char
+        at += 1
+      }
+    } else if (char === '`') {
+      stack.push({ kind: 'template', text: '' })
+      at += 1
+    } else if (char === '{') {
+      reading.depth += 1
+      at += 1
+    } else if (char === '}') {
+      if (reading.depth === 0 && stack.length > 1) {
+        stack.pop()
+      } else {
+        reading.depth = Math.max(0, reading.depth - 1)
+      }
+      at += 1
+    } else if (char === "'" || char === '"') {
+      // A quoted string ends on its line: skip it, escapes included.
+      at += 1
+      while (at < source.length && source[at] !== char && source[at] !== '\n') {
+        at += source[at] === '\\' ? 2 : 1
+      }
+      at += 1
+    } else if (char === '/' && next === '/') {
+      const end = source.indexOf('\n', at)
+      at = end < 0 ? source.length : end
+    } else if (char === '/' && next === '*') {
+      const end = source.indexOf('*/', at + 2)
+      at = end < 0 ? source.length : end + 2
+    } else {
+      at += 1
+    }
+  }
+  return found
+}
+
+/**
+ * What is wrong with the `$` of a sentence written in a source: a formula
+ * left open, which sets the words after it as one long formula.
+ */
+export function delimiterFaults(text: string): ReadonlyArray<string> {
+  const dollars = (text.match(/(?<!\\)\$/g) ?? []).length
+  return dollars % 2 === 1 ? ['a formula that is opened and never closed'] : []
 }

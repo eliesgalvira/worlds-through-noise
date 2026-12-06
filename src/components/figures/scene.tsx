@@ -1,5 +1,5 @@
 import { useId } from 'react'
-import type { KeyboardEvent } from 'react'
+import type { KeyboardEvent, ReactNode } from 'react'
 import { ArrowRight, Check, RotateCcw, X } from 'lucide-react'
 import { MathText } from '@/components/MathText.tsx'
 import { Button } from '@/components/ui/button.tsx'
@@ -275,10 +275,104 @@ function NextStepButton<Id extends string>({
   )
 }
 
+type ChoiceButtonsProps<Id extends string> = {
+  /** What is being chosen, for assistive technology. */
+  readonly label: string
+  readonly options: ReadonlyArray<{ readonly id: Id; readonly label: string }>
+  readonly current: Id
+  readonly onChange: (id: Id) => void
+}
+
+/**
+ * A choice among a few settings, as buttons that stay where they are: the
+ * one pressed keeps the focus, so a keyboard can try each in turn.
+ */
+function ChoiceButtons<Id extends string>({
+  label,
+  options,
+  current,
+  onChange,
+}: ChoiceButtonsProps<Id>) {
+  return (
+    <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      {options.map((option) => (
+        <Button
+          key={option.id}
+          type="button"
+          size="sm"
+          variant={option.id === current ? 'secondary' : 'outline'}
+          aria-pressed={option.id === current}
+          onClick={() => {
+            onChange(option.id)
+          }}
+        >
+          <MathText text={option.label} />
+        </Button>
+      ))}
+    </div>
+  )
+}
+
+type SceneOutcomeProps<Id extends string> = PredictionResultProps &
+  CompareButtonProps & {
+    /** Base id of the figure, the one its step tabs derive theirs from. */
+    readonly figureId: string
+    /** The step to offer once this one has been compared, if any. */
+    readonly next: { readonly scene: Id; readonly label: string } | null
+    readonly onGo: (scene: Id) => void
+    /** Buttons that belong beside Compare, such as a jump to a marked value. */
+    readonly children?: ReactNode
+  }
+
+/**
+ * What closes the controls of a step: the Compare button with anything that
+ * goes beside it, the outcome once compared, and the way on to the next
+ * step.
+ */
+function SceneOutcome<Id extends string>({
+  stage,
+  options,
+  choice,
+  measured,
+  answer,
+  onCompare,
+  onRetry,
+  figureId,
+  next,
+  onGo,
+  children,
+}: SceneOutcomeProps<Id>) {
+  return (
+    <>
+      <div className="flex w-full flex-wrap items-center gap-2 lg:justify-end">
+        {children}
+        <CompareButton stage={stage} onCompare={onCompare} onRetry={onRetry} />
+      </div>
+      <PredictionResult
+        stage={stage}
+        options={options}
+        choice={choice}
+        measured={measured}
+        answer={answer}
+      />
+      {stage === 'compare' && next !== null ? (
+        <NextStepButton
+          figureId={figureId}
+          scene={next.scene}
+          label={next.label}
+          onGo={onGo}
+        />
+      ) : null}
+    </>
+  )
+}
+
 export {
+  ChoiceButtons,
   CompareButton,
   NextStepButton,
   PredictionQuestion,
   PredictionResult,
+  SceneOutcome,
   SceneSteps,
 }

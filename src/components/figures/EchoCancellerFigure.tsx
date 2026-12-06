@@ -1,631 +1,850 @@
 import { useId, useMemo, useState } from 'react'
-import { Check } from 'lucide-react'
-import { Button } from '@/components/ui/button.tsx'
 import { SliderControl } from '@/components/SliderControl.tsx'
-import { MathText } from '@/components/MathText.tsx'
+import {
+  CALL_NARROW,
+  CALL_WIDE,
+  CLOSE_REACH,
+  INSTANT_STEP,
+  NOW_NARROW,
+  NOW_WIDE,
+  SENT_FULL,
+  callScale,
+  callX,
+  closeX,
+  closeY,
+  erleY,
+  heldInstant,
+  instantAt,
+  micY,
+  sentY,
+  tapSlot,
+  tapX,
+  tapY,
+} from '@/components/figures/echo-layout.ts'
+import type { CallLayout, NowLayout } from '@/components/figures/echo-layout.ts'
+import {
+  clamp,
+  formatNumber,
+  linePath,
+  minusSign,
+} from '@/components/figures/figure-utils.ts'
+import {
+  besideLine,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
+import {
+  PredictionQuestion,
+  SceneOutcome,
+} from '@/components/figures/scene.tsx'
 import {
   AxisTicks,
   AxisTicksY,
-  ControlRow,
   FigureShell,
-  Legend,
   Plot,
-  ReadoutNote,
   ReadoutRow,
 } from '@/components/figures/shared.tsx'
-import { formatNumber } from '@/components/figures/figure-utils.ts'
-import { ERLE_TARGET_DB, runEchoCanceller } from '@/domain/math/adaptive.ts'
-import type {
-  AdaptiveAlgorithm,
-  AlgorithmKind,
-} from '@/domain/math/adaptive.ts'
+import {
+  useCompactPlot,
+  useSceneProgress,
+} from '@/components/figures/use-scene.ts'
+import type { Stage } from '@/components/figures/use-scene.ts'
+import { powerToDb } from '@/domain/math/adaptive.ts'
+import {
+  ECHO_TAPS,
+  ERLE_MEMORY,
+  VOICE_RISE_DB,
+  erleAround,
+  runCall,
+  stretchPower,
+  tapMismatch,
+} from '@/domain/math/echo.ts'
+import type { Call, CallEvent } from '@/domain/math/echo.ts'
+import type { PredictionRecord } from '@/domain/types.ts'
+import { cn } from '@/lib/utils.ts'
 
-const STEPS = 2400
-const HALF = STEPS / 2
-/** Samples in the close-up. */
-const ZOOM = 120
+type Scene = 'learn' | 'room' | 'voice'
 
-const ALGORITHMS: ReadonlyArray<{
-  readonly kind: AlgorithmKind
-  readonly label: string
-}> = [
-  { kind: 'lms', label: 'LMS' },
-  { kind: 'nlms', label: 'NLMS' },
-  { kind: 'rls', label: 'RLS' },
+const SCENES: ReadonlyArray<{ readonly id: Scene; readonly label: string }> = [
+  { id: 'learn', label: 'One instant' },
+  { id: 'room', label: 'The room changes' },
+  { id: 'voice', label: 'A louder voice' },
 ]
 
-// Call panel: microphone and output above, ERLE below, one time axis.
-const W = 600
-const H = 310
-const LEFT = 36
-const RIGHT = W - 12
-const WAVE_TOP = 24
-const WAVE_BOTTOM = 118
-const WAVE_MID = (WAVE_TOP + WAVE_BOTTOM) / 2
-const ERLE_TOP = 150
-const ERLE_BOTTOM = H - 28
-const ERLE_MIN = -5
-/** The ERLE axis reaches at least this far, so small changes keep their size. */
-const ERLE_MAX = 35
+/** One call of 2400 samples, the same far-end and near-end voices each time. */
+const STEPS = 2400
+const SEED = 1
+const ALGORITHM = { kind: 'nlms', mu: 0.2, epsilon: 0.05 } as const
+const ECHO_TO_VOICE_DB = 15
+const EVENT: Readonly<Record<Scene, CallEvent>> = {
+  learn: 'none',
+  room: 'room',
+  voice: 'voice',
+}
+/** Amplitude at the edge of the close-up. A louder voice needs a wider one. */
+const CLOSE_FULL: Readonly<Record<Scene, number>> = {
+  learn: 1.2,
+  room: 1.2,
+  voice: 2.4,
+}
+/** Samples at the end of the call over which two calls are compared. */
+const TAIL = 600
+const LAST = heldInstant(STEPS, STEPS)
 
-// Close-up and taps
-const S_W = 420
-const S_H = 200
-const S_LEFT = 36
-const S_RIGHT = S_W - 10
-const S_TOP = 26
-const S_BOTTOM = S_H - 26
-const S_MID = (S_TOP + S_BOTTOM) / 2
+const TITLE = 'What does the canceller hold at this instant?'
 
-const clamp = (v: number, lo: number, hi: number) =>
-  Math.min(Math.max(v, lo), hi)
-const xOf = (n: number) => LEFT + (n / STEPS) * (RIGHT - LEFT)
-
-function linePath(
-  points: ReadonlyArray<{ readonly x: number; readonly y: number }>,
-): string {
-  return points
-    .map((p, i) => `${i === 0 ? 'M' : 'L'} ${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
-    .join(' ')
+const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
+  learn: {
+    predict:
+      'A hands-free call. The loudspeaker plays the far-end voice, the room returns it as an echo, and the microphone hears that echo with the near-end voice on top, 15 dB below it. A filter of six taps learns to subtract the echo, and what is left is sent to the far end. On the left is the whole call. On the right is the instant you choose: what is sent around it, and the six taps in use at that sample. Drag the instant from the start of the call.',
+    compare:
+      'On the right, the ink trace is the near-end voice, and the ink outlines are the room: the six taps that turn the far-end voice into the echo at that sample. Under the call, the green curve is how much of the echo the filter removes. The dot on it and everything on the right belong to the same sample.',
+  },
+  room: {
+    predict:
+      'One thing changes: at sample 1200 the room becomes another one, with an echo just as loud. The call up to there is the same. Drag the instant across the change and watch the taps.',
+    compare:
+      'The outlines are the room at the sample you chose, and they change all at once at sample 1200. The bars are the taps in use at that same sample, and they get there one update at a time. In between, the filter subtracts an echo that is no longer there.',
+  },
+  voice: {
+    predict:
+      'One thing changes: the room stays as it was, and from sample 1200 on the near-end speaker talks 10 dB louder. The call up to there is the same. Drag the instant across the change.',
+    compare:
+      'The outlines have not moved: the room is the same, and so are the best taps. The bars shake harder around them. Under the call, the dashed curve is the same call without the louder voice, sample for sample.',
+  },
 }
 
-function samplesOrNever(samples: number | null): string {
-  return samples === null ? 'not reached' : `${String(samples)} samples`
+const LEARN_PREDICTION: PredictionRecord = {
+  question:
+    'The microphone hears the echo and the near-end speaker at once, and the filter is told to make what is sent as small as it can. Once it has settled, what is left in what is sent?',
+  options: [
+    { label: 'Almost nothing: it cancels both', correct: false },
+    { label: 'The near-end voice, and little echo', correct: true },
+    { label: 'Mostly echo: the voice confuses the filter', correct: false },
+  ],
+  answer:
+    'The filter can only build combinations of the far-end samples $\\mathbf{x}(n)$, the ones the loudspeaker played. The echo is such a combination, $\\mathbf{c}^T\\mathbf{x}(n)$, so the taps can imitate it, and the error is least at $\\mathbf{h} = \\mathbf{c}$: the taps become the room. The near-end voice $v(n)$ is uncorrelated with $\\mathbf{x}(n)$, so no choice of taps removes any of it. What is sent is $e(n) = v(n) + (\\mathbf{c} - \\mathbf{h}(n))^T\\mathbf{x}(n)$: the voice, plus the echo that the taps still miss.',
 }
 
-function EchoCancellerFigure() {
-  const clipId = useId()
-  const [kind, setKind] = useState<AlgorithmKind>('nlms')
-  const [muLms, setMuLms] = useState(0.02)
-  const [muNlms, setMuNlms] = useState(0.2)
-  const [lambda, setLambda] = useState(0.99)
-  const [echoToVoiceDb, setEchoToVoiceDb] = useState(15)
-  const [pathChange, setPathChange] = useState(false)
-  const [seed, setSeed] = useState(1)
-  const [zoomAt, setZoomAt] = useState(1000)
+const ROOM_PREDICTION: PredictionRecord = {
+  question:
+    'At sample 1200 someone moves in the room and the echo path changes. Just after that, which taps does the filter hold?',
+  options: [
+    { label: 'The new room, at once', correct: false },
+    { label: 'The old room, until it relearns', correct: true },
+    { label: 'Zeros: it starts again', correct: false },
+  ],
+  answer:
+    'The taps only change through their updates, one small hop per sample. At the sample of the change they are still the old room, so the filter subtracts an echo that is no longer there, and what is sent is mostly echo again. From there it learns as it did at the start of the call, while both people talk: the echo removed falls to a few decibels and climbs back as the taps close in on the new room.',
+}
 
-  const run = useMemo(() => {
-    const algorithm: AdaptiveAlgorithm =
-      kind === 'lms'
-        ? { kind, mu: muLms }
-        : kind === 'nlms'
-          ? { kind, mu: muNlms, epsilon: 0.05 }
-          : { kind, lambda, delta: 0.01 }
-    return runEchoCanceller({
-      algorithm,
-      echoToVoiceDb,
-      pathChange,
-      steps: STEPS,
-      seed,
-    })
-  }, [kind, muLms, muNlms, lambda, echoToVoiceDb, pathChange, seed])
-  const { lockTime, relockTime, divergedAt } = run
-  const diverged = divergedAt !== null
+const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {
+  learn: { scene: 'room', label: 'Next: change the room' },
+  room: { scene: 'voice', label: 'Next: raise the voice' },
+  voice: null,
+}
 
-  // The vertical scale follows the microphone, so an output that blows up is
-  // cut at the frame instead of flattening everything else.
-  const micPeak = Math.max(...run.mic.map(Math.abs), 1e-6)
-  const waveY = (v: number) =>
-    WAVE_MID - (clamp(v / micPeak, -1.3, 1.3) * (WAVE_BOTTOM - WAVE_TOP)) / 2
-  const wavePath = (signal: ReadonlyArray<number>) =>
-    linePath(signal.map((v, n) => ({ x: xOf(n), y: waveY(v) })))
+const two = (value: number) => minusSign(formatNumber(value, 2))
+const decibels = (power: number) => minusSign(formatNumber(powerToDb(power), 1))
 
-  const erleTop = Math.max(ERLE_MAX, Math.max(...run.erleDb) + 3)
-  const erleY = (db: number) =>
-    ERLE_BOTTOM -
-    ((clamp(db, ERLE_MIN - 10, erleTop) - ERLE_MIN) / (erleTop - ERLE_MIN)) *
-      (ERLE_BOTTOM - ERLE_TOP)
-  const erleTicks = [0, 15, 30, 45, 60, 75].filter((db) => db < erleTop)
-
-  // Close-up
-  const zoomStart = clamp(Math.round(zoomAt - ZOOM / 2), 0, STEPS - ZOOM)
-  const zoomed = (signal: ReadonlyArray<number>) =>
-    signal.slice(zoomStart, zoomStart + ZOOM)
-  const zoomPeak = Math.max(
-    ...zoomed(run.mic).map(Math.abs),
-    ...zoomed(run.voice).map(Math.abs),
-    1e-6,
+function distance(a: ReadonlyArray<number>, b: ReadonlyArray<number>): number {
+  return Math.sqrt(
+    a.reduce((total, value, i) => total + (value - (b[i] ?? 0)) ** 2, 0),
   )
-  const zoomX = (i: number) => S_LEFT + (i / (ZOOM - 1)) * (S_RIGHT - S_LEFT)
-  const zoomPath = (signal: ReadonlyArray<number>) =>
-    linePath(
-      zoomed(signal).map((v, i) => ({
-        x: zoomX(i),
-        y: S_MID - (clamp(v / zoomPeak, -1.3, 1.3) * (S_BOTTOM - S_TOP)) / 2,
-      })),
-    )
+}
 
-  // Taps
-  const tapPeak = 1.35 * Math.max(...run.path.map(Math.abs))
-  const tapY = (v: number) =>
-    S_MID - (clamp(v / tapPeak, -1, 1) * (S_BOTTOM - S_TOP)) / 2
-  const slot = (S_RIGHT - S_LEFT) / run.path.length
-  const tapX = (i: number) => S_LEFT + (i + 0.5) * slot
-  const bar = (v: number) => ({
-    y: Math.min(tapY(v), S_MID),
-    height: Math.abs(tapY(v) - S_MID),
+/** Mean of ‖h(n) − c(n)‖ over the last `TAIL` samples of a call. */
+function tailMismatch(call: Call): number {
+  let total = 0
+  for (let n = STEPS - TAIL; n < STEPS; n += 1) {
+    total += tapMismatch(call, n) / TAIL
+  }
+  return total
+}
+
+type CallPlotProps = {
+  readonly layout: CallLayout
+  readonly scene: Scene
+  readonly call: Call
+  /** Echo removed at every sample of this call, in decibels. */
+  readonly erle: ReadonlyArray<number>
+  /** The same for the call without its event, where a step compares the two. */
+  readonly calm: ReadonlyArray<number> | null
+  readonly instant: number
+  readonly comparing: boolean
+  readonly onInstant: (n: number) => void
+}
+
+/** The whole call: the microphone, what is sent, and the instant chosen. */
+function CallPlot({
+  layout,
+  scene,
+  call,
+  erle,
+  calm,
+  instant,
+  comparing,
+  onInstant,
+}: CallPlotProps) {
+  const [unit, setUnit] = useState(1)
+  const text = widestLabelMetrics(10, unit)
+  const { left, right, axis } = layout
+  const steps = call.microphone.length
+  const micPath = useMemo(
+    () =>
+      linePath(
+        call.microphone.map((value, n): readonly [number, number] => [
+          callX(layout, n, steps),
+          micY(layout, value),
+        ]),
+      ),
+    [call, layout, steps],
+  )
+  const sentPath = useMemo(
+    () =>
+      linePath(
+        call.output.map((value, n): readonly [number, number] => [
+          callX(layout, n, steps),
+          sentY(layout, value),
+        ]),
+      ),
+    [call, layout, steps],
+  )
+  const erlePath = useMemo(
+    () =>
+      linePath(
+        erle.map((db, n): readonly [number, number] => [
+          callX(layout, n, steps),
+          erleY(layout, db),
+        ]),
+      ),
+    [erle, layout, steps],
+  )
+  const calmPath = useMemo(
+    () =>
+      calm === null
+        ? null
+        : linePath(
+            calm.map((db, n): readonly [number, number] => [
+              callX(layout, n, steps),
+              erleY(layout, db),
+            ]),
+          ),
+    [calm, layout, steps],
+  )
+  const cursor = callX(layout, instant, steps)
+  const top = layout.mic - layout.micHalf
+  // An upright line is drawn over the rows of signal only, never across
+  // the names between them.
+  const rows = [
+    [top, layout.mic + layout.micHalf],
+    [layout.sent - SENT_FULL * callScale(layout), axis],
+  ] as const
+  const upright = (
+    at: number,
+    spans: ReadonlyArray<readonly [number, number]>,
+  ) =>
+    spans
+      .map(
+        ([from, to]) =>
+          `M ${at.toFixed(1)} ${from.toFixed(1)} V ${to.toFixed(1)}`,
+      )
+      .join(' ')
+  const frame = { left: left + 2, right: right - 2 }
+  const eventX = callX(layout, call.eventAt, steps)
+  const eventName = scene === 'room' ? 'the room changes' : 'the voice rises'
+  const eventSpot = besideLine(
+    eventX,
+    layout.names,
+    eventName.length,
+    5 * unit,
+    frame,
+    text,
+  )
+  const instantName = `n = ${String(instant)}`
+  const half = (instantName.length * text.charWidth) / 2
+  // The echo removed at the instant is read in the title of its strip, a
+  // row no curve enters. The dashed curve of the last step is named at the
+  // other end of that row, and the title shortens to leave it room.
+  const removed = erle[instant] ?? 0
+  const removedName = `${minusSign(formatNumber(removed, 1))} dB`
+  const calmName = calmPath === null ? null : 'dashed: no rise'
+  const room = Math.floor((right - left - 6 * unit) / text.charWidth)
+  const stripLong = `echo removed at n: ${removedName}`
+  const stripName =
+    calmName === null || stripLong.length + 2 + calmName.length <= room
+      ? stripLong
+      : `removed: ${removedName}`
+
+  return (
+    <Plot
+      viewW={layout.width}
+      viewH={layout.height}
+      ariaLabel={`The call along ${String(steps)} samples: what the microphone hears and what is sent to the far end. The instant chosen is sample ${String(instant)}.`}
+      dragArea={{
+        x: left,
+        y: top,
+        width: right - left,
+        height: layout.erleBottom - top,
+      }}
+      onDragPoint={(px) => {
+        onInstant(instantAt(layout, px, steps))
+      }}
+      handle={{
+        x: cursor,
+        y: axis,
+        label: 'The instant of the call that is inspected. Arrow keys move it.',
+        valueText: `sample ${String(instant)}`,
+        value: instant,
+        min: 0,
+        max: heldInstant(steps, steps),
+        onNudge: (dx, dy) => {
+          onInstant(heldInstant(instant + (dx + dy) * INSTANT_STEP, steps))
+        },
+      }}
+      onUnit={setUnit}
+    >
+      <text
+        x={left + 6 * unit}
+        y={layout.names}
+        className="fill-muted-foreground font-mono plot-text-xs"
+      >
+        microphone d(n)
+      </text>
+      <path
+        d={micPath}
+        fill="none"
+        className="stroke-muted-foreground"
+        strokeWidth={1}
+        strokeLinejoin="round"
+      />
+      <text
+        x={left + 6 * unit}
+        y={layout.sentName}
+        className="fill-h1-ink font-mono plot-text-xs"
+      >
+        sent to the far end, e(n)
+      </text>
+      <path
+        d={sentPath}
+        fill="none"
+        className="stroke-h1"
+        strokeWidth={1}
+        strokeLinejoin="round"
+      />
+      {scene === 'learn' ? null : (
+        <>
+          <path
+            d={upright(eventX, rows)}
+            fill="none"
+            className="stroke-truth"
+            strokeWidth={1.2}
+            strokeDasharray="4 3"
+          />
+          <text
+            x={eventSpot.x}
+            y={eventSpot.y}
+            textAnchor={eventSpot.anchor}
+            className="fill-truth font-mono plot-text-xs"
+          >
+            {eventName}
+          </text>
+        </>
+      )}
+      {comparing ? (
+        <g data-layer="comparison">
+          <text
+            x={left + 6 * unit}
+            y={layout.erleName}
+            className="fill-detection font-mono plot-text-xs"
+          >
+            {stripName}
+          </text>
+          {calmName === null ? null : (
+            <text
+              x={right - 2}
+              y={layout.erleName}
+              textAnchor="end"
+              className="fill-threshold font-mono plot-text-xs"
+            >
+              {calmName}
+            </text>
+          )}
+          <line
+            x1={left}
+            y1={layout.erleTop}
+            x2={left}
+            y2={layout.erleBottom}
+            className="stroke-muted-foreground"
+            strokeWidth={1}
+          />
+          <line
+            x1={left}
+            y1={layout.erleBottom}
+            x2={right}
+            y2={layout.erleBottom}
+            className="stroke-muted-foreground"
+            strokeWidth={1}
+          />
+          <AxisTicksY
+            x={left}
+            ticks={[0, 15, 30].map((db) => ({
+              y: erleY(layout, db),
+              label: String(db),
+            }))}
+          />
+          {calmPath !== null ? (
+            <path
+              d={calmPath}
+              fill="none"
+              className="stroke-threshold"
+              strokeWidth={1.2}
+              strokeDasharray="4 3"
+              strokeLinejoin="round"
+            />
+          ) : null}
+          <path
+            d={erlePath}
+            fill="none"
+            className="stroke-detection"
+            strokeWidth={1.6}
+            strokeLinejoin="round"
+          />
+        </g>
+      ) : null}
+      <path
+        d={upright(
+          cursor,
+          comparing
+            ? [...rows, [layout.erleTop, layout.erleBottom] as const]
+            : rows,
+        )}
+        fill="none"
+        className="stroke-cursor"
+        strokeWidth={1.4}
+      />
+      {comparing ? (
+        <g data-layer="comparison">
+          <circle
+            cx={cursor}
+            cy={erleY(layout, removed)}
+            r={3.6}
+            className="fill-detection stroke-card [r:calc(3.6px*var(--plot-px,1))]"
+            strokeWidth={1.2}
+          />
+        </g>
+      ) : null}
+      <line
+        x1={left}
+        y1={axis}
+        x2={right}
+        y2={axis}
+        className="stroke-muted-foreground"
+        strokeWidth={1}
+      />
+      <AxisTicks
+        y={axis}
+        labelY={12 + 9 * unit}
+        ticks={[0, 600, 1200, 1800, 2400].map((n) => ({
+          x: callX(layout, Math.min(n, steps - 1), steps),
+          label: String(n),
+          // The last number ends at the edge of the plot, not past it.
+          ...(n >= steps ? { anchor: 'end' as const } : {}),
+        }))}
+      />
+      <text
+        x={clamp(cursor, left + half, right - half)}
+        y={axis + 12 + 24 * unit}
+        textAnchor="middle"
+        className="plot-halo fill-cursor font-mono plot-text-xs"
+      >
+        {instantName}
+      </text>
+      <circle
+        data-mark="instant"
+        cx={cursor}
+        cy={axis}
+        r={6}
+        className="fill-cursor stroke-card [r:calc(6px*var(--plot-px,1))]"
+        strokeWidth={1.5}
+      />
+    </Plot>
+  )
+}
+
+type NowPlotProps = {
+  readonly layout: NowLayout
+  readonly call: Call
+  readonly instant: number
+  /** Amplitude at the edge of the close-up. */
+  readonly full: number
+  readonly comparing: boolean
+}
+
+/** One instant: what is sent around it, and the taps in use at that sample. */
+function NowPlot({ layout, call, instant, full, comparing }: NowPlotProps) {
+  const [unit, setUnit] = useState(1)
+  const { left, right } = layout
+  const steps = call.output.length
+  const offsets = Array.from(
+    { length: 2 * CLOSE_REACH + 1 },
+    (_, index) => index - CLOSE_REACH,
+  ).filter((offset) => instant + offset >= 0 && instant + offset < steps)
+  const trace = (signal: ReadonlyArray<number>) =>
+    linePath(
+      offsets.map((offset): readonly [number, number] => [
+        closeX(layout, offset),
+        closeY(layout, signal[instant + offset] ?? 0, full),
+      ]),
+    )
+  const cut = offsets.some(
+    (offset) =>
+      Math.abs(call.output[instant + offset] ?? 0) > full ||
+      (comparing && Math.abs(call.voice[instant + offset] ?? 0) > full),
+  )
+  const taps = call.taps[instant] ?? []
+  const room = call.room[instant] ?? []
+  const slot = tapSlot(layout, ECHO_TAPS)
+  const zero = tapY(layout, 0)
+  const bar = (value: number, width: number, k: number) => ({
+    x: tapX(layout, k, ECHO_TAPS) - width / 2,
+    y: Math.min(zero, tapY(layout, value)),
+    width,
+    height: Math.abs(tapY(layout, value) - zero),
   })
 
-  const locks = [
-    ...(lockTime !== null ? [lockTime] : []),
-    ...(relockTime !== null ? [HALF + relockTime] : []),
-  ]
+  return (
+    <Plot
+      viewW={layout.width}
+      viewH={layout.height}
+      ariaLabel={`Sample ${String(instant)} of the call: what is sent over the ${String(CLOSE_REACH)} samples on each side of it, and the six taps in use at that sample${comparing ? ', beside the near-end voice and the room at that sample' : ''}.`}
+      onUnit={setUnit}
+    >
+      <text
+        x={left + 6 * unit}
+        y={layout.names}
+        className="fill-h1-ink font-mono plot-text-xs"
+      >
+        {cut
+          ? `e(n) around n, cut at ±${String(full)}`
+          : `e(n) around n, full scale ±${String(full)}`}
+      </text>
+      <line
+        x1={left}
+        y1={layout.close}
+        x2={right}
+        y2={layout.close}
+        className="stroke-border"
+        strokeWidth={1}
+      />
+      <line
+        x1={closeX(layout, 0)}
+        y1={layout.close - layout.closeHalf}
+        x2={closeX(layout, 0)}
+        y2={layout.close + layout.closeHalf}
+        className="stroke-cursor"
+        strokeWidth={1.4}
+      />
+      <path
+        d={trace(call.output)}
+        fill="none"
+        className="stroke-h1"
+        strokeWidth={1.8}
+        strokeLinejoin="round"
+      />
+      {comparing ? (
+        <g data-layer="comparison">
+          <text
+            x={left + 6 * unit}
+            y={layout.second}
+            className="fill-truth font-mono plot-text-xs"
+          >
+            in ink: the near-end voice v(n)
+          </text>
+          <path
+            d={trace(call.voice)}
+            fill="none"
+            className="stroke-truth"
+            strokeWidth={1.4}
+            strokeLinejoin="round"
+          />
+        </g>
+      ) : null}
+      <text
+        x={left + 6 * unit}
+        y={layout.tapsName}
+        className="fill-estimate font-mono plot-text-xs"
+      >
+        taps in use at this sample
+      </text>
+      {taps.map((value, k) => (
+        <rect
+          key={k}
+          {...bar(value, 0.5 * slot, k)}
+          className="fill-estimate"
+          opacity={0.75}
+        />
+      ))}
+      {comparing ? (
+        <g data-layer="comparison">
+          <text
+            x={left + 6 * unit}
+            y={layout.tapsSecond}
+            className="fill-truth font-mono plot-text-xs"
+          >
+            {`outlined: the room, ${formatNumber(tapMismatch(call, instant), 2)} away`}
+          </text>
+          {room.map((value, k) => (
+            <rect
+              key={k}
+              {...bar(value, 0.72 * slot, k)}
+              fill="none"
+              className="stroke-truth"
+              strokeWidth={1.8}
+            />
+          ))}
+        </g>
+      ) : null}
+      <line
+        x1={left}
+        y1={zero}
+        x2={right}
+        y2={zero}
+        className="stroke-muted-foreground"
+        strokeWidth={1}
+      />
+      <line
+        x1={left}
+        y1={layout.tapsTop}
+        x2={left}
+        y2={layout.tapsBottom}
+        className="stroke-muted-foreground"
+        strokeWidth={1}
+      />
+      <AxisTicksY
+        x={left}
+        ticks={[-1, 0, 1].map((value) => ({
+          y: tapY(layout, value),
+          label: minusSign(String(value)),
+        }))}
+      />
+      {Array.from({ length: ECHO_TAPS }, (_, k) => (
+        <text
+          key={k}
+          x={tapX(layout, k, ECHO_TAPS)}
+          y={layout.tapsBottom + 14}
+          textAnchor="middle"
+          className="fill-muted-foreground font-mono plot-text-xs"
+        >
+          {k}
+        </text>
+      ))}
+      <text
+        x={right}
+        y={layout.tapsBottom + 16 + 12 * unit}
+        textAnchor="end"
+        className="fill-muted-foreground font-mono plot-text-xs"
+      >
+        tap k, on x(n − k)
+      </text>
+    </Plot>
+  )
+}
+
+type EchoCancellerFigureProps = {
+  /** The module's prediction, staged in the step of the louder voice. */
+  readonly prediction: PredictionRecord
+}
+
+function EchoCancellerFigure({ prediction }: EchoCancellerFigureProps) {
+  const figureId = useId()
+  const compact = useCompactPlot()
+  const { scene, setScene, stage, choice, choose, compare, retry } =
+    useSceneProgress<Scene>('learn')
+  const [instant, setInstant] = useState(1000)
+  const comparing = stage === 'compare'
+
+  const call = useMemo(
+    () =>
+      runCall({
+        algorithm: ALGORITHM,
+        echoToVoiceDb: ECHO_TO_VOICE_DB,
+        event: EVENT[scene],
+        steps: STEPS,
+        seed: SEED,
+      }),
+    [scene],
+  )
+  const erle = useMemo(
+    () =>
+      Array.from({ length: STEPS }, (_, n) => erleAround(call, n, ERLE_MEMORY)),
+    [call],
+  )
+  // The same call with nothing happening halfway, for the louder voice.
+  const paired = scene === 'voice' && comparing
+  const calm = useMemo(() => {
+    if (!paired) {
+      return null
+    }
+    const quiet = runCall({
+      algorithm: ALGORITHM,
+      echoToVoiceDb: ECHO_TO_VOICE_DB,
+      event: 'none',
+      steps: STEPS,
+      seed: SEED,
+    })
+    return {
+      call: quiet,
+      erle: Array.from({ length: STEPS }, (_, n) =>
+        erleAround(quiet, n, ERLE_MEMORY),
+      ),
+    }
+  }, [paired])
+
+  // Everything read at the instant is read over the 60 samples up to it.
+  const from = instant + 1 - ERLE_MEMORY
+  const level = (signal: ReadonlyArray<number>) =>
+    stretchPower(signal, from, instant + 1)
+  const mismatch = tapMismatch(call, instant)
+  const removed = erle[instant] ?? 0
+  const since = instant - call.eventAt
+  const when =
+    since < 0
+      ? `before the change`
+      : since === 0
+        ? 'the sample of the change'
+        : `${String(since)} samples after the change`
+  const here = `At $n = ${String(instant)}$${scene === 'learn' ? '' : `, ${when},`} the taps stand $${two(mismatch)}$ from the room${scene === 'room' ? ' as it is at that sample' : ''} and the filter removes $${formatNumber(removed, 1)}$ dB of the echo.`
+
+  const gate =
+    scene === 'learn'
+      ? LEARN_PREDICTION
+      : scene === 'room'
+        ? ROOM_PREDICTION
+        : prediction
+  const options = gate.options ?? []
+  const measured = (() => {
+    if (scene === 'learn') {
+      return `${here} Over the 60 samples up to there the microphone holds $${decibels(level(call.echo))}$ dB of echo and $${decibels(level(call.voice))}$ dB of near-end voice. What is sent holds that same voice and $${decibels(level(call.leftover))}$ dB of echo.`
+    }
+    if (scene === 'room') {
+      const at = call.eventAt
+      const then = call.taps[at] ?? []
+      return `${here} At the sample of the change, $n = ${String(at)}$, the taps stand $${two(distance(then, call.room[at] ?? []))}$ from the new room and $${two(distance(then, call.room[at - 1] ?? []))}$ from the old one. The filter removed $${formatNumber(erle[at - 1] ?? 0, 1)}$ dB of echo just before the change, and it removes $${formatNumber(erle[STEPS - 1] ?? 0, 1)}$ dB at the last sample of the call.`
+    }
+    if (calm === null) {
+      return here
+    }
+    const loud = stretchPower(call.leftover, STEPS - TAIL, STEPS)
+    const quiet = stretchPower(calm.call.leftover, STEPS - TAIL, STEPS)
+    return `${here} Over the last ${String(TAIL)} samples the echo left in what is sent has a power of $${decibels(loud)}$ dB, against $${decibels(quiet)}$ dB in the same call without the louder voice: $${formatNumber(powerToDb(loud) - powerToDb(quiet), 1)}$ dB more for a voice ${String(VOICE_RISE_DB)} dB louder. The taps stand $${two(tailMismatch(call))}$ from the room on average there, against $${two(tailMismatch(calm.call))}$, and the room is the same in both calls.`
+  })()
 
   return (
     <FigureShell
-      title="Take the echo out of the call"
-      instruction="The loudspeaker plays the far-end voice $x(n)$. The room returns it as an echo, and the microphone hears $d(n) = \mathbf{c}^T\mathbf{x}(n) + v(n)$. The six-tap filter learns $\mathbf{c}$ while the call runs and sends $e(n)$. Change the room mid-call, and drag along the call to move the close-up."
+      title={TITLE}
+      instruction={PROMPTS[scene][stage]}
+      scenes={{
+        id: figureId,
+        steps: SCENES,
+        current: scene,
+        onChange: setScene,
+      }}
       controls={
         <>
-          <ControlRow>
-            <div className="flex flex-wrap gap-2">
-              {ALGORITHMS.map((option) => (
-                <Button
-                  key={option.kind}
-                  type="button"
-                  size="sm"
-                  variant={kind === option.kind ? 'secondary' : 'outline'}
-                  aria-pressed={kind === option.kind}
-                  onClick={() => {
-                    setKind(option.kind)
-                  }}
-                >
-                  {kind === option.kind ? (
-                    <Check className="size-4" aria-hidden="true" />
-                  ) : null}
-                  {option.label}
-                </Button>
-              ))}
-            </div>
-            <Button
-              type="button"
-              size="sm"
-              variant={pathChange ? 'secondary' : 'outline'}
-              aria-pressed={pathChange}
-              onClick={() => {
-                setPathChange((on) => !on)
-              }}
-            >
-              {pathChange ? (
-                <Check className="size-4" aria-hidden="true" />
-              ) : null}
-              Room echo changes mid-call
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              onClick={() => {
-                setSeed((s) => s + 1)
-              }}
-            >
-              New realization
-            </Button>
-          </ControlRow>
-          {kind === 'lms' ? (
-            <SliderControl
-              label="LMS step"
-              variable="μ"
-              value={muLms}
-              min={0.002}
-              max={0.12}
-              step={0.002}
-              meaning="Fixed: the loud syllables decide how large it may be."
-              onValueChange={setMuLms}
-              format={(v) => `μ = ${v.toFixed(3)}`}
-            />
-          ) : kind === 'nlms' ? (
-            <SliderControl
-              label="NLMS step"
-              variable="μ̃"
-              value={muNlms}
-              min={0.05}
-              max={1.8}
-              step={0.05}
-              meaning="Divided by $\|\mathbf{x}(n)\|^2$, so loud and quiet syllables count alike."
-              onValueChange={setMuNlms}
-              format={(v) => `μ̃ = ${v.toFixed(2)}`}
-            />
-          ) : (
-            <SliderControl
-              label="RLS forgetting factor"
-              variable="λ"
-              value={lambda}
-              min={0.95}
-              max={1}
-              step={0.005}
-              meaning="At 1 the filter never forgets the old room."
-              onValueChange={setLambda}
-              format={(v) => `λ = ${v.toFixed(3)}`}
-            />
-          )}
           <SliderControl
-            label="Echo-to-voice ratio"
-            value={echoToVoiceDb}
-            min={0}
-            max={30}
-            step={1}
-            meaning="Echo power over the near-end voice power $P_v$ at the microphone."
-            onValueChange={setEchoToVoiceDb}
-            format={(v) => `${v.toFixed(0)} dB`}
-          />
-          <SliderControl
-            label="Close-up position"
+            label="Instant"
             variable="n"
-            value={zoomAt}
+            value={instant}
             min={0}
-            max={STEPS}
-            step={20}
-            meaning="The 120 samples drawn large under the call."
-            onValueChange={setZoomAt}
-            format={(v) => `n = ${v.toFixed(0)}`}
+            max={LAST}
+            step={INSTANT_STEP}
+            meaning="The sample of the call that the right panel shows."
+            onValueChange={setInstant}
+            format={(value) => `n = ${String(value)}`}
+          />
+          <SceneOutcome
+            stage={stage}
+            options={options}
+            choice={choice}
+            measured={measured}
+            answer={gate.answer}
+            onCompare={compare}
+            onRetry={retry}
+            figureId={figureId}
+            next={NEXT[scene]}
+            onGo={setScene}
           />
         </>
       }
       readout={
         <>
           <ReadoutRow
-            label="ERLE over the last 20%"
-            value={
-              diverged ? 'diverged' : `${formatNumber(run.steadyErleDb, 1)} dB`
-            }
-            tone={diverged ? 'bad' : 'good'}
+            label="Instant, $n$"
+            value={String(instant)}
+            tone="cursor"
           />
           <ReadoutRow
-            label={`Time to ${String(ERLE_TARGET_DB)} dB ERLE`}
-            value={samplesOrNever(lockTime)}
+            label="Sent over the 60 samples up to $n$"
+            value={`${decibels(level(call.output))} dB`}
+            tone="h1"
           />
-          <ReadoutRow
-            label="The same after the room changes"
-            value={pathChange ? samplesOrNever(relockTime) : '—'}
-          />
-          <ReadoutRow
-            label="Tap mismatch $\|\mathbf{h}(N)-\mathbf{c}\|$"
-            value={diverged ? 'diverged' : formatNumber(run.tapMismatch, 3)}
-            tone={diverged ? 'bad' : 'estimate'}
-          />
-          <ReadoutRow
-            label="Residual echo power"
-            value={
-              diverged ? 'diverged' : formatNumber(run.residualEchoPower, 4)
-            }
-            tone={diverged ? 'bad' : 'default'}
-          />
-          <ReadoutRow
-            label="Nominal voice power $P_v = \xi_{\min}$"
-            value={formatNumber(run.voicePower, 4)}
-          />
-          <ReadoutNote>
-            <MathText text="ERLE (echo return loss enhancement) is the echo power at the microphone over the echo power left in $e(n)$. It leaves the near-end voice out, which only a simulation can do exactly." />
-          </ReadoutNote>
+          {comparing ? (
+            <>
+              <ReadoutRow
+                label="Near-end voice in it"
+                value={`${decibels(level(call.voice))} dB`}
+              />
+              <ReadoutRow
+                label="Echo left in it"
+                value={`${decibels(level(call.leftover))} dB`}
+                tone="bad"
+              />
+              <ReadoutRow
+                label="Echo removed, ERLE"
+                value={`${formatNumber(removed, 1)} dB`}
+                tone="good"
+              />
+              <ReadoutRow
+                label="Taps to the room, $\|\mathbf{h}(n) - \mathbf{c}(n)\|$"
+                value={formatNumber(mismatch, 2)}
+                tone="estimate"
+              />
+            </>
+          ) : null}
         </>
       }
     >
-      <Legend
-        items={[
-          {
-            label: 'microphone $d(n)$: voice plus echo',
-            swatchClass: 'stroke-muted-foreground/60',
-          },
-          { label: 'output $e(n)$', swatchClass: 'stroke-estimate' },
-          {
-            label: 'near-end voice $v(n)$',
-            swatchClass: 'stroke-h1',
-          },
-          { label: 'ERLE', swatchClass: 'stroke-detection' },
-        ]}
+      <PredictionQuestion
+        question={gate.question}
+        options={options}
+        choice={choice}
+        settled={comparing}
+        onChoose={choose}
       />
-      <Plot
-        viewW={W}
-        viewH={H}
-        ariaLabel="Microphone signal and canceller output over the call, with the running ERLE below"
-        onDragPoint={(x) => {
-          setZoomAt(
-            clamp(
-              20 * Math.round((((x - LEFT) / (RIGHT - LEFT)) * STEPS) / 20),
-              0,
-              STEPS,
-            ),
-          )
-        }}
+      {/* In a short window the plots keep the size the compact layouts are drawn for. */}
+      <div
+        className={cn(
+          'grid gap-2 [--plot-max-h:max(55svh,16rem)] sm:gap-3',
+          compact ? 'sm:grid-cols-2' : 'sm:grid-cols-[4fr_3fr]',
+        )}
       >
-        <clipPath id={`${clipId}-wave`}>
-          <rect
-            x={LEFT}
-            y={WAVE_TOP}
-            width={RIGHT - LEFT}
-            height={WAVE_BOTTOM - WAVE_TOP}
-          />
-        </clipPath>
-        <clipPath id={`${clipId}-erle`}>
-          <rect
-            x={LEFT}
-            y={ERLE_TOP}
-            width={RIGHT - LEFT}
-            height={ERLE_BOTTOM - ERLE_TOP}
-          />
-        </clipPath>
-        <text
-          x={LEFT}
-          y={16}
-          className="fill-muted-foreground font-mono plot-text-xs"
-        >
-          d(n) and e(n)
-        </text>
-        <g clipPath={`url(#${clipId}-wave)`} fill="none">
-          <path
-            d={wavePath(run.mic)}
-            className="stroke-muted-foreground"
-            strokeWidth={0.8}
-            opacity={0.55}
-          />
-          <path
-            d={wavePath(run.cleaned)}
-            className="stroke-estimate"
-            strokeWidth={0.9}
-          />
-        </g>
-        <rect
-          x={xOf(zoomStart)}
-          y={WAVE_TOP}
-          width={xOf(zoomStart + ZOOM) - xOf(zoomStart)}
-          height={WAVE_BOTTOM - WAVE_TOP}
-          className="fill-cursor/10 stroke-cursor"
-          strokeWidth={1.6}
+        <CallPlot
+          layout={compact ? CALL_NARROW : CALL_WIDE}
+          scene={scene}
+          call={call}
+          erle={erle}
+          calm={calm?.erle ?? null}
+          instant={instant}
+          comparing={comparing}
+          onInstant={setInstant}
         />
-        {diverged ? (
-          <text
-            x={RIGHT - 6}
-            y={16}
-            textAnchor="end"
-            className="fill-false-alarm font-mono plot-text-sm"
-          >
-            the filter blows up at n = {divergedAt}
-          </text>
-        ) : null}
-
-        <text
-          x={LEFT}
-          y={ERLE_TOP - 8}
-          className="fill-muted-foreground font-mono plot-text-xs"
-        >
-          running ERLE, dB
-        </text>
-        {erleTicks.map((db) => (
-          <line
-            key={db}
-            x1={LEFT}
-            y1={erleY(db)}
-            x2={RIGHT}
-            y2={erleY(db)}
-            className="stroke-border"
-          />
-        ))}
-        <line
-          x1={LEFT}
-          y1={erleY(ERLE_TARGET_DB)}
-          x2={RIGHT}
-          y2={erleY(ERLE_TARGET_DB)}
-          className="stroke-threshold"
-          strokeWidth={1.2}
-          strokeDasharray="5 4"
+        <NowPlot
+          layout={compact ? NOW_NARROW : NOW_WIDE}
+          call={call}
+          instant={instant}
+          full={CLOSE_FULL[scene]}
+          comparing={comparing}
         />
-        {pathChange ? (
-          <>
-            <line
-              x1={xOf(HALF)}
-              y1={WAVE_TOP}
-              x2={xOf(HALF)}
-              y2={ERLE_BOTTOM}
-              className="stroke-threshold"
-              strokeWidth={1.4}
-              strokeDasharray="5 4"
-            />
-            <text
-              x={xOf(HALF) + 6}
-              y={ERLE_TOP - 8}
-              className="plot-halo fill-threshold font-mono plot-text-xs"
-            >
-              the room changes
-            </text>
-          </>
-        ) : null}
-        <g clipPath={`url(#${clipId}-erle)`} fill="none">
-          <path
-            d={linePath(run.erleDb.map((v, n) => ({ x: xOf(n), y: erleY(v) })))}
-            className="stroke-detection"
-            strokeWidth={2}
-            strokeLinejoin="round"
-          />
-        </g>
-        {locks.map((n) => (
-          <circle
-            key={n}
-            cx={xOf(n)}
-            cy={erleY(ERLE_TARGET_DB)}
-            r={4.5}
-            className="fill-detection stroke-card"
-            strokeWidth={1.5}
-          />
-        ))}
-        <line
-          x1={LEFT}
-          y1={ERLE_BOTTOM}
-          x2={RIGHT}
-          y2={ERLE_BOTTOM}
-          className="stroke-muted-foreground"
-        />
-        <AxisTicksY
-          x={LEFT}
-          ticks={erleTicks.map((db) => ({
-            y: erleY(db),
-            label: String(db),
-          }))}
-        />
-        <AxisTicks
-          y={ERLE_BOTTOM}
-          ticks={[0, 600, 1200, 1800].map((n) => ({
-            x: xOf(n),
-            label: String(n),
-          }))}
-        />
-        <text
-          x={RIGHT}
-          y={ERLE_BOTTOM + 14}
-          textAnchor="end"
-          className="fill-muted-foreground font-mono plot-text-xs"
-        >
-          sample n
-        </text>
-      </Plot>
-
-      <div className="mt-4 grid gap-4 md:grid-cols-2">
-        <Plot
-          viewW={S_W}
-          viewH={S_H}
-          ariaLabel="Close-up: microphone, output and near-end voice over 120 samples"
-        >
-          <clipPath id={`${clipId}-zoom`}>
-            <rect
-              x={S_LEFT}
-              y={S_TOP}
-              width={S_RIGHT - S_LEFT}
-              height={S_BOTTOM - S_TOP}
-            />
-          </clipPath>
-          <text x={12} y={16} className="fill-cursor font-mono plot-text-xs">
-            close-up: is e(n) the voice v(n)?
-          </text>
-          <line
-            x1={S_LEFT}
-            y1={S_MID}
-            x2={S_RIGHT}
-            y2={S_MID}
-            className="stroke-border"
-          />
-          <g clipPath={`url(#${clipId}-zoom)`} fill="none">
-            <path
-              d={zoomPath(run.mic)}
-              className="stroke-muted-foreground"
-              strokeWidth={1.2}
-              opacity={0.55}
-            />
-            <path
-              d={zoomPath(run.voice)}
-              className="stroke-h1"
-              strokeWidth={4}
-              opacity={0.5}
-              strokeLinejoin="round"
-            />
-            <path
-              d={zoomPath(run.cleaned)}
-              className="stroke-estimate"
-              strokeWidth={1.6}
-              strokeLinejoin="round"
-            />
-          </g>
-          {divergedAt !== null && divergedAt < zoomStart + ZOOM ? (
-            <text
-              x={S_RIGHT}
-              y={S_BOTTOM - 6}
-              textAnchor="end"
-              className="plot-halo fill-false-alarm font-mono plot-text-xs"
-            >
-              e(n) off scale
-            </text>
-          ) : null}
-          <AxisTicksY x={S_LEFT} ticks={[{ y: S_MID, label: '0' }]} />
-          <AxisTicks
-            y={S_BOTTOM}
-            ticks={[0, 40, 80].map((i) => ({
-              x: zoomX(i) + (i === 0 ? 4 : 0),
-              label: String(zoomStart + i),
-            }))}
-          />
-          <text
-            x={S_RIGHT}
-            y={S_BOTTOM + 14}
-            textAnchor="end"
-            className="fill-muted-foreground font-mono plot-text-xs"
-          >
-            sample n
-          </text>
-        </Plot>
-
-        <Plot
-          viewW={S_W}
-          viewH={S_H}
-          ariaLabel="Learned taps at the end of the call against the true echo path"
-        >
-          <rect x={12} y={7} width={9} height={10} className="fill-estimate" />
-          <text x={26} y={16} className="fill-estimate font-mono plot-text-xs">
-            learned taps h(N)
-          </text>
-          <rect
-            x={S_W / 2 + 10}
-            y={7}
-            width={9}
-            height={10}
-            fill="none"
-            className="stroke-truth"
-            strokeWidth={1.8}
-          />
-          <text
-            x={S_W / 2 + 25}
-            y={16}
-            className="fill-truth font-mono plot-text-xs"
-          >
-            echo path c
-          </text>
-          {run.path.map((c, i) => {
-            const learned = run.finalWeights[i] ?? 0
-            return (
-              <g key={i}>
-                <rect
-                  x={tapX(i) - 9}
-                  {...bar(learned)}
-                  width={18}
-                  className="fill-estimate/80"
-                />
-                <rect
-                  x={tapX(i) - 16}
-                  {...bar(c)}
-                  width={32}
-                  fill="none"
-                  className="stroke-truth"
-                  strokeWidth={1.8}
-                />
-              </g>
-            )
-          })}
-          <line
-            x1={S_LEFT}
-            y1={S_MID}
-            x2={S_RIGHT}
-            y2={S_MID}
-            className="stroke-muted-foreground"
-          />
-          {diverged ? (
-            <text
-              x={S_RIGHT}
-              y={S_BOTTOM - 6}
-              textAnchor="end"
-              className="plot-halo fill-false-alarm font-mono plot-text-xs"
-            >
-              learned taps off scale
-            </text>
-          ) : null}
-          <AxisTicksY
-            x={S_LEFT}
-            ticks={[-0.5, 0, 0.5].map((v) => ({
-              y: tapY(v),
-              label: v < 0 ? `−${String(-v)}` : String(v),
-            }))}
-          />
-          <AxisTicks
-            y={S_BOTTOM}
-            ticks={run.path.map((_, i) => ({ x: tapX(i), label: String(i) }))}
-          />
-        </Plot>
       </div>
     </FigureShell>
   )

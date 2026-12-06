@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { LARGEST_UNIT, ascent } from '@/components/figures/label-layout.ts'
+import {
+  LARGEST_UNIT,
+  ascent,
+  descent,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
 import {
   GAIN_RANGE,
   HELD_RANGE,
@@ -14,6 +19,7 @@ import {
   WALK_WIDE,
   bowlHeightFor,
   bowlInterior,
+  chordName,
   gainAt,
   gainX,
   kickRow,
@@ -27,9 +33,12 @@ import {
 } from '@/components/figures/lms-layout.ts'
 import {
   SPREAD_LIMIT,
+  WALK_RUNS,
   WALK_SEED,
   WALK_STEPS,
   drawWalkRecord,
+  drawWalkRecords,
+  ensembleOf,
   errorPower,
   outputAt,
 } from '@/domain/math/lms-walk.ts'
@@ -187,5 +196,101 @@ describe('the samples the first step draws', () => {
         )
       }
     }
+  })
+})
+
+describe.each([
+  ['wide', PARABOLA_WIDE, 1.07],
+  ['narrow', PARABOLA_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', PARABOLA_NARROW, 1.06],
+] as const)(
+  'the name of the mean error power in the %s panel',
+  (_name, layout, unit) => {
+    const text = widestLabelMetrics(10, unit)
+    const records = drawWalkRecords(WALK_SEED, WALK_RUNS, WALK_STEPS)
+    /** The walk of every step size, as the figure measures and names it. */
+    const walks = STEP_SIZES.map((mu) => {
+      const ensemble = ensembleOf(records, 'still', mu, 0)
+      const power = 1 + ensemble.spread
+      const off = power > POWER_RANGE.max ? ', off the plot' : ''
+      const value = power.toFixed(3)
+      return {
+        mu,
+        off: off !== '',
+        chordY: powerY(layout, power),
+        ballY: powerY(layout, errorPower(ensemble.first.gains.at(-1) ?? 0, 1)),
+        wordings: [
+          `mean error power ${value}${off}`,
+          `mean power ${value}${off}`,
+          `mean ${value}${off}`,
+          `${value}${off}`,
+        ],
+      }
+    })
+
+    it('stands inside the curve at every step size, clear of both sides', () => {
+      for (const one of walks) {
+        const name = chordName(
+          layout,
+          unit,
+          one.chordY,
+          one.ballY,
+          one.wordings,
+        )
+        expect(one.wordings).toContain(name.text)
+        const width = name.text.length * text.charWidth
+        const inside = bowlInterior(layout, name.y + descent(10, unit))
+        expect(inside).not.toBeNull()
+        expect(
+          (inside?.right ?? 0) - (inside?.left ?? 0),
+        ).toBeGreaterThanOrEqual(width + 8 * unit)
+        // Centred on the bottom of the curve, it stays inside the plot.
+        expect(gainX(layout, 1) - width / 2).toBeGreaterThanOrEqual(2)
+        expect(gainX(layout, 1) + width / 2).toBeLessThanOrEqual(
+          layout.width - 2,
+        )
+        expect(name.y - ascent(10, unit)).toBeGreaterThanOrEqual(1)
+      }
+    })
+
+    it('says of every step too wide for the plot that its power is off it', () => {
+      const wide = walks.filter((one) => one.off)
+      expect(wide.length).toBeGreaterThan(2)
+      for (const one of wide) {
+        expect(
+          chordName(layout, unit, one.chordY, one.ballY, one.wordings).text,
+        ).toMatch(/, off the plot$/)
+      }
+    })
+  },
+)
+
+describe('the name of the mean error power, by size', () => {
+  const records = drawWalkRecords(WALK_SEED, WALK_RUNS, WALK_STEPS)
+  const named = (layout: typeof PARABOLA_NARROW, unit: number, mu: number) => {
+    const ensemble = ensembleOf(records, 'still', mu, 0)
+    const value = (1 + ensemble.spread).toFixed(3)
+    return chordName(
+      layout,
+      unit,
+      powerY(layout, 1 + ensemble.spread),
+      powerY(layout, errorPower(ensemble.first.gains.at(-1) ?? 0, 1)),
+      [
+        `mean error power ${value}, off the plot`,
+        `mean power ${value}, off the plot`,
+        `mean ${value}, off the plot`,
+        `${value}, off the plot`,
+      ],
+    ).text
+  }
+
+  it('is said in full wherever the curve is wide enough', () => {
+    expect(named(PARABOLA_WIDE, 0.83, 1)).toMatch(/^mean error power /)
+    expect(named(PARABOLA_NARROW, 1.06, 1)).toMatch(/^mean error power /)
+  })
+
+  it('takes fewer words on a phone 320 px wide, and fewer for a longer number', () => {
+    expect(named(PARABOLA_NARROW, LARGEST_UNIT, 0.8)).toMatch(/^mean power /)
+    expect(named(PARABOLA_NARROW, LARGEST_UNIT, 1)).toMatch(/^mean \d/)
   })
 })

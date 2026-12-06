@@ -39,6 +39,21 @@ describe('theme guard', () => {
   })
 })
 
+describe('plot guard', () => {
+  it('measures a plot again when a step gives or takes its handle', () => {
+    // With a handle the plot is drawn inside a frame, without one it is
+    // not: another element, which publishes no scale until it is measured.
+    // A plot left unmeasured draws every label at the wrong size, and
+    // nothing a server render can show tells.
+    const shared = readFileSync(
+      join(SRC, 'components/figures/shared.tsx'),
+      'utf8',
+    )
+    expect(shared).toContain('const framed = handle !== undefined')
+    expect(shared).toContain('}, [viewW, viewH, onUnit, framed])')
+  })
+})
+
 describe('cover guard', () => {
   it('draws the small plate in the very windows that pair it with the text', () => {
     // The stylesheet pairs plate and text in a window that is wide enough

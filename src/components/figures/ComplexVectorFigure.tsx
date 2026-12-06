@@ -15,6 +15,7 @@ import {
   planePoint,
   planeScale,
   realHistogram,
+  stripTitleY,
   stripY,
   turnAxisTitleY,
   turnDegrees,
@@ -500,7 +501,7 @@ function CloudPlot({
       />
       <text
         x={right}
-        y={layout.stripTop - 3}
+        y={stripTitleY(layout)}
         textAnchor="end"
         className="fill-muted-foreground font-mono plot-text-xs"
       >

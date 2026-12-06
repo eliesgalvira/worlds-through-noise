@@ -4,7 +4,10 @@ import {
   COLUMNS_UPRIGHT,
   LIBRARY_NARROW,
   LIBRARY_WIDE,
+  PAGE_KNOB_RADIUS,
+  PAGE_KNOB_RIM,
   VALUE_HALF,
+  VALUE_TICKS,
   WIDE_UNIT,
   dotOffset,
   flatHeight,
@@ -18,7 +21,10 @@ import {
 } from '@/components/figures/ensemble-layout.ts'
 import {
   LARGEST_UNIT,
+  ascent,
   cells,
+  descent,
+  dotBox,
   hits,
   rowBand,
   textBox,
@@ -247,3 +253,40 @@ describe('the row of the comparison', () => {
     expect(row.note?.text).toBe('13 values off the frame')
   })
 })
+
+describe.each(DRAWN)(
+  'the numbers of the upright axis of the %s library',
+  (_name, layout, unit) => {
+    const small = widestLabelMetrics(10, unit)
+    // Each number ends left of the axis, a little under its tick.
+    const numbers = VALUE_TICKS.map((value) => {
+      const label = String(value).replace('-', '−')
+      const baseline = valueY(layout, value) + 3
+      const right = layout.left - layout.numbers
+      return {
+        left: right - label.length * small.charWidth,
+        top: baseline - ascent(10, unit),
+        right,
+        bottom: baseline + descent(10, unit),
+      }
+    })
+
+    it('keep clear of the knob that rests in the corner at the first page', () => {
+      const knob = dotBox(
+        pageX(layout, 0, 61),
+        layout.bottom,
+        PAGE_KNOB_RADIUS * unit + PAGE_KNOB_RIM / 2,
+      )
+      expect(knob.left).toBeLessThan(layout.left)
+      for (const number of numbers) {
+        expect(hits(knob, number)).toBe(false)
+      }
+    })
+
+    it('fit in the left margin', () => {
+      for (const number of numbers) {
+        expect(number.left).toBeGreaterThanOrEqual(2)
+      }
+    })
+  },
+)

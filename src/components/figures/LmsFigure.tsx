@@ -35,6 +35,7 @@ import {
   WALK_WIDE,
   bowlHeightFor,
   bowlInterior,
+  chordName,
   gainAt,
   gainX,
   kickRow,
@@ -250,7 +251,8 @@ function ParabolaPlot({
     sigma === null
       ? 'no finite spread at this step'
       : `exact law: ±${formatNumber(sigma, 3)}`
-  const chordName = `mean error power ${formatNumber(1 + spread, 3)}${1 + spread > POWER_RANGE.max ? ', off the plot' : ''}`
+  const meanPower = formatNumber(1 + spread, 3)
+  const offPlot = 1 + spread > POWER_RANGE.max ? ', off the plot' : ''
   const chordY = y(1 + spread)
   // Names go inside the curve, where nothing else is drawn: beside the
   // ball when the curve leaves room at its height, over the bottom when not.
@@ -279,18 +281,15 @@ function ParabolaPlot({
     }
   })()
   // Over the chord, inside the curve. A chord close to the top of the plot
-  // leaves no room over it, and then its name stands under it.
-  const overChord = Math.min(
-    bowlHeightFor(layout, chordName.length * text.charWidth + 16) -
-      0.2 * text.height,
-    chordY - 6 * unit,
-    ballY - 10 * unit - 0.2 * text.height,
-  )
-  const chordSpot: Spot = {
-    x: x(1),
-    y: overChord >= top + 12 * unit ? overChord : chordY + 15 * unit,
-    anchor: 'middle',
-  }
+  // leaves no room over it, and then its name stands under it. Where the
+  // curve is too narrow for the whole name it takes fewer words.
+  const chord = chordName(layout, unit, chordY, ballY, [
+    `mean error power ${meanPower}${offPlot}`,
+    `mean power ${meanPower}${offPlot}`,
+    `mean ${meanPower}${offPlot}`,
+    `${meanPower}${offPlot}`,
+  ])
+  const chordSpot: Spot = { x: x(1), y: chord.y, anchor: 'middle' }
   const floorSide = gain > 0.95 ? 'start' : 'end'
   const strip = (
     <>
@@ -325,7 +324,7 @@ function ParabolaPlot({
       ariaLabel={
         scene === 'kick'
           ? `The error power against the gain, a curve with its bottom at gain 1. The ball is held at gain ${formatNumber(gain, 2)}.`
-          : `The error power against the gain, a curve with its bottom at gain 1. After ${String(STEPS)} samples the walk has left the ball at gain ${formatNumber(gain, 2)}.`
+          : `The error power against the gain, a curve with its bottom at gain 1. After ${String(STEPS)} samples the walk has left the ball at gain ${formatNumber(gain, 2)}.${comparing ? ` The mean error power of the walk is ${meanPower}${offPlot}.` : ''}`
       }
       onUnit={setUnit}
       {...(scene === 'kick'
@@ -482,7 +481,7 @@ function ParabolaPlot({
             textAnchor={chordSpot.anchor}
             className="plot-halo fill-truth font-mono plot-text-xs"
           >
-            {chordName}
+            {chord.text}
           </text>
           {sigma !== null ? (
             <SpreadBracket

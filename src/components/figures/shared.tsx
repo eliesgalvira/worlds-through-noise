@@ -156,6 +156,10 @@ function Plot({
   // would take a scroll that starts outside the drag area for a drag.
   const dragging = useRef<number | null>(null)
 
+  // With a handle the plot stands inside a frame, without one it stands
+  // alone: the browser draws another element when a step gives or takes the
+  // handle, and that one has to be measured and watched in its turn.
+  const framed = handle !== undefined
   // Before paint, so the first frame already has the right text size.
   useLayoutEffect(() => {
     const svg = svgRef.current
@@ -165,7 +169,9 @@ function Plot({
     const aspect = String(viewW / viewH)
     svg.style.setProperty('--plot-aspect', aspect)
     // With a handle the frame around the plot carries the size cap.
-    frameRef.current?.style.setProperty('--plot-aspect', aspect)
+    if (framed) {
+      frameRef.current?.style.setProperty('--plot-aspect', aspect)
+    }
     const publish = () => {
       const width = svg.getBoundingClientRect().width
       if (width > 0) {
@@ -180,7 +186,7 @@ function Plot({
     return () => {
       observer.disconnect()
     }
-  }, [viewW, viewH, onUnit])
+  }, [viewW, viewH, onUnit, framed])
 
   const pointAt = (clientX: number, clientY: number) => {
     const rect = svgRef.current?.getBoundingClientRect()
@@ -490,18 +496,23 @@ function AxisTicks({ y, labelY = 14, ticks }: AxisTicksProps) {
 type AxisTicksYProps = {
   /** x of the vertical axis, in viewBox units. */
   readonly x: number
+  /**
+   * How far left of the axis the numbers end. A plot whose handle can rest
+   * in the corner of its two axes writes them a little further, clear of it.
+   */
+  readonly gap?: number
   readonly ticks: ReadonlyArray<{ readonly y: number; readonly label: string }>
 }
 
 /** Small tick marks with their numbers left of a vertical plot axis. */
-function AxisTicksY({ x, ticks }: AxisTicksYProps) {
+function AxisTicksY({ x, gap = 6, ticks }: AxisTicksYProps) {
   return (
     <g className="fill-muted-foreground stroke-muted-foreground">
       {ticks.map((tick) => (
         <g key={tick.label}>
           <line x1={x - 4} y1={tick.y} x2={x} y2={tick.y} strokeWidth={1} />
           <text
-            x={x - 6}
+            x={x - gap}
             y={tick.y + 3}
             textAnchor="end"
             stroke="none"

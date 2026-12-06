@@ -139,6 +139,35 @@ export function pilesY(layout: PilesLayout, density: number): number {
   )
 }
 
+/**
+ * What the strip of patients says before the comparison sorts them: how
+ * many they are and what each of their readings is, in the first wording
+ * that ends inside the plot.
+ */
+export function patientsNote(
+  layout: PilesLayout,
+  patients: number,
+  days: number,
+  text: LabelMetrics,
+): string {
+  const count = `${String(patients)} patients`
+  const wordings =
+    days === 1
+      ? [`${count}, one reading each`]
+      : [
+          `${count}, each the average of ${String(days)} days`,
+          `${count}, average of ${String(days)} days`,
+        ]
+  return (
+    wordings.find(
+      (wording) =>
+        layout.left + wording.length * text.charWidth <= layout.width - 2,
+    ) ??
+    wordings.at(-1) ??
+    count
+  )
+}
+
 /** Up-and-down offset of a patient in a shared row, in steps. */
 export function rowOffset(index: number): number {
   return (index % 3) - 1

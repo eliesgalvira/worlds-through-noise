@@ -1,10 +1,13 @@
 /**
  * Geometry of the vote figure, kept apart from its drawing so its promises
  * can be tested: every bar stands on one fixed scale, a bar too tall for it
- * is cut off and says so, and the risk of a cut is drawn under the place
- * where the cut stands.
+ * is cut off and says so, the risk of a cut is drawn under the place where
+ * the cut stands, and the two sets of bars are named on a row no bar and no
+ * cut reaches.
  */
 import { clamp } from '@/components/figures/figure-utils.ts'
+import { cells, widestLabelMetrics } from '@/components/figures/label-layout.ts'
+import type { RowName } from '@/components/figures/label-layout.ts'
 
 export type VoteLayout = {
   readonly width: number
@@ -13,6 +16,8 @@ export type VoteLayout = {
   readonly right: number
   /** Baseline of the names of the two sides of the cut. */
   readonly sides: number
+  /** Baseline of the names of the two sets of bars, on the row under it. */
+  readonly names: number
   /** Top of a full bar and the line the bars stand on. */
   readonly top: number
   readonly base: number
@@ -39,7 +44,8 @@ export const VOTE_WIDE: VoteLayout = {
   left: 30,
   right: 530,
   sides: 16,
-  top: 46,
+  names: 32,
+  top: 54,
   base: 226,
   bar: 22,
   counts: 244,
@@ -54,13 +60,46 @@ export const VOTE_NARROW: VoteLayout = {
   left: 20,
   right: 320,
   sides: 16,
-  top: 46,
+  names: 36,
+  top: 62,
   base: 226,
   bar: 15,
   counts: 244,
   riskTop: 304,
   riskBase: 364,
   riskNumbers: 382,
+}
+
+/** Font of the names over the bars, in pixels of the screen. */
+export const VOTE_NAME_PX = 11
+/** The frame of the bars and of the two cuts starts this far over a full bar. */
+export const FRAME_RISE = 10
+
+/** The names of the two sets of bars: in full, and in fewer words. */
+export const BAR_NAMES: ReadonlyArray<readonly [string, string]> = [
+  ['a 0 was stored', 'a 1 was stored'],
+  ['stored 0', 'stored 1'],
+]
+
+/**
+ * The names of the two sets of bars on their row: the one of the zeros from
+ * its left end, the one of the ones ending at its right end, both in the
+ * first wording that leaves a gap between them.
+ */
+export function barNames(
+  layout: VoteLayout,
+  unit: number,
+): { readonly zero: RowName; readonly one: RowName } {
+  const text = widestLabelMetrics(VOTE_NAME_PX, unit)
+  const from = layout.left - 10
+  const to = layout.right + 10
+  const fits = ([zero, one]: readonly [string, string]) =>
+    (cells(zero) + cells(one) + 2) * text.charWidth <= to - from
+  const [zero, one] = BAR_NAMES.find(fits) ?? BAR_NAMES.at(-1) ?? ['', '']
+  return {
+    zero: { text: zero, spot: { x: from, y: layout.names, anchor: 'start' } },
+    one: { text: one, spot: { x: to, y: layout.names, anchor: 'end' } },
+  }
 }
 
 /** Room one count takes along the axis. */

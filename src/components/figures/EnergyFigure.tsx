@@ -5,16 +5,24 @@ import {
   ALPHA_RANGE,
   CURVE_NARROW,
   CURVE_WIDE,
+  RECORD_RADIUS,
+  RECORD_RIM,
   ROWS_NARROW,
   ROWS_WIDE,
   RUNGS,
   SAMPLES_RANGE,
   WIDTHS_RANGE,
+  curveNamesRow,
+  curveTitleRow,
   densityRise,
   gapBarY,
+  gapNameX,
   gapNameY,
   nearestRung,
   probabilityY,
+  recordAxisTitleY,
+  recordNumbersY,
+  rowTitle,
   samplesAt,
   samplesX,
   widthsAt,
@@ -35,12 +43,9 @@ import {
 } from '@/components/figures/figure-utils.ts'
 import {
   FIRM_COST,
-  around,
-  dotBox,
   firm,
   padded,
   pathBoxes,
-  pickSpot,
   segmentBoxes,
   spotCost,
   textBox,
@@ -364,9 +369,7 @@ function RowsPlot({
       y: summaryY,
       anchor: 'middle',
     }
-    const fullTitle = detector.approximate
-      ? `${title}, Gaussian approximation`
-      : title
+    const fullTitle = rowTitle(layout, unit, title, detector.approximate)
 
     // The gap of the two piles, measured under the axis.
     const gapEnd = Math.min(detector.gap, WIDTHS_RANGE.max)
@@ -374,12 +377,9 @@ function RowsPlot({
     const gapName = comparing
       ? `gap ${formula} = ${formatNumber(detector.gap, 2)}`
       : `gap ${formatNumber(detector.gap, 2)}`
-    const gapHalf = ((gapName.length + 1) * small.charWidth) / 2
-    const gapX = clamp(
-      (x(0) + x(gapEnd)) / 2,
-      2 + gapHalf,
-      layout.width - 2 - gapHalf,
-    )
+    // A gap wider than the axis says so, and its name is held in the plot.
+    const gapText = offAxis ? `${gapName}, off this axis` : gapName
+    const gapX = gapNameX(layout, unit, (x(0) + x(gapEnd)) / 2, gapText)
 
     // The two piles are named once, above everything drawn in the row.
     const names: Array<{
@@ -621,7 +621,7 @@ function RowsPlot({
           textAnchor="middle"
           className="fill-h1-ink font-mono plot-text-xs"
         >
-          {offAxis ? `${gapName}, off this axis` : gapName}
+          {gapText}
         </text>
       </g>
     )
@@ -632,7 +632,7 @@ function RowsPlot({
     <Plot
       viewW={layout.width}
       viewH={layout.height}
-      ariaLabel={`Two detectors reading ${samplesName(samples)} samples. The piles of the energy detector stand ${formatNumber(energy.gap, 2)} noise widths apart, those of the receiver that knows the waveform ${formatNumber(receiver.gap, 2)}.`}
+      ariaLabel={`Two detectors reading ${samplesName(samples)} samples. The piles of the energy detector stand ${formatNumber(energy.gap, 2)} noise widths apart, those of the receiver that knows the waveform ${formatNumber(receiver.gap, 2)}.${energy.approximate ? ' The piles of the energy detector are drawn with their Gaussian approximation.' : ''}`}
       {...(movable
         ? {
             dragArea: {
@@ -727,7 +727,6 @@ function CurvePlot({
   onSamples,
 }: CurvePlotProps) {
   const [unit, setUnit] = useState(1)
-  const text = widestLabelMetrics(11, unit)
   const x = (n: number) => samplesX(layout, n)
   const y = (p: number) => probabilityY(layout, p)
   const { left, right, top, bottom } = layout
@@ -768,109 +767,63 @@ function CurvePlot({
     energy: y(energy.caught),
     receiver: y(receiver.caught),
   }
-  const frame: Box = {
-    left: left + 2,
-    top: top - 14,
-    right: layout.width - 2,
-    bottom: bottom - 2,
-  }
+  // Nothing is named inside the plot. The rule of the record crosses it
+  // from top to bottom wherever the learner stands, the curves change with
+  // every setting and the points ride on them, so no place beside a mark
+  // stays clear. The floor is named on the row of the axis, in its own
+  // colour, and the row under it reads the two points of the record. Once
+  // the curves are drawn that row names them too, each name in the colour
+  // of its curve, and the reading of the energy detector stands with the
+  // curve it is read from: the exact one, or its approximation past the
+  // last exact record.
   const floorName = `false alarms ${formatPercentValue(alpha)}`
-  // The two points of this record, and the rule through them.
-  const marks: ReadonlyArray<Box> = [
-    ...segmentBoxes(here.x, top, here.x, bottom, 4 * unit),
-    ...(reveal
-      ? [
-          firm(dotBox(here.x, here.energy, 9 * unit)),
-          firm(dotBox(here.x, here.receiver, 8 * unit)),
-        ]
-      : []),
-  ]
-  // The floor is named at the right end of its line, under it, or over it
-  // when the axis numbers are in the way. Where a detector has sunk onto
-  // the floor there, the name moves to the other end of the line.
-  const floorUnder = y(alpha) + 12 * unit
-  const floorOver = y(alpha) - 5 * unit
-  const floorRows =
-    y(alpha) + 16 * unit < bottom ? [floorUnder, floorOver] : [floorOver]
-  const floorSpot = pickSpot(
-    [
-      ...floorRows.map((row): Spot => ({ x: right, y: row, anchor: 'end' })),
-      ...floorRows.map(
-        (row): Spot => ({ x: left + 6 * unit, y: row, anchor: 'start' }),
-      ),
-    ],
-    floorName.length,
-    marks,
-    frame,
-    text,
-    { x: right, y: floorOver, anchor: 'end' },
-  )
-  const taken: Array<Box> = [
-    firm(padded(textBox(floorSpot, floorName.length, text), 2 * unit)),
-    ...marks,
-    ...(curves === null
-      ? trail.flatMap((n) => [
-          dotBox(x(n), y(energyAt(n)), 4 * unit),
-          dotBox(x(n), y(receiverAt(n)), 4 * unit),
-        ])
-      : [
-          ...exactRecords.map((n) => dotBox(x(n), y(exactAt(n)), 4 * unit)),
-          ...sweep.flatMap((n) => [
-            dotBox(x(n), y(approxAt(n)), 4 * unit),
-            dotBox(x(n), y(receiverAt(n)), 4 * unit),
-          ]),
-        ]),
-  ]
-  const place = (candidates: ReadonlyArray<Spot>, chars: number): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.left + 4 * unit,
-      y: frame.top + 14 * unit,
-      anchor: 'start',
-    })
-    taken.push(firm(padded(textBox(spot, chars, text), 3 * unit)))
-    return spot
-  }
-  const beside = (px: number, py: number, gap: number) =>
-    [1, 2, 3.2, 4.6, 6.2, 8].flatMap((r) =>
-      around(px, py, r * gap * unit, text),
-    )
+  const titleRow = curveTitleRow(layout, unit, floorName)
   const energyValue = caughtName(energy)
   const receiverValue = formatPercentValue(receiver.caught)
-  const energySpot = reveal
-    ? place(beside(here.x, here.energy, 12), energyValue.length)
-    : null
-  const receiverSpot = reveal
-    ? place(beside(here.x, here.receiver, 12), receiverValue.length)
-    : null
-  // The curves are named where they run apart from one another.
-  const nameAt = (n: number, law: (n: number) => number, name: string) =>
-    place(beside(x(n), y(law(n)), 11), name.length)
-  const names =
+  const exactValue = energy.approximate ? '' : ` ${energyValue}`
+  const approxValue = energy.approximate ? ` ${energyValue}` : ''
+  const named: {
+    readonly inks: ReadonlyArray<string>
+    readonly wordings: ReadonlyArray<ReadonlyArray<string>>
+  } = !reveal
+    ? { inks: [], wordings: [] }
+    : curves === null
+      ? {
+          inks: ['fill-foreground', 'fill-prior'],
+          wordings: [[`energy ${energyValue}`, `receiver ${receiverValue}`]],
+        }
+      : {
+          inks: ['fill-foreground', 'fill-muted-foreground', 'fill-prior'],
+          wordings: [
+            [
+              `energy, exact${exactValue}`,
+              `approximation${approxValue}`,
+              `receiver ${receiverValue}`,
+            ],
+            [
+              `energy, exact${exactValue}`,
+              `approx.${approxValue}`,
+              `receiver ${receiverValue}`,
+            ],
+            [
+              `exact${exactValue}`,
+              `approx.${approxValue}`,
+              `receiver ${receiverValue}`,
+            ],
+          ],
+        }
+  const namesRow = curveNamesRow(layout, unit, named.wordings)
+  // What the rows say in fewer words on a small plot is said in full here.
+  const drawn =
     curves === null
-      ? []
-      : [
-          {
-            name: 'receiver',
-            ink: 'fill-prior',
-            spot: nameAt(40, receiverAt, 'receiver'),
-          },
-          {
-            name: 'energy, exact',
-            ink: 'fill-foreground',
-            spot: nameAt(90, exactAt, 'energy, exact'),
-          },
-          {
-            name: 'approximation',
-            ink: 'fill-muted-foreground',
-            spot: nameAt(50000, approxAt, 'approximation'),
-          },
-        ]
+      ? ''
+      : ` The curves are those of the receiver, of the energy detector, exact up to ${String(EXACT_SAMPLES_MAX)} samples, and of its Gaussian approximation.`
 
   return (
     <Plot
       viewW={layout.width}
       viewH={layout.height}
-      ariaLabel={`Detections against the record length, on a logarithmic axis from 2 samples to a million. At ${samplesName(samples)} samples the energy detector catches ${formatPercentValue(energy.caught)} and the receiver that knows the waveform ${formatPercentValue(receiver.caught)}.`}
+      ariaLabel={`Detections against the record length, on a logarithmic axis from 2 samples to a million. At ${samplesName(samples)} samples the energy detector catches ${formatPercentValue(energy.caught)} and the receiver that knows the waveform ${formatPercentValue(receiver.caught)}. The dashed line is the floor of false alarms, ${formatPercentValue(alpha)}.${drawn}`}
       {...(movable
         ? {
             dragArea: {
@@ -904,13 +857,41 @@ function CurvePlot({
         : {})}
       onUnit={setUnit}
     >
-      <text
-        x={left}
-        y={top - 16}
-        className="fill-muted-foreground font-mono plot-text-xs"
-      >
-        ↑ share of signals caught
-      </text>
+      {titleRow.axis === null ? null : (
+        <text
+          x={titleRow.axis.spot.x}
+          y={titleRow.axis.spot.y}
+          className="fill-muted-foreground font-mono plot-text-xs"
+        >
+          {titleRow.axis.text}
+        </text>
+      )}
+      {titleRow.floor === null ? null : (
+        <text
+          x={titleRow.floor.spot.x}
+          y={titleRow.floor.spot.y}
+          textAnchor={titleRow.floor.spot.anchor}
+          className="fill-false-alarm font-mono plot-text-xs"
+        >
+          {titleRow.floor.text}
+        </text>
+      )}
+      {namesRow.map((entry, index) =>
+        entry.text === '' ? null : (
+          <text
+            key={named.inks[index] ?? entry.text}
+            {...(curves !== null || !movable
+              ? { 'data-layer': 'comparison' }
+              : {})}
+            x={entry.spot.x}
+            y={entry.spot.y}
+            textAnchor={entry.spot.anchor}
+            className={`${named.inks[index] ?? 'fill-foreground'} font-mono plot-text-xs`}
+          >
+            {entry.text}
+          </text>
+        ),
+      )}
       <line
         x1={left}
         y1={y(1)}
@@ -930,14 +911,6 @@ function CurvePlot({
         strokeWidth={1.2}
         strokeDasharray="4 3"
       />
-      <text
-        x={floorSpot.x}
-        y={floorSpot.y}
-        textAnchor={floorSpot.anchor}
-        className="fill-false-alarm font-mono plot-text-sm"
-      >
-        {floorName}
-      </text>
       <line
         x1={left}
         y1={bottom}
@@ -973,7 +946,7 @@ function CurvePlot({
             />
             <text
               x={x(tick.n)}
-              y={bottom + 6 + 9 * unit}
+              y={recordNumbersY(layout, unit)}
               textAnchor={tick.n === 1000000 ? 'end' : 'middle'}
               stroke="none"
               className="font-mono plot-text-xs"
@@ -992,7 +965,7 @@ function CurvePlot({
               strokeWidth={1}
             />
             <text
-              x={left - 6}
+              x={left - layout.numbers}
               y={y(tick) + 3 * unit}
               textAnchor="end"
               stroke="none"
@@ -1005,7 +978,7 @@ function CurvePlot({
       </g>
       <text
         x={left}
-        y={bottom + 8 + 21 * unit}
+        y={recordAxisTitleY(layout, unit)}
         className="fill-muted-foreground font-mono plot-text-xs"
       >
         samples N, each mark ten times more →
@@ -1068,18 +1041,6 @@ function CurvePlot({
           />
         </g>
       )}
-      {names.map((entry) => (
-        <text
-          key={entry.name}
-          data-layer="comparison"
-          x={entry.spot.x}
-          y={entry.spot.y}
-          textAnchor={entry.spot.anchor}
-          className={`plot-halo ${entry.ink} font-mono plot-text-sm`}
-        >
-          {entry.name}
-        </text>
-      ))}
       {reveal ? (
         <g {...(movable ? {} : { 'data-layer': 'comparison' })}>
           <circle
@@ -1093,34 +1054,14 @@ function CurvePlot({
             data-mark="record"
             cx={here.x}
             cy={here.energy}
-            r={movable ? 6.5 : 4.6}
+            r={movable ? RECORD_RADIUS : 4.6}
             className={
               movable
                 ? 'fill-cursor stroke-card [r:calc(6.5px*var(--plot-px,1))]'
                 : 'fill-foreground stroke-card [r:calc(4.6px*var(--plot-px,1))]'
             }
-            strokeWidth={1.5}
+            strokeWidth={RECORD_RIM}
           />
-          {receiverSpot === null ? null : (
-            <text
-              x={receiverSpot.x}
-              y={receiverSpot.y}
-              textAnchor={receiverSpot.anchor}
-              className="plot-halo fill-prior font-mono plot-text-sm"
-            >
-              {receiverValue}
-            </text>
-          )}
-          {energySpot === null ? null : (
-            <text
-              x={energySpot.x}
-              y={energySpot.y}
-              textAnchor={energySpot.anchor}
-              className="plot-halo fill-foreground font-mono plot-text-sm"
-            >
-              {energyValue}
-            </text>
-          )}
         </g>
       ) : null}
     </Plot>

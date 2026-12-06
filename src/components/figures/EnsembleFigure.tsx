@@ -5,6 +5,9 @@ import {
   COLUMNS_UPRIGHT,
   LIBRARY_NARROW,
   LIBRARY_WIDE,
+  PAGE_KNOB_RADIUS,
+  PAGE_KNOB_RIM,
+  VALUE_TICKS,
   dotOffset,
   flatHeight,
   keysRow,
@@ -128,7 +131,6 @@ const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {
   offset: null,
 }
 
-const VALUE_TICKS = [4, 2, 0, -2, -4]
 /** The colours of what a comparison draws: the law, the measure, the book. */
 const KEY_TONES = ['fill-detection', 'fill-h1-ink', 'fill-truth']
 const signed = (value: number, digits: number) =>
@@ -375,6 +377,7 @@ function LibraryPlot({
       />
       <AxisTicksY
         x={left}
+        gap={layout.numbers}
         ticks={VALUE_TICKS.map((value) => ({
           y: y(value),
           label: minusSign(String(value)),
@@ -475,9 +478,9 @@ function LibraryPlot({
         data-mark="page"
         cx={x(page)}
         cy={bottom}
-        r={6.5}
+        r={PAGE_KNOB_RADIUS}
         className="fill-cursor stroke-card [r:calc(6.5px*var(--plot-px,1))]"
-        strokeWidth={1.5}
+        strokeWidth={PAGE_KNOB_RIM}
       />
     </Plot>
   )

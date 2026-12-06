@@ -30,6 +30,7 @@ import {
   PILES_WIDE,
   cutoffStretches,
   headRows,
+  patientsNote,
   pileNameY,
   pilesCutoff,
   pilesX,
@@ -509,10 +510,7 @@ function PilesPlot({
             y={layout.counts}
             className="fill-muted-foreground font-mono plot-text-sm"
           >
-            {String(readings.length)} patients,{' '}
-            {days === 1
-              ? 'one reading each'
-              : `each the average of ${String(days)} days`}
+            {patientsNote(layout, readings.length, days, text)}
           </text>
         </>
       )}

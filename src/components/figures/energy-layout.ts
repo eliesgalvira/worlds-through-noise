@@ -2,9 +2,19 @@
  * Geometry of the energy figure, kept apart from its drawing so its promises
  * can be tested: both detectors are drawn on one axis of noise widths and
  * one height scale, so their piles can be compared, and the record length
- * runs on one logarithmic axis from 2 samples to a million.
+ * runs on one logarithmic axis from 2 samples to a million. Nothing is named
+ * inside the plot of the record lengths: its curves, its points and the
+ * rule of the record can stand anywhere in it, so their names and readings
+ * are on two rows over it.
  */
 import { clamp } from '@/components/figures/figure-utils.ts'
+import {
+  cells,
+  rowOfNames,
+  rowWithNote,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
+import type { RowName } from '@/components/figures/label-layout.ts'
 
 export type RowsLayout = {
   readonly width: number
@@ -52,6 +62,52 @@ export const ROWS_NARROW: RowsLayout = {
   rise: 104,
 }
 
+/** Font of the name of a detector, over its row, in pixels of the screen. */
+export const ROW_TITLE_PX = 11
+
+/**
+ * The name of a detector over its row. Past the last exact record the piles
+ * of the energy detector are drawn with their Gaussian approximation, and
+ * the name says so in the first wording that ends inside the plot.
+ */
+export function rowTitle(
+  layout: RowsLayout,
+  unit: number,
+  name: string,
+  approximate: boolean,
+): string {
+  const text = widestLabelMetrics(ROW_TITLE_PX, unit)
+  const wordings = approximate
+    ? [
+        `${name}, Gaussian approximation`,
+        `${name}, approximation`,
+        `${name}, approx.`,
+      ]
+    : [name]
+  return (
+    wordings.find(
+      (wording) =>
+        layout.left + cells(wording) * text.charWidth <= layout.width - 2,
+    ) ??
+    wordings.at(-1) ??
+    name
+  )
+}
+
+/**
+ * Where the name of a gap is centred, under its bar: on the middle of the
+ * bar, and held inside the plot when the name is longer than the bar.
+ */
+export function gapNameX(
+  layout: RowsLayout,
+  unit: number,
+  middle: number,
+  name: string,
+): number {
+  const half = ((cells(name) + 1) * widestLabelMetrics(10, unit).charWidth) / 2
+  return clamp(middle, 2 + half, Math.max(2 + half, layout.width - 2 - half))
+}
+
 /** Where the gap of a row is measured, under its axis. */
 export function gapBarY(axis: number): number {
   return axis + 31
@@ -90,6 +146,18 @@ export type CurveLayout = {
   readonly right: number
   readonly top: number
   readonly bottom: number
+  /**
+   * Baselines of the two rows over the plot, where nothing is drawn: the
+   * name of the upright axis with the name of the floor, then the two
+   * points of the record and the curves through them.
+   */
+  readonly title: number
+  readonly names: number
+  /**
+   * How far left of the upright axis its numbers end. The point of the
+   * shortest record stands on that axis, at whatever height it catches.
+   */
+  readonly numbers: number
 }
 
 export const CURVE_WIDE: CurveLayout = {
@@ -97,8 +165,11 @@ export const CURVE_WIDE: CurveLayout = {
   height: 344,
   left: 38,
   right: 288,
-  top: 34,
-  bottom: 292,
+  top: 40,
+  bottom: 298,
+  title: 13,
+  names: 27,
+  numbers: 9,
 }
 
 export const CURVE_NARROW: CurveLayout = {
@@ -106,8 +177,84 @@ export const CURVE_NARROW: CurveLayout = {
   height: 300,
   left: 38,
   right: 328,
-  top: 32,
-  bottom: 250,
+  top: 49,
+  bottom: 252,
+  title: 15.5,
+  names: 33.5,
+  numbers: 11,
+}
+
+/**
+ * Baseline of the numbers of the record lengths, under their axis. A
+ * detector that tells nothing puts its point just over that axis, so they
+ * go lower than under an axis no handle reaches.
+ */
+export function recordNumbersY(layout: CurveLayout, unit: number): number {
+  return layout.bottom + 12 + 9 * unit
+}
+
+/** Baseline of the name of that axis, a line under its numbers. */
+export function recordAxisTitleY(layout: CurveLayout, unit: number): number {
+  return layout.bottom + 14 + 21 * unit
+}
+
+/** Radius of the point the learner moves, in pixels of the screen. */
+export const RECORD_RADIUS = 6.5
+/** Width of the rim around it, in viewBox units. */
+export const RECORD_RIM = 1.5
+/** Font of the two rows over the plot, in pixels of the screen. */
+export const CURVE_ROW_PX = 10
+
+/** What the upright axis measures, and the same in fewer words. */
+export const SHARE_AXIS: ReadonlyArray<string> = [
+  '↑ share of signals caught',
+  '↑ share caught',
+]
+
+/**
+ * The first row over the plot: the name of the upright axis from its left
+ * end, in the first wording that leaves room, and the name of the floor
+ * ending at its right end. The dashed line of the floor crosses the whole
+ * plot, where the curves and the points can reach every place beside it,
+ * so it is named here in its own colour.
+ */
+export function curveTitleRow(
+  layout: CurveLayout,
+  unit: number,
+  floor: string,
+): { readonly axis: RowName | null; readonly floor: RowName | null } {
+  const text = widestLabelMetrics(CURVE_ROW_PX, unit)
+  const row = rowWithNote(
+    SHARE_AXIS.map((wording) => [wording]),
+    [floor],
+    4,
+    layout.width - 4,
+    layout.title,
+    2 * text.charWidth,
+    text,
+  )
+  return { axis: row.names[0] ?? null, floor: row.note }
+}
+
+/**
+ * The second row: the points of the record and the curves, each name in
+ * the colour of its mark, in the first of the wordings given that fits.
+ * Every wording says the same names in the same order.
+ */
+export function curveNamesRow(
+  layout: CurveLayout,
+  unit: number,
+  wordings: ReadonlyArray<ReadonlyArray<string>>,
+): Array<RowName> {
+  const text = widestLabelMetrics(CURVE_ROW_PX, unit)
+  return rowOfNames(
+    wordings,
+    4,
+    layout.width - 4,
+    layout.names,
+    2 * text.charWidth,
+    text,
+  )
 }
 
 /** The shortest and the longest record. */

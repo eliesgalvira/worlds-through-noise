@@ -5,12 +5,15 @@ import {
   BUDGET_PILES_WIDE,
   BUDGET_RANGE,
   PEAK,
+  POINT_RADIUS,
+  POINT_RIM,
   ROC_NARROW,
   ROC_WIDE,
   SAMPLES_MAX,
   STATISTIC_RANGE,
   densityY,
   rocBudget,
+  rocNames,
   rocX,
   rocY,
   statisticAt,
@@ -28,10 +31,9 @@ import {
   linePath,
   minusSign,
   percentInMath,
+  signedNumber,
 } from '@/components/figures/figure-utils.ts'
 import {
-  around,
-  dotBox,
   firm,
   padded,
   pickSpot,
@@ -628,7 +630,6 @@ function RocPlot({
 }: RocPlotProps) {
   const clipId = `clip-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const [unit, setUnit] = useState(1)
-  const text = widestLabelMetrics(11, unit)
   const x = (pfa: number) => rocX(layout, pfa)
   const y = (pd: number) => rocY(layout, pd)
   const { left, bottom, size } = layout
@@ -680,88 +681,49 @@ function RocPlot({
   const isoHere = weighing ? isoSegment(point.pfa, point.pd) : null
   const isoBest = weighing ? isoSegment(best.pfa, best.pd) : null
 
-  const frame: Box = {
-    left: left + 2,
-    top: bottom - size + 2,
-    right: left + size - 2,
-    bottom: bottom - 2,
-  }
-  const lineBoxes = (segment: Segment | null) =>
-    segment === null
-      ? []
-      : segmentBoxes(segment.x1, segment.y1, segment.x2, segment.y2, 4 * unit)
-  const taken: Array<Box> = [
-    firm(dotBox(cursor.x, cursor.y, 9 * unit)),
-    ...segmentBoxes(cursor.x, cursor.y, cursor.x, bottom, 4 * unit),
-    ...segmentBoxes(left, cursor.y, cursor.x, cursor.y, 4 * unit),
-    ...(showCurve
-      ? sweep.map((t) =>
-          dotBox(x(qFunc(t)), y(qFunc(t - separation)), 4 * unit),
-        )
-      : trail.map((alpha) =>
-          dotBox(
-            x(alpha),
-            y(qFunc(thresholdForBudget(alpha) - separation)),
-            4 * unit,
-          ),
-        )),
-    ...(ghost === null
-      ? []
-      : sweep.map((t) => dotBox(x(qFunc(t)), y(qFunc(t - ghost)), 3 * unit))),
-    ...(old === null
-      ? []
-      : [
-          firm(dotBox(x(old.pfa), y(old.pd), 7 * unit)),
-          ...segmentBoxes(
-            x(old.pfa),
-            y(old.pd),
-            cursor.x,
-            cursor.y,
-            4 * unit,
-          ).map(firm),
-        ]),
-    ...(showTangent ? lineBoxes(tangent).map(firm) : []),
-    ...lineBoxes(isoHere),
-    ...lineBoxes(isoBest),
-    ...(weighing ? [firm(dotBox(x(best.pfa), y(best.pd), 7 * unit))] : []),
-  ]
-  const place = (candidates: ReadonlyArray<Spot>, chars: number): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.right - 4 * unit,
-      y: frame.bottom - 6 * unit,
-      anchor: 'end',
-    })
-    taken.push(firm(padded(textBox(spot, chars, text), 3 * unit)))
-    return spot
-  }
-  const beside = (px: number, py: number, gap: number) =>
-    [1, 2.2, 3.4, 4.8, 6.4, 8.2].flatMap((r) =>
-      around(px, py, r * gap * unit, text),
-    )
-  const hereName = `you: ${formatPercentValue(point.pfa)}, ${formatPercentValue(point.pd)}`
-  const hereSpot = place(beside(cursor.x, cursor.y, 12), hereName.length)
-  const slopeName = `slope ${formatNumber(slope, 2)}`
-  const slopeSpot = showTangent
-    ? place(beside(tangent.x2, tangent.y2, 10), slopeName.length)
-    : null
-  const gainName =
-    old === null
-      ? ''
-      : `+${formatNumber((point.pd - old.pd) * 100, 1)} points caught`
-  const gainSpot =
-    comparing && old !== null
-      ? place(beside(cursor.x, (cursor.y + y(old.pd)) / 2, 14), gainName.length)
-      : null
-  const bestName = `least error ${formatPercentValue(weightedErrors(bestThreshold, separation, prior).total)}`
-  const bestSpot = weighing
-    ? place(beside(x(best.pfa), y(best.pd), 12), bestName.length)
-    : null
+  // Nothing is named inside the square. The point stands anywhere on the
+  // curve with its two dashed lines, and the tangent, the lines of equal
+  // error and the rise of the point reach every place beside it, so no name
+  // there stays clear. What the learner reads off the plane and what a
+  // comparison draws in it are named on the row over the square, each in
+  // the colour of its mark.
+  const spent = formatPercentValue(point.pfa)
+  const caught = formatPercentValue(point.pd)
+  const rise = old === null ? '' : signedNumber((point.pd - old.pd) * 100, 1)
+  const leastError = formatPercentValue(
+    weightedErrors(bestThreshold, separation, prior).total,
+  )
+  const comparedNames = !comparing
+    ? []
+    : scene === 'spend'
+      ? [`slope ${formatNumber(slope, 2)}`]
+      : scene === 'energy'
+        ? old === null
+          ? []
+          : [`${rise} points caught`, `${rise} points`]
+        : [`least error ${leastError}`, `least ${leastError}`]
+  const names = rocNames(
+    layout,
+    unit,
+    [`you: ${spent}, ${caught}`, `${spent}, ${caught}`],
+    comparedNames,
+  )
+  // The same comparison, for a reader who does not see the row.
+  const compared = !comparing
+    ? ''
+    : scene === 'spend'
+      ? ` The slope of the curve there is ${formatNumber(slope, 2)}.`
+      : scene === 'energy'
+        ? old === null
+          ? ''
+          : ` With ${String(OPENING_SAMPLES)} samples the same budget caught ${formatPercentValue(old.pd)}.`
+        : ` The least error, ${leastError}, is at ${formatPercentValue(best.pfa)} of false alarms and ${formatPercentValue(best.pd)} of detections.`
 
   return (
     <Plot
       viewW={layout.width}
       viewH={layout.height}
-      ariaLabel={`Detections against false alarms. You are at ${formatPercentValue(point.pfa)} of false alarms and ${formatPercentValue(point.pd)} of detections.`}
+      ariaLabel={`Detections against false alarms. You are at ${spent} of false alarms and ${caught} of detections.${compared}`}
       dragArea={{ x: left, y: bottom - size, width: size, height: size }}
       onDragPoint={(px) => {
         onBudget(rocBudget(layout, px))
@@ -898,7 +860,7 @@ function RocPlot({
                   strokeWidth={1}
                 />
                 <text
-                  x={left - 6}
+                  x={left - layout.numbers}
                   y={y(tick) + 3 * unit}
                   textAnchor="end"
                   stroke="none"
@@ -921,11 +883,32 @@ function RocPlot({
       </text>
       <text
         x={left}
-        y={bottom - size - 8}
+        y={layout.title}
         className="fill-detection font-mono plot-text-xs"
       >
         ↑ detections caught
       </text>
+      {names.reading === null ? null : (
+        <text
+          x={names.reading.spot.x}
+          y={names.reading.spot.y}
+          textAnchor={names.reading.spot.anchor}
+          className="fill-cursor font-mono plot-text-xs"
+        >
+          {names.reading.text}
+        </text>
+      )}
+      {names.compared === null ? null : (
+        <text
+          data-layer="comparison"
+          x={names.compared.spot.x}
+          y={names.compared.spot.y}
+          textAnchor={names.compared.spot.anchor}
+          className="fill-detection font-mono plot-text-xs"
+        >
+          {names.compared.text}
+        </text>
+      )}
       {/* The two areas of the other plot, carried to the two axes. */}
       <line
         x1={cursor.x}
@@ -981,51 +964,10 @@ function RocPlot({
         data-mark="point"
         cx={cursor.x}
         cy={cursor.y}
-        r={6}
+        r={POINT_RADIUS}
         className="fill-cursor stroke-card [r:calc(6px*var(--plot-px,1))]"
-        strokeWidth={1.5}
+        strokeWidth={POINT_RIM}
       />
-      {slopeSpot === null ? null : (
-        <text
-          data-layer="comparison"
-          x={slopeSpot.x}
-          y={slopeSpot.y}
-          textAnchor={slopeSpot.anchor}
-          className="plot-halo fill-detection font-mono plot-text-sm"
-        >
-          {slopeName}
-        </text>
-      )}
-      {gainSpot === null ? null : (
-        <text
-          data-layer="comparison"
-          x={gainSpot.x}
-          y={gainSpot.y}
-          textAnchor={gainSpot.anchor}
-          className="plot-halo fill-detection font-mono plot-text-sm"
-        >
-          {gainName}
-        </text>
-      )}
-      {bestSpot === null ? null : (
-        <text
-          data-layer="comparison"
-          x={bestSpot.x}
-          y={bestSpot.y}
-          textAnchor={bestSpot.anchor}
-          className="plot-halo fill-detection font-mono plot-text-sm"
-        >
-          {bestName}
-        </text>
-      )}
-      <text
-        x={hereSpot.x}
-        y={hereSpot.y}
-        textAnchor={hereSpot.anchor}
-        className="plot-halo fill-cursor font-mono plot-text-sm"
-      >
-        {hereName}
-      </text>
     </Plot>
   )
 }

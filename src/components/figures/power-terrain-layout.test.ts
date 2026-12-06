@@ -6,6 +6,8 @@ import {
   REACH,
   TERRAIN_NARROW,
   TERRAIN_WIDE,
+  VECTOR_RADIUS,
+  VECTOR_RIM,
   clampLength,
   curveAxisTitleY,
   curveX,
@@ -20,6 +22,7 @@ import {
 } from '@/components/figures/power-terrain-layout.ts'
 import {
   LARGEST_UNIT,
+  ascent,
   cells,
   descent,
   hits,
@@ -188,5 +191,37 @@ describe.each([
         }
       }
     }
+  })
+})
+
+describe.each([
+  ['narrow', TERRAIN_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', TERRAIN_NARROW, 1.06],
+] as const)('the numbers under the %s plane', (_name, layout, unit) => {
+  const bottom = layout.top + layout.size
+
+  it('stand under the mark of the longest filter, pointing straight down', () => {
+    const foot = terrainPoint(layout, [0, -LENGTH_MAX])
+    const reach = VECTOR_RADIUS * unit + VECTOR_RIM / 2
+    // The mark does cross the lower side of the window there.
+    expect(foot.y + reach).toBeGreaterThan(bottom)
+    expect(bottom + layout.numbers - ascent(10, unit)).toBeGreaterThanOrEqual(
+      foot.y + reach,
+    )
+  })
+
+  it('leave the name of the axis a line of its own under them', () => {
+    expect(bottom + layout.numbers + descent(10, unit)).toBeLessThanOrEqual(
+      terrainAxisTitleY(layout, unit) - ascent(10, unit),
+    )
+  })
+})
+
+describe('the numbers under the wide plane', () => {
+  it('stand where the shared axis writes them', () => {
+    expect(TERRAIN_WIDE.numbers).toBe(14)
+    expect(terrainAxisTitleY(TERRAIN_WIDE, 1)).toBe(
+      TERRAIN_WIDE.top + TERRAIN_WIDE.size + 28,
+    )
   })
 })

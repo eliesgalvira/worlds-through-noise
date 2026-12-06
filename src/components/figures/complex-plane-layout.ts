@@ -50,9 +50,18 @@ export const COMPLEX_NARROW: ComplexLayout = {
   heightPlane: 350,
   left: 34,
   top: 20,
-  size: 290,
-  stripTop: 320,
+  size: 284,
+  stripTop: 322,
   stripBottom: 372,
+}
+
+/**
+ * Baseline of the title of the strip, between the plane and the strip. The
+ * draws reach the lower side of the plane, so on a small plot the title
+ * needs a whole line under it.
+ */
+export function stripTitleY(layout: ComplexLayout): number {
+  return layout.stripTop - 3
 }
 
 export function planeScale(layout: ComplexLayout): number {

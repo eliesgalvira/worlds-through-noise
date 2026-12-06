@@ -2,6 +2,20 @@ import { useId, useMemo, useState } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { SliderControl } from '@/components/SliderControl.tsx'
 import {
+  GAIN_MAX,
+  GAIN_NARROW,
+  GAIN_WIDE,
+  KNOB_RADIUS,
+  KNOB_RIM,
+  bandNames,
+  gainAt,
+  gainX,
+  knobLine,
+  powerY,
+} from '@/components/figures/cancel-knob-layout.ts'
+import type { GainLayout } from '@/components/figures/cancel-knob-layout.ts'
+import { uprightPath } from '@/components/figures/curve-names.ts'
+import {
   CONTEXT_OPACITY,
   clamp,
   formatNumber,
@@ -12,6 +26,7 @@ import {
   clearSpot,
   dotBox,
   firm,
+  padded,
   pathBoxes,
   segmentBoxes,
   widestLabelMetrics,
@@ -60,10 +75,7 @@ const SCENES: ReadonlyArray<{ readonly id: Scene; readonly label: string }> = [
 /** Samples of the one recording every gain and every leak is tried on. */
 const SAMPLES = 300
 const SEED = 9
-const GAIN_MAX = 2
 const GAIN_STEP = 0.01
-/** The gain panel shows powers up to this. No gain in range exceeds 2. */
-const POWER_MAX = 2.1
 /** Peak of what microphone 1 hears: the first strip is sized to hold it. */
 const MIX_PEAK = 3.8
 /** Gains closer than this leave one dot on the trail. */
@@ -321,40 +333,6 @@ function WavePlot({ layout, scene, output }: WavePlotProps) {
   )
 }
 
-type GainLayout = {
-  readonly width: number
-  readonly height: number
-  readonly left: number
-  readonly right: number
-  readonly top: number
-  readonly bottom: number
-  /** Baselines of the two rows of names above the panel. */
-  readonly rowA: number
-  readonly rowB: number
-}
-
-const GAIN_WIDE: GainLayout = {
-  width: 300,
-  height: 330,
-  left: 30,
-  right: 292,
-  top: 48,
-  bottom: 288,
-  rowA: 16,
-  rowB: 35,
-}
-
-const GAIN_NARROW: GainLayout = {
-  width: 340,
-  height: 250,
-  left: 28,
-  right: 332,
-  top: 50,
-  bottom: 204,
-  rowA: 15,
-  rowB: 35,
-}
-
 type GainPlotProps = {
   readonly layout: GainLayout
   readonly gain: number
@@ -390,9 +368,8 @@ function GainPlot({
   const [unit, setUnit] = useState(1)
   const text = widestLabelMetrics(11, unit)
   const { left, right, top, bottom, rowA, rowB } = layout
-  const xOf = (h: number) => left + (h / GAIN_MAX) * (right - left)
-  const yOf = (p: number) =>
-    bottom - (Math.min(p, POWER_MAX) / POWER_MAX) * (bottom - top)
+  const xOf = (h: number) => gainX(layout, h)
+  const yOf = (p: number) => powerY(layout, p)
   const grid = Array.from({ length: 101 }, (_, i) => (i / 100) * GAIN_MAX)
   const hammerOf = (h: number) => cancellerGains(h, leak).hammer ** 2
   const totalOf = (h: number) => cancellerGains(h, leak).power
@@ -400,9 +377,17 @@ function GainPlot({
   const apart = xOf(best) - xOf(1) > 2
 
   const cursor = { x: xOf(gain), y: yOf(power) }
+  // Each band is named inside itself, where the knob cannot reach, and the
+  // line that drops from the knob leaves out the name it would cross.
+  const bands = bandNames(layout, unit)
+  const whole: ReadonlyArray<readonly [number, number]> = [[cursor.y, bottom]]
+  const drop = comparing
+    ? knobLine(layout, unit, cursor, [bands.hammer, bands.music])
+    : whole
   // The knob is named only where its name touches nothing: no guide, no
-  // curve and no dot of its own trail. Once a comparison is drawn around it
-  // the name may find no such place, and its mark still says what it is.
+  // curve, no name of a band and no dot of its own trail. Once a comparison
+  // is drawn around it the name may find no such place, and its mark still
+  // says what it is.
   const frame: Box = {
     left: left + 2,
     top,
@@ -424,6 +409,8 @@ function GainPlot({
             grid.map((h) => [xOf(h), yOf(hammerOf(h))]),
             4 * unit,
           ),
+          padded(bands.hammer.box, 3 * unit),
+          padded(bands.music.box, 3 * unit),
         ]
       : trail.map((point) =>
           dotBox(xOf(point.gain), yOf(point.power), 3 * unit),
@@ -454,7 +441,7 @@ function GainPlot({
               height: bottom - top,
             },
             onDragPoint: (x: number) => {
-              onGain(((x - left) / (right - left)) * GAIN_MAX)
+              onGain(gainAt(layout, x))
             },
             handle: {
               x: cursor.x,
@@ -506,18 +493,18 @@ function GainPlot({
             strokeWidth={2}
           />
           <text
-            x={xOf(0.07)}
-            y={yOf(hammerOf(0.07) * 0.4)}
-            className="fill-false-alarm font-mono plot-text-sm"
+            x={bands.hammer.spot.x}
+            y={bands.hammer.spot.y}
+            className="fill-false-alarm font-mono plot-text-xs"
           >
-            B²
+            {bands.hammer.text}
           </text>
           <text
-            x={xOf(0.07)}
-            y={yOf(hammerOf(0.07) + (totalOf(0.07) - hammerOf(0.07)) * 0.4)}
-            className="fill-truth font-mono plot-text-sm"
+            x={bands.music.spot.x}
+            y={bands.music.spot.y}
+            className="fill-truth font-mono plot-text-xs"
           >
-            A²
+            {bands.music.text}
           </text>
           <line
             x1={xOf(1)}
@@ -596,6 +583,7 @@ function GainPlot({
       />
       <AxisTicksY
         x={left}
+        gap={layout.numbers}
         ticks={[0, 1, 2].map((p) => ({ y: yOf(p), label: String(p) }))}
       />
       {/* The numbers sit a little lower than usual: the knob can rest on
@@ -630,11 +618,9 @@ function GainPlot({
       >
         gain h, the share of mic 2 subtracted
       </text>
-      <line
-        x1={cursor.x}
-        y1={cursor.y}
-        x2={cursor.x}
-        y2={bottom}
+      <path
+        d={uprightPath(cursor.x, drop)}
+        fill="none"
         className="stroke-cursor"
         strokeWidth={1}
         opacity={0.5}
@@ -643,9 +629,9 @@ function GainPlot({
         data-mark="knob"
         cx={cursor.x}
         cy={cursor.y}
-        r={6}
+        r={KNOB_RADIUS}
         className="fill-cursor stroke-card [r:calc(6px*var(--plot-px,1))]"
-        strokeWidth={1.5}
+        strokeWidth={KNOB_RIM}
       />
       {locked || knobLabel === null ? null : (
         <text

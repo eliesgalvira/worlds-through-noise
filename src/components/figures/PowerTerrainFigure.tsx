@@ -26,6 +26,8 @@ import {
   REACH,
   TERRAIN_NARROW,
   TERRAIN_WIDE,
+  VECTOR_RADIUS,
+  VECTOR_RIM,
   clampLength,
   curveAxisTitleY,
   curveX,
@@ -503,6 +505,7 @@ function TerrainPlot({
       />
       <AxisTicks
         y={bottom}
+        labelY={layout.numbers}
         ticks={[-1, 0, 1].map((tick) => ({
           x: at([tick, 0]).x,
           label: String(tick).replace('-', '−'),
@@ -595,9 +598,9 @@ function TerrainPlot({
         data-mark="vector"
         cx={p.x}
         cy={p.y}
-        r={6.5}
+        r={VECTOR_RADIUS}
         className="fill-cursor stroke-card [r:calc(6.5px*var(--plot-px,1))]"
-        strokeWidth={1.5}
+        strokeWidth={VECTOR_RIM}
       />
       {keys.length > 0 ? (
         <g data-layer="comparison">

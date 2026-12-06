@@ -9,6 +9,7 @@ import {
   WIDE_UNIT,
   cutoffStretches,
   headRows,
+  patientsNote,
   pileNameY,
   pilesCutoff,
   pilesX,
@@ -245,5 +246,53 @@ describe.each([
     }
     // Between the two piles the line meets no name and runs whole.
     expect(whole).toBeGreaterThan(0)
+  })
+})
+
+describe.each([
+  ['wide', PILES_WIDE, WIDE_UNIT],
+  ['narrow', PILES_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', PILES_NARROW, 1.06],
+] as const)('what the %s plot says of its patients', (_name, layout, unit) => {
+  const text = widestLabelMetrics(11, unit)
+  const days = Array.from({ length: DAYS_MAX }, (_, index) => index + 1)
+
+  it('ends inside the plot for every number of days', () => {
+    for (const n of days) {
+      const note = patientsNote(layout, 40, n, text)
+      expect(layout.left + note.length * text.charWidth).toBeLessThanOrEqual(
+        layout.width - 2,
+      )
+    }
+  })
+
+  it('says how many patients and how many days in every wording', () => {
+    expect(patientsNote(layout, 40, 1, text)).toBe(
+      '40 patients, one reading each',
+    )
+    for (const n of days.slice(1)) {
+      const note = patientsNote(layout, 40, n, text)
+      expect(note.startsWith('40 patients, ')).toBe(true)
+      expect(note.endsWith(`average of ${String(n)} days`)).toBe(true)
+    }
+  })
+})
+
+describe('what the plot says of its patients, by size', () => {
+  it('is said in full wherever the plot has room for it', () => {
+    for (const [layout, unit] of [
+      [PILES_WIDE, WIDE_UNIT],
+      [PILES_NARROW, 1.06],
+    ] as const) {
+      expect(patientsNote(layout, 40, 9, widestLabelMetrics(11, unit))).toBe(
+        '40 patients, each the average of 9 days',
+      )
+    }
+  })
+
+  it('takes fewer words on a phone 320 px wide', () => {
+    expect(
+      patientsNote(PILES_NARROW, 40, 9, widestLabelMetrics(11, LARGEST_UNIT)),
+    ).toBe('40 patients, average of 9 days')
   })
 })

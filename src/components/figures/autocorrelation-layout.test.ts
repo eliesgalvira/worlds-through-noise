@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import {
   LAG_NARROW,
   LAG_WIDE,
+  PROBE_RADIUS,
+  PROBE_RIM,
   RECORD_NARROW,
   RECORD_WIDE,
   SPECTRUM_NARROW,
@@ -15,11 +17,13 @@ import {
   slotWidth,
   slotX,
   spectrumAxisTitleY,
+  spectrumNumbersY,
   spectrumRows,
   spectrumY,
 } from '@/components/figures/autocorrelation-layout.ts'
 import {
   LARGEST_UNIT,
+  ascent,
   descent,
   hits,
   overMark,
@@ -309,3 +313,25 @@ describe.each([
     ])
   })
 })
+
+describe.each([
+  ['wide', SPECTRUM_WIDE, 1],
+  ['narrow', SPECTRUM_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', SPECTRUM_NARROW, 1.06],
+] as const)(
+  'the numbers of the frequency axis of the %s spectrum',
+  (_name, layout, unit) => {
+    it('stand under the probe when a sum of zero rests it on the axis', () => {
+      const reach = PROBE_RADIUS * unit + PROBE_RIM / 2
+      expect(
+        spectrumNumbersY(layout, unit) - ascent(10, unit),
+      ).toBeGreaterThanOrEqual(layout.bottom + reach)
+    })
+
+    it('leave the name of the axis a line of its own under them', () => {
+      expect(
+        spectrumNumbersY(layout, unit) + descent(10, unit),
+      ).toBeLessThanOrEqual(spectrumAxisTitleY(layout, unit) - ascent(10, unit))
+    })
+  },
+)

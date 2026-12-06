@@ -6,6 +6,10 @@
  * the line of the best gain in the walk.
  */
 import { clamp } from '@/components/figures/figure-utils.ts'
+import {
+  descent,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
 
 /** Gains shown, and where the ball may be held. */
 export const GAIN_RANGE = { min: -0.3, max: 2.3 } as const
@@ -238,4 +242,36 @@ export function bowlHeightFor(layout: ParabolaLayout, width: number): number {
     ((width / 2) * (GAIN_RANGE.max - GAIN_RANGE.min)) /
     (layout.right - layout.left)
   return powerY(layout, 1 + reach * reach)
+}
+
+/**
+ * The name of the chord that marks the mean error power of a walk, and the
+ * baseline it stands on: over the chord, inside the curve, or under it when
+ * the chord is too close to the top of the plot to leave room. It is said
+ * in the first of the wordings given that fits inside the curve at that
+ * height, so the curve never runs through its ends.
+ */
+export function chordName(
+  layout: ParabolaLayout,
+  unit: number,
+  chordY: number,
+  ballY: number,
+  wordings: ReadonlyArray<string>,
+): { readonly text: string; readonly y: number } {
+  const text = widestLabelMetrics(10, unit)
+  const placed = wordings.map((wording) => {
+    const width = wording.length * text.charWidth
+    const over = Math.min(
+      bowlHeightFor(layout, width + 16) - 0.2 * text.height,
+      chordY - 6 * unit,
+      ballY - 10 * unit - 0.2 * text.height,
+    )
+    const y = over >= layout.top + 12 * unit ? over : chordY + 15 * unit
+    // The curve is narrowest at the foot of the name.
+    const inside = bowlInterior(layout, y + descent(10, unit))
+    const room = inside === null ? 0 : inside.right - inside.left
+    return { text: wording, y, fits: room >= width + 8 * unit }
+  })
+  const chosen = placed.find((entry) => entry.fits) ?? placed.at(-1)
+  return { text: chosen?.text ?? '', y: chosen?.y ?? chordY }
 }

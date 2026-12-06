@@ -28,6 +28,11 @@ export type LibraryLayout = {
   readonly names: number
   readonly top: number
   readonly bottom: number
+  /**
+   * How far left of the upright axis its numbers end. The knob of the page
+   * rests in the corner of the two axes at page 0, beside the lowest one.
+   */
+  readonly numbers: number
 }
 
 export const LIBRARY_WIDE: LibraryLayout = {
@@ -39,6 +44,7 @@ export const LIBRARY_WIDE: LibraryLayout = {
   names: 35,
   top: 42,
   bottom: 280,
+  numbers: 6,
 }
 
 export const LIBRARY_NARROW: LibraryLayout = {
@@ -50,7 +56,15 @@ export const LIBRARY_NARROW: LibraryLayout = {
   names: 37,
   top: 44,
   bottom: 242,
+  numbers: 11,
 }
+
+/** The values the upright axis of the library is numbered at. */
+export const VALUE_TICKS: ReadonlyArray<number> = [4, 2, 0, -2, -4]
+/** Radius of the knob of the page, in pixels of the screen. */
+export const PAGE_KNOB_RADIUS = 6.5
+/** Width of the rim around it, in viewBox units. */
+export const PAGE_KNOB_RIM = 1.5
 
 /** The most viewBox units one CSS pixel spans where the wide layout is drawn. */
 export const WIDE_UNIT = 1.15

@@ -15,13 +15,18 @@ import {
   planePoint,
   planeScale,
   realHistogram,
+  stripTitleY,
   stripY,
   turnAxisTitleY,
   turnDegrees,
   turnX,
   turnY,
 } from '@/components/figures/complex-plane-layout.ts'
-import { LARGEST_UNIT, descent } from '@/components/figures/label-layout.ts'
+import {
+  LARGEST_UNIT,
+  ascent,
+  descent,
+} from '@/components/figures/label-layout.ts'
 import { turn } from '@/domain/math/complex-cloud.ts'
 
 describe.each([
@@ -148,3 +153,22 @@ describe('the title of the axis of the turn', () => {
     ).toBeLessThanOrEqual(layout.height - 1)
   })
 })
+
+describe.each([
+  ['narrow', COMPLEX_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', COMPLEX_NARROW, 1.06],
+] as const)(
+  'the title of the strip under the %s plane',
+  (_name, layout, unit) => {
+    it('stands on a line of its own, under the lowest draw the plane shows', () => {
+      expect(stripTitleY(layout) - ascent(10, unit)).toBeGreaterThanOrEqual(
+        layout.top + layout.size + unit,
+      )
+    })
+
+    it('stands over the strip it names', () => {
+      expect(stripTitleY(layout)).toBeLessThan(layout.stripTop)
+      expect(layout.stripBottom - layout.stripTop).toBeGreaterThanOrEqual(48)
+    })
+  },
+)

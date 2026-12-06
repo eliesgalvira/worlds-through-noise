@@ -21,6 +21,12 @@ export type TerrainLayout = {
   readonly top: number
   /** Side of the square window, in viewBox units. */
   readonly size: number
+  /**
+   * Baseline of the numbers of the horizontal axis, under the window. The
+   * longest filter, pointing straight down, puts its mark across the lower
+   * side, and on a small plot the mark reaches further than on a large one.
+   */
+  readonly numbers: number
 }
 
 export const TERRAIN_WIDE: TerrainLayout = {
@@ -30,6 +36,7 @@ export const TERRAIN_WIDE: TerrainLayout = {
   keys: 15,
   top: 42,
   size: 292,
+  numbers: 14,
 }
 
 export const TERRAIN_NARROW: TerrainLayout = {
@@ -38,12 +45,18 @@ export const TERRAIN_NARROW: TerrainLayout = {
   left: 36,
   keys: 14,
   top: 41,
-  size: 284,
+  size: 278,
+  numbers: 20,
 }
+
+/** Radius of the mark of the filter, in pixels of the screen. */
+export const VECTOR_RADIUS = 6.5
+/** Width of the rim around it, in viewBox units. */
+export const VECTOR_RIM = 1.5
 
 /** Baseline of the title of the horizontal axis, under its numbers. */
 export function terrainAxisTitleY(layout: TerrainLayout, unit: number): number {
-  return layout.top + layout.size + 15 + 13 * unit
+  return layout.top + layout.size + layout.numbers + 1 + 13 * unit
 }
 
 /** The window shows ±REACH on both weights. */

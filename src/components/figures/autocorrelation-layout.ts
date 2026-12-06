@@ -184,7 +184,7 @@ export type SpectrumLayout = {
 
 export const SPECTRUM_WIDE: SpectrumLayout = {
   width: 640,
-  height: 204,
+  height: 211,
   left: 40,
   right: 628,
   heading: 15,
@@ -196,7 +196,7 @@ export const SPECTRUM_WIDE: SpectrumLayout = {
 
 export const SPECTRUM_NARROW: SpectrumLayout = {
   width: 340,
-  height: 236,
+  height: 242,
   left: 30,
   right: 324,
   heading: 15,
@@ -204,6 +204,22 @@ export const SPECTRUM_NARROW: SpectrumLayout = {
   tone: 50,
   top: 60,
   bottom: 194,
+}
+
+/** Radius of the probe, in pixels of the screen. */
+export const PROBE_RADIUS = 6
+/** Width of the rim around it, in viewBox units. */
+export const PROBE_RIM = 1.5
+/**
+ * How far under the frequency axis its numbers start, before the room
+ * their own size takes. Where a sum is zero the probe rests on the axis, so
+ * the numbers go lower than under an axis no handle reaches.
+ */
+const SPECTRUM_NUMBERS = 12
+
+/** Baseline of the numbers of the frequency axis. */
+export function spectrumNumbersY(layout: SpectrumLayout, unit: number): number {
+  return layout.bottom + SPECTRUM_NUMBERS + 9 * unit
 }
 
 /**
@@ -254,7 +270,7 @@ export function spectrumAxisTitleY(
   layout: SpectrumLayout,
   unit: number,
 ): number {
-  return layout.bottom + 7 + 21 * unit
+  return layout.bottom + SPECTRUM_NUMBERS + 2 + 21 * unit
 }
 
 /** Where a frequency falls: −1/2 at the left edge, 1/2 at the right. */

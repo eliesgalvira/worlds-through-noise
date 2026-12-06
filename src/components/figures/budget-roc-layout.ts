@@ -2,9 +2,16 @@
  * Geometry of the budget figure, kept apart from its drawing so its
  * promises can be tested: the two piles share one axis in units of the
  * noise spread and one height scale, and the ROC plane is a square whose
- * two sides both run from 0 to 1.
+ * two sides both run from 0 to 1. Nothing is named inside that square: the
+ * point, its two lines and what a comparison draws can stand anywhere in
+ * it, so their names are read on a row over it.
  */
 import { clamp } from '@/components/figures/figure-utils.ts'
+import {
+  rowWithNote,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
+import type { RowName } from '@/components/figures/label-layout.ts'
 
 export type PilesLayout = {
   readonly width: number
@@ -85,6 +92,19 @@ export type RocLayout = {
   readonly left: number
   readonly bottom: number
   readonly size: number
+  /**
+   * Baselines of the two rows over the square, where nothing is drawn: what
+   * the learner reads off the plane beside what a comparison draws in it,
+   * then the name of the upright axis.
+   */
+  readonly names: number
+  readonly title: number
+  /**
+   * How far left of the upright axis its numbers end. With the smallest
+   * budget the point stands almost on that axis, at whatever height the
+   * samples put it.
+   */
+  readonly numbers: number
 }
 
 export const ROC_WIDE: RocLayout = {
@@ -93,14 +113,52 @@ export const ROC_WIDE: RocLayout = {
   left: 44,
   bottom: 302,
   size: 262,
+  names: 13,
+  title: 27,
+  numbers: 7,
 }
 
 export const ROC_NARROW: RocLayout = {
   width: 340,
   height: 330,
-  left: 46,
+  left: 56,
   bottom: 288,
-  size: 262,
+  size: 240,
+  names: 15.5,
+  title: 33.5,
+  numbers: 9,
+}
+
+/** Radius of the point the learner moves, in pixels of the screen. */
+export const POINT_RADIUS = 6
+/** Width of the rim around it, in viewBox units. */
+export const POINT_RIM = 1.5
+/** Font of the two rows over the square, in pixels of the screen. */
+export const ROC_ROW_PX = 10
+
+/**
+ * The row over the square: what the learner reads off the plane from its
+ * left end, and the name of what a comparison draws ending at its right
+ * end. Each comes in the wordings given, longest first, and the row takes
+ * the first pair that fits side by side.
+ */
+export function rocNames(
+  layout: RocLayout,
+  unit: number,
+  reading: ReadonlyArray<string>,
+  compared: ReadonlyArray<string>,
+): { readonly reading: RowName | null; readonly compared: RowName | null } {
+  const text = widestLabelMetrics(ROC_ROW_PX, unit)
+  const row = rowWithNote(
+    reading.map((wording) => [wording]),
+    compared,
+    4,
+    layout.width - 4,
+    layout.names,
+    2 * text.charWidth,
+    text,
+  )
+  return { reading: row.names[0] ?? null, compared: row.note }
 }
 
 export function rocX(layout: RocLayout, pfa: number): number {

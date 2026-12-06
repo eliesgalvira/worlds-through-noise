@@ -2,8 +2,10 @@ import { useId, useState } from 'react'
 import { SliderControl } from '@/components/SliderControl.tsx'
 import {
   COPIES,
+  FRAME_RISE,
   VOTE_NARROW,
   VOTE_WIDE,
+  barNames,
   countX,
   cutAt,
   cutX,
@@ -16,17 +18,7 @@ import {
   formatNumber,
   percentInMath,
 } from '@/components/figures/figure-utils.ts'
-import {
-  around,
-  firm,
-  padded,
-  pickSpot,
-  segmentBoxes,
-  spotCost,
-  textBox,
-  widestLabelMetrics,
-} from '@/components/figures/label-layout.ts'
-import type { Box, Spot } from '@/components/figures/label-layout.ts'
+import { widestLabelMetrics } from '@/components/figures/label-layout.ts'
 import {
   CompareButton,
   NextStepButton,
@@ -240,103 +232,13 @@ function VotePlot({
     (side) => side.to - side.from >= (side.name.length + 1) * text.charWidth,
   )
 
-  // The two sets of bars are named over their tallest bar.
-  const frame: Box = {
-    left: 2,
-    top: layout.sides + 6 * unit,
-    right: layout.width - 2,
-    bottom: base - 2,
-  }
-  const marks: ReadonlyArray<Box> = [
-    ...segmentBoxes(cx, top - 10, cx, base, 4 * unit).map(firm),
-    // The line of the cheapest cut is crossed only when no place is free.
-    ...(comparing
-      ? segmentBoxes(
-          cutX(layout, best),
-          top - 10,
-          cutX(layout, best),
-          base,
-          4 * unit,
-        )
-      : []),
-    ...bars.map((entry) =>
-      firm({
-        left: entry.x - 2 * unit,
-        top: base - entry.rise.height - (comparing ? 12 : 4) * unit,
-        right: entry.x + bar + 2 * unit,
-        bottom: base,
-      }),
-    ),
-    ...bars
-      .filter((entry) => entry.rise.cutOff)
-      .map((entry) =>
-        firm(
-          padded(
-            textBox(
-              { x: entry.x + bar / 2, y: top - 5 * unit, anchor: 'middle' },
-              4,
-              text,
-            ),
-            2 * unit,
-          ),
-        ),
-      ),
-  ]
-  const tallest = (values: ReadonlyArray<number>) =>
-    values.reduce((at, value, k) => (value > (values[at] ?? 0) ? k : at), 0)
-  // Beside the top of the tallest bar first, then anywhere free, nearest first.
-  const over = (k: number, side: -1 | 1, weight: number) => {
-    const x = countX(layout, k) + side * (bar / 2 + 1.5)
-    const y = base - weightRise(layout, weight).height
-    const rows = Math.floor((base - top - 10) / (14 * unit))
-    const anywhere = Array.from({ length: rows }, (_, row) =>
-      Array.from({ length: 2 * (COPIES + 1) + 1 }, (_, column): Spot => {
-        const at = left + (column * (right - left)) / (2 * (COPIES + 1))
-        return {
-          x: at,
-          y: top + (8 + 14 * row) * unit,
-          anchor: at < layout.width / 2 ? 'start' : 'end',
-        }
-      }),
-    )
-      .flat()
-      .sort(
-        (a, b) => Math.hypot(a.x - x, a.y - y) - Math.hypot(b.x - x, b.y - y),
-      )
-    return [
-      ...[1, 2, 3.2, 4.6].flatMap((r) => around(x, y, r * 11 * unit, text)),
-      ...anywhere,
-    ]
-  }
-  const zeroAt = tallest(weights.zero)
-  const oneAt = tallest(weights.one)
-  // Each set of bars is named beside its tallest bar. Where a name has no
-  // clear place, as on a small plot with tall bars, shorter ones take the
-  // place of both.
-  const nameBars = (zeroName: string, oneName: string) => {
-    const taken = [...marks]
-    let crowded = false
-    const place = (candidates: ReadonlyArray<Spot>, name: string): Spot => {
-      const spot = pickSpot(candidates, name.length, taken, frame, text, {
-        x: frame.left + 2 * unit,
-        y: frame.top + 12 * unit,
-        anchor: 'start',
-      })
-      crowded ||= spotCost(spot, name.length, taken, frame, text) > 0
-      taken.push(firm(padded(textBox(spot, name.length, text), 3 * unit)))
-      return spot
-    }
-    const zeroSpot = place(
-      over(zeroAt, -1, weights.zero[zeroAt] ?? 0),
-      zeroName,
-    )
-    const oneSpot = place(over(oneAt, 1, weights.one[oneAt] ?? 0), oneName)
-    return { zeroName, oneName, zeroSpot, oneSpot, crowded }
-  }
-  const long = nameBars('a 0 was stored', 'a 1 was stored')
-  const { zeroName, oneName, zeroSpot, oneSpot } = long.crowded
-    ? nameBars('stored 0', 'stored 1')
-    : long
+  // The two sets of bars are named on a row of their own, under the names
+  // of the two sides. A bar of either colour can stand as tall as the frame
+  // at any count, and the two cuts cross the frame from top to bottom, so
+  // no place among the bars stays clear. Each name is in the colour of its
+  // bars, the blue one at the left end of the row and the amber one at the
+  // right end.
+  const stored = barNames(layout, unit)
 
   // The strip: what a cut pays, drawn under the place where the cut stands.
   const shown = cuts.filter((c) => comparing || c === cut || tried.includes(c))
@@ -374,9 +276,9 @@ function VotePlot({
       {/* The counts read as 1 stand on a tinted ground. */}
       <rect
         x={cx}
-        y={top - 10}
+        y={top - FRAME_RISE}
         width={Math.max(right - cx, 0)}
-        height={base - top + 10}
+        height={base - top + FRAME_RISE}
         className="fill-foreground"
         opacity={0.045}
       />
@@ -459,20 +361,20 @@ function VotePlot({
         </text>
       </g>
       <text
-        x={zeroSpot.x}
-        y={zeroSpot.y}
-        textAnchor={zeroSpot.anchor}
-        className="plot-halo fill-h0 font-mono plot-text-sm"
+        x={stored.zero.spot.x}
+        y={stored.zero.spot.y}
+        textAnchor={stored.zero.spot.anchor}
+        className="fill-h0 font-mono plot-text-sm"
       >
-        {zeroName}
+        {stored.zero.text}
       </text>
       <text
-        x={oneSpot.x}
-        y={oneSpot.y}
-        textAnchor={oneSpot.anchor}
-        className="plot-halo fill-h1-ink font-mono plot-text-sm"
+        x={stored.one.spot.x}
+        y={stored.one.spot.y}
+        textAnchor={stored.one.spot.anchor}
+        className="fill-h1-ink font-mono plot-text-sm"
       >
-        {oneName}
+        {stored.one.text}
       </text>
       {/* The cheapest cut, in the bars and again over its place in the strip. */}
       {comparing ? (
@@ -484,7 +386,7 @@ function VotePlot({
         >
           <line
             x1={cutX(layout, best)}
-            y1={top - 10}
+            y1={top - FRAME_RISE}
             x2={cutX(layout, best)}
             y2={base}
           />
@@ -498,7 +400,7 @@ function VotePlot({
       ) : null}
       <line
         x1={cx}
-        y1={top - 10}
+        y1={top - FRAME_RISE}
         x2={cx}
         y2={base}
         className="stroke-threshold"

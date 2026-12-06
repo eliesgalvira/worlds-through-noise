@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BAR_NAMES,
   COPIES,
+  FRAME_RISE,
   RISK_FULL,
+  VOTE_NAME_PX,
   VOTE_NARROW,
   VOTE_WIDE,
   WEIGHT_FULL,
+  barNames,
   countX,
   cutAt,
   cutX,
@@ -12,6 +16,13 @@ import {
   slotWidth,
   weightRise,
 } from '@/components/figures/bit-vote-layout.ts'
+import {
+  LARGEST_UNIT,
+  ascent,
+  cells,
+  descent,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
 import { cheapestCut, voteRisks, voteWeights } from '@/domain/math/vote.ts'
 import type { VoteModel } from '@/domain/math/vote.ts'
 
@@ -111,5 +122,49 @@ describe.each([
     expect(layout.riskTop).toBeGreaterThan(layout.counts + 30)
     expect(layout.riskNumbers).toBeGreaterThan(layout.riskBase + 10)
     expect(layout.riskNumbers).toBeLessThanOrEqual(layout.height - 8)
+  })
+})
+
+describe.each([
+  ['wide', VOTE_WIDE, 1.06],
+  ['narrow', VOTE_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', VOTE_NARROW, 1.06],
+] as const)('the names of the bars in the %s vote', (_name, layout, unit) => {
+  const text = widestLabelMetrics(VOTE_NAME_PX, unit)
+  const names = barNames(layout, unit)
+
+  it('stand on a row of their own, under the names of the two sides', () => {
+    expect(layout.sides + descent(VOTE_NAME_PX, unit)).toBeLessThanOrEqual(
+      layout.names - ascent(VOTE_NAME_PX, unit),
+    )
+    expect(names.zero.spot.y).toBe(layout.names)
+    expect(names.one.spot.y).toBe(layout.names)
+  })
+
+  it('stand over everything the bars and the two cuts can reach', () => {
+    const foot = layout.names + descent(VOTE_NAME_PX, unit)
+    // The frame of the bars, where the lines of the two cuts start.
+    expect(foot + 2 * unit).toBeLessThanOrEqual(layout.top - FRAME_RISE)
+    // The number over a bar that is cut off, one line of small text.
+    expect(foot + unit).toBeLessThanOrEqual(
+      layout.top - 5 * unit - ascent(10, unit),
+    )
+  })
+
+  it('say both names in full, each at its end of the row', () => {
+    expect([names.zero.text, names.one.text]).toEqual(BAR_NAMES[0])
+    const zeroEnd = names.zero.spot.x + cells(names.zero.text) * text.charWidth
+    const oneStart = names.one.spot.x - cells(names.one.text) * text.charWidth
+    expect(names.zero.spot.x).toBeGreaterThanOrEqual(2)
+    expect(names.one.spot.x).toBeLessThanOrEqual(layout.width - 2)
+    expect(oneStart - zeroEnd).toBeGreaterThanOrEqual(2 * text.charWidth)
+  })
+})
+
+describe('the names of the bars in a plot too small for them', () => {
+  it('take fewer words, the two together', () => {
+    const cramped = { ...VOTE_NARROW, left: 60, right: 280 }
+    const names = barNames(cramped, LARGEST_UNIT)
+    expect([names.zero.text, names.one.text]).toEqual(BAR_NAMES[1])
   })
 })

@@ -3,6 +3,8 @@ import { SliderControl } from '@/components/SliderControl.tsx'
 import {
   LAG_NARROW,
   LAG_WIDE,
+  PROBE_RADIUS,
+  PROBE_RIM,
   RECORD_NARROW,
   RECORD_WIDE,
   SPECTRUM_NARROW,
@@ -16,6 +18,7 @@ import {
   slotWidth,
   slotX,
   spectrumAxisTitleY,
+  spectrumNumbersY,
   spectrumRows,
   spectrumY,
 } from '@/components/figures/autocorrelation-layout.ts'
@@ -903,7 +906,7 @@ function SpectrumPlot({
             />
             <text
               x={x(f)}
-              y={layout.bottom + 5 + 9 * unit}
+              y={spectrumNumbersY(layout, unit)}
               textAnchor="middle"
               stroke="none"
               className="font-mono plot-text-xs"
@@ -963,9 +966,9 @@ function SpectrumPlot({
         data-mark="probe"
         cx={x(probe)}
         cy={y(here)}
-        r={6}
+        r={PROBE_RADIUS}
         className="fill-cursor stroke-card [r:calc(6px*var(--plot-px,1))]"
-        strokeWidth={1.5}
+        strokeWidth={PROBE_RIM}
       />
     </Plot>
   )

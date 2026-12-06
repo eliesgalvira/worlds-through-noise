@@ -325,3 +325,266 @@ export function pickSpot(
   }
   return best
 }
+
+/** A polyline as a chain of small boxes: every leg of it, end to end. */
+export function pathBoxes(
+  points: ReadonlyArray<readonly [number, number]>,
+  r: number,
+): Array<Box> {
+  const first = points[0]
+  if (first === undefined) {
+    return []
+  }
+  if (points.length === 1) {
+    return [dotBox(first[0], first[1], r)]
+  }
+  return points
+    .slice(1)
+    .flatMap((point, index) =>
+      segmentBoxes(
+        points[index]?.[0] ?? point[0],
+        points[index]?.[1] ?? point[1],
+        point[0],
+        point[1],
+        r,
+      ),
+    )
+}
+
+/**
+ * The outline of an ellipse as a chain of small boxes. Its half axes are
+ * `rx` and `ry`, and `turn` is the angle, in radians, that the SVG
+ * `rotate` of its drawing turns it by: clockwise on the screen.
+ */
+export function ellipseBoxes(
+  cx: number,
+  cy: number,
+  rx: number,
+  ry: number,
+  turn: number,
+  r: number,
+): Array<Box> {
+  const cos = Math.cos(turn)
+  const sin = Math.sin(turn)
+  // One box about every `r` units of the longer half axis.
+  const count = Math.max(
+    12,
+    Math.ceil((2 * Math.PI * Math.max(rx, ry)) / Math.max(r, 1e-6)),
+  )
+  return Array.from({ length: count }, (_, index) => {
+    const a = (index / count) * 2 * Math.PI
+    const px = rx * Math.cos(a)
+    const py = ry * Math.sin(a)
+    return dotBox(cx + px * cos - py * sin, cy + px * sin + py * cos, r)
+  })
+}
+
+/**
+ * The first candidate that stays in the frame and touches nothing taken, or
+ * nothing at all: for a name that would rather be left out than laid on a
+ * line or a mark.
+ */
+export function clearSpot(
+  candidates: ReadonlyArray<Spot>,
+  chars: number,
+  taken: ReadonlyArray<Box>,
+  frame: Box,
+  metrics: LabelMetrics,
+): Spot | null {
+  return (
+    candidates.find(
+      (spot) => spotCost(spot, chars, taken, frame, metrics) === 0,
+    ) ?? null
+  )
+}
+
+/**
+ * The stretches of an upright line from `from` down to `to` that stay out
+ * of the `bands` it would cross, each band the top and the bottom of a row
+ * of names: so the line strikes none of them out.
+ */
+export function clearStretches(
+  from: number,
+  to: number,
+  bands: ReadonlyArray<readonly [number, number]>,
+): Array<readonly [number, number]> {
+  const sorted = [...bands].sort((a, b) => a[0] - b[0])
+  const stretches: Array<readonly [number, number]> = []
+  let at = from
+  for (const [top, bottom] of sorted) {
+    if (bottom <= at || top >= to) {
+      continue
+    }
+    if (top > at) {
+      stretches.push([at, top])
+    }
+    at = Math.max(at, bottom)
+  }
+  if (to > at) {
+    stretches.push([at, to])
+  }
+  return stretches
+}
+
+/** The band a row of names takes around its baseline, with a little air. */
+export function rowBand(
+  baseline: number,
+  metrics: LabelMetrics,
+  air = 0,
+): readonly [number, number] {
+  return [
+    baseline - 0.8 * metrics.height - air,
+    baseline + 0.2 * metrics.height + air,
+  ]
+}
+
+export type RowName = { readonly text: string; readonly spot: Spot }
+
+/**
+ * Names set side by side on one row, from `from` on, in the first wording
+ * that fits before `to`. Each wording is the same names said in fewer
+ * words, an empty one left out. With no wording that fits it returns the
+ * last one, which a figure makes short enough for its smallest plot.
+ */
+export function rowOfNames(
+  wordings: ReadonlyArray<ReadonlyArray<string>>,
+  from: number,
+  to: number,
+  y: number,
+  gap: number,
+  metrics: LabelMetrics,
+): Array<RowName> {
+  const width = (names: ReadonlyArray<string>) => {
+    const shown = names.filter((name) => name !== '')
+    return (
+      shown.reduce(
+        (total, name) => total + cells(name) * metrics.charWidth,
+        0,
+      ) +
+      Math.max(shown.length - 1, 0) * gap
+    )
+  }
+  const names =
+    wordings.find((wording) => width(wording) <= to - from) ??
+    wordings.at(-1) ??
+    []
+  let x = from
+  return names.map((text): RowName => {
+    const spot: Spot = { x, y, anchor: 'start' }
+    if (text !== '') {
+      x += cells(text) * metrics.charWidth + gap
+    }
+    return { text, spot }
+  })
+}
+
+/**
+ * A row with names from `from` on and a note that ends at `to`. Both come
+ * in several wordings, and the row takes the first pair that fits side by
+ * side: the wordings of the names in turn, each with every wording of the
+ * note. With no names, or no note, the other has the row to itself.
+ */
+export function rowWithNote(
+  names: ReadonlyArray<ReadonlyArray<string>>,
+  notes: ReadonlyArray<string>,
+  from: number,
+  to: number,
+  y: number,
+  gap: number,
+  metrics: LabelMetrics,
+): { readonly names: Array<RowName>; readonly note: RowName | null } {
+  const width = (texts: ReadonlyArray<string>) =>
+    texts.reduce((total, text) => total + cells(text) * metrics.charWidth, 0) +
+    Math.max(texts.length - 1, 0) * gap
+  const nameWordings = names.length > 0 ? names : [[]]
+  const noteWordings = notes.length > 0 ? notes : ['']
+  const pairs = nameWordings.flatMap((wording) =>
+    noteWordings.map((note) => ({ wording, note })),
+  )
+  const chosen = pairs.find(
+    (pair) =>
+      width(pair.wording) +
+        (pair.note === '' ? 0 : cells(pair.note) * metrics.charWidth) +
+        (pair.wording.length > 0 && pair.note !== '' ? gap : 0) <=
+      to - from,
+  ) ??
+    pairs.at(-1) ?? { wording: [], note: '' }
+  return {
+    names: rowOfNames([chosen.wording], from, to, y, gap, metrics),
+    note:
+      chosen.note === ''
+        ? null
+        : { text: chosen.note, spot: { x: to, y, anchor: 'end' } },
+  }
+}
+
+/**
+ * Where a name that follows a mark sits on a row of its own: centred on the
+ * mark at `x`, and held inside the row from `from` to `to` near its ends.
+ */
+export function overMark(
+  x: number,
+  y: number,
+  chars: number,
+  from: number,
+  to: number,
+  metrics: LabelMetrics,
+): Spot {
+  const half = (chars * metrics.charWidth) / 2
+  const centre =
+    from + half > to - half
+      ? (from + to) / 2
+      : Math.min(Math.max(x, from + half), to - half)
+  return { x: centre, y, anchor: 'middle' }
+}
+
+/**
+ * Two readings set on one row on either side of a cutoff that stands at
+ * `x`. Each comes in a long and a short form, and takes the long one where
+ * it has room on its own side. Close to an end of the row the pair keeps
+ * its order and slides inward, as far as the frame needs, so one of the two
+ * may stand over the cutoff: the line of the cutoff leaves that row out.
+ */
+export function flankingPair(
+  x: number,
+  y: number,
+  gap: number,
+  frame: { readonly left: number; readonly right: number },
+  metrics: LabelMetrics,
+  before: readonly [string, string],
+  after: readonly [string, string],
+): { readonly before: SideName; readonly after: SideName } {
+  const width = (name: string) => name.length * metrics.charWidth
+  const left = x - gap - width(before[0]) >= frame.left ? before[0] : before[1]
+  const right = x + gap + width(after[0]) <= frame.right ? after[0] : after[1]
+  const clampTo = (value: number, low: number, high: number) =>
+    Math.min(Math.max(value, low), Math.max(low, high))
+  // The right edge of the first reading, and the left edge of the second.
+  const a = clampTo(
+    x - gap,
+    frame.left + width(left),
+    frame.right - width(right) - gap,
+  )
+  const b = clampTo(
+    x + gap,
+    frame.left + width(left) + gap,
+    frame.right - width(right),
+  )
+  return {
+    before: { text: left, spot: { x: a, y, anchor: 'end' } },
+    after: { text: right, spot: { x: b, y, anchor: 'start' } },
+  }
+}
+
+/**
+ * How many cells of the mono plot face a name may take. A glyph the face
+ * lacks, such as ∇, σ, an arrow or a dot, is set in another face and may
+ * run wider than a cell: it counts for a cell and a half.
+ */
+export function cells(text: string): number {
+  let count = 0
+  for (const char of text) {
+    count += (char.codePointAt(0) ?? 0) > 0xff ? 1.5 : 1
+  }
+  return count
+}

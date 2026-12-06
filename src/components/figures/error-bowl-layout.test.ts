@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
+  BOWL_VIEW,
+  FILTER_RANGE,
   PLANE,
   PLANE_BOTTOM,
+  PLANE_KEYS,
   PLANE_RIGHT,
   SIDE_FLAT,
   SIDE_WIDE,
@@ -13,7 +16,11 @@ import {
   sideView,
 } from '@/components/figures/error-bowl-layout.ts'
 import type { SideLayout } from '@/components/figures/error-bowl-layout.ts'
-import { labelMetrics } from '@/components/figures/label-layout.ts'
+import {
+  labelMetrics,
+  rowBand,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
 import {
   errorTriangle,
   identificationProblem,
@@ -59,16 +66,28 @@ describe('the filter plane', () => {
     expect(corner.y).toBeCloseTo(PLANE.top, 12)
   })
 
-  it('reads back the filter under a point, and holds it in the window', () => {
+  it('reads back the filter under a point, and holds it in its reach', () => {
     for (const [h0, h1] of FILTERS) {
       const taps = planeTaps(planePoint({ h0, h1 }))
       expect(taps.h0).toBeCloseTo(h0, 12)
       expect(taps.h1).toBeCloseTo(h1, 12)
     }
     expect(planeTaps({ x: -500, y: 5000 })).toEqual({
-      h0: TAP_RANGE.h0[0],
-      h1: TAP_RANGE.h1[0],
+      h0: FILTER_RANGE.h0[0],
+      h1: FILTER_RANGE.h1[0],
     })
+  })
+
+  it('keeps the mark of a filter off the numbers of both axes', () => {
+    // The mark is 6.5 px in radius with a rim, and a plot 360 units wide is
+    // drawn no smaller than 254 px: about 10 units at the most.
+    const mark = (6.5 + 0.75) * (360 / 254)
+    const corner = planePoint({
+      h0: FILTER_RANGE.h0[0],
+      h1: FILTER_RANGE.h1[0],
+    })
+    expect(corner.x - mark).toBeGreaterThanOrEqual(PLANE.left)
+    expect(corner.y + mark).toBeLessThanOrEqual(PLANE_BOTTOM)
   })
 
   it('keeps the silent filter and the true system in view', () => {
@@ -221,5 +240,36 @@ describe('printedSplit', () => {
 
   it('never prints a negative excess', () => {
     expect(printedSplit(0.2499999, 0.25, 2).excess).toBe('0.00')
+  })
+})
+
+describe('the row over the filter plane', () => {
+  // The plane is drawn no smaller than 254 px wide, on a phone 320 px wide.
+  const unit = BOWL_VIEW.width / 254
+  const small = widestLabelMetrics(10, unit)
+
+  it('stands over the title of the upright axis, which stands over the plane', () => {
+    const keys = rowBand(PLANE_KEYS, small)
+    const title = rowBand(PLANE.top - 9, small)
+    expect(keys[0]).toBeGreaterThanOrEqual(0)
+    // The name of the bottom ends in a subscript, which hangs under its line.
+    expect(keys[1] + 0.25 * 10 * unit).toBeLessThanOrEqual(title[0] + 1)
+    expect(title[1]).toBeLessThanOrEqual(PLANE.top)
+  })
+
+  it('holds the names of the bottom and of the true system side by side', () => {
+    const cellsWide = 13 + 2 + '○ true system c'.length + 0.5
+    expect(PLANE.left + cellsWide * small.charWidth).toBeLessThanOrEqual(
+      BOWL_VIEW.width - 2,
+    )
+  })
+
+  it('keeps the side view as tall as the plane it stands beside', () => {
+    expect(SIDE_WIDE.height).toBe(BOWL_VIEW.height)
+  })
+
+  it('is drawn no smaller in a short window than on a narrow phone', () => {
+    // The grid of the figure holds a plot at 17rem of height at the least.
+    expect(BOWL_VIEW.height / (17 * 16)).toBeLessThanOrEqual(unit)
   })
 })

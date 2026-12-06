@@ -7,7 +7,9 @@ import {
   LIBRARY_WIDE,
   dotOffset,
   flatHeight,
+  keysRow,
   pageAt,
+  pageLabel,
   pageX,
   valueX,
   valueY,
@@ -24,16 +26,7 @@ import {
   linePath,
   minusSign,
 } from '@/components/figures/figure-utils.ts'
-import {
-  dotBox,
-  firm,
-  hits,
-  padded,
-  pickSpot,
-  textBox,
-  widestLabelMetrics,
-} from '@/components/figures/label-layout.ts'
-import type { Box, Spot } from '@/components/figures/label-layout.ts'
+import { widestLabelMetrics } from '@/components/figures/label-layout.ts'
 import {
   CompareButton,
   NextStepButton,
@@ -136,6 +129,8 @@ const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {
 }
 
 const VALUE_TICKS = [4, 2, 0, -2, -4]
+/** The colours of what a comparison draws: the law, the measure, the book. */
+const KEY_TONES = ['fill-detection', 'fill-h1-ink', 'fill-truth']
 const signed = (value: number, digits: number) =>
   minusSign(formatNumber(value, digits))
 
@@ -189,128 +184,47 @@ function LibraryPlot({
   const atPinned = yours[PINNED] ?? 0
   const average = rowAverage(library, book)
 
-  // The two page names sit over their rules. The pinned one keeps to the
-  // side away from your page, and yours shortens, then gives way, when the
-  // two rules come too close for both names.
+  // The page the learner holds is named over its rule with what the book in
+  // ink reads there, on a row no trace reaches. The pinned page is named at
+  // its foot, in place of the number of its tick.
   const pinnedName = `page ${String(PINNED)}`
-  const nameY = top - 7
-  const pinnedSpot: Spot = {
-    x: page >= PINNED ? x(PINNED) - 5 * unit : x(PINNED) + 5 * unit,
-    y: nameY,
-    anchor: page >= PINNED ? 'end' : 'start',
-  }
-  const pinnedBox = textBox(pinnedSpot, pinnedName.length, text)
-  const pageLabel = [`your page ${String(page)}`, `page ${String(page)}`]
-    .flatMap((name) =>
-      (page >= PINNED
-        ? (['start', 'end'] as const)
-        : (['end', 'start'] as const)
-      ).map((anchor) => ({
-        name,
-        spot: {
-          x: anchor === 'start' ? x(page) + 5 * unit : x(page) - 5 * unit,
-          y: nameY,
-          anchor,
-        } satisfies Spot,
-      })),
-    )
-    .find(({ name, spot }) => {
-      const box = textBox(spot, name.length, text)
-      return (
-        box.left >= 2 && box.right <= layout.width - 2 && !hits(box, pinnedBox)
-      )
-    })
-
-  const frame: Box = {
-    left: left + 2,
-    top: top + 2,
-    right: right - 2,
-    bottom: bottom - 2,
-  }
-  const taken: Array<Box> = [
-    firm(dotBox(x(page), y(here), 8 * unit)),
-    firm(dotBox(x(PINNED), y(atPinned), 6 * unit)),
-    firm({
-      left: x(page) - 3 * unit,
-      top,
-      right: x(page) + 3 * unit,
-      bottom,
-    }),
-  ]
-  const place = (candidates: ReadonlyArray<Spot>, chars: number): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.left + 4 * unit,
-      y: frame.top + text.height,
-      anchor: 'start',
-    })
-    taken.push(firm(padded(textBox(spot, chars, text), 3 * unit)))
-    return spot
-  }
-  const numberLabel = `x = ${signed(here, 2)}`
-  const numberSpot = place(
+  const reading = `, x = ${signed(here, 2)}`
+  const held = pageLabel(
+    layout,
+    x(page),
     [
-      { x: x(page) + 10 * unit, y: y(here) - 8 * unit, anchor: 'start' },
-      { x: x(page) - 10 * unit, y: y(here) - 8 * unit, anchor: 'end' },
-      { x: x(page) + 10 * unit, y: y(here) + 16 * unit, anchor: 'start' },
-      { x: x(page) - 10 * unit, y: y(here) + 16 * unit, anchor: 'end' },
+      [`your page ${String(page)}`, reading],
+      [`page ${String(page)}`, reading],
     ],
-    numberLabel.length,
+    text,
   )
-  // The average of the book is named on its own line, clear of the rules.
-  const averageName = `average along book ${String(book + 1)}`
-  const averageSpot =
-    comparing && kind === 'offset'
-      ? place(
-          [-5 * unit, 0.9 * text.height].flatMap(
-            (drop): Array<Spot> => [
-              { x: right - 4, y: y(average) + drop, anchor: 'end' },
-              { x: left + 6, y: y(average) + drop, anchor: 'start' },
-              { x: x(page) + 8 * unit, y: y(average) + drop, anchor: 'start' },
-              { x: x(page) - 8 * unit, y: y(average) + drop, anchor: 'end' },
-            ],
-          ),
-          averageName.length,
-        )
-      : null
-  // Names of the two envelopes, each beside its own line: the law above the
-  // band, the measured spread under it, wherever a stretch is free.
-  const lawName = 'law, ±σ(n)'
-  const measuredName = 'measured, ±s(n)'
-  const besideBand = (side: 1 | -1): Array<Spot> =>
-    [0, 1, 2].flatMap((row) =>
-      [84, 12, 46, 72, 24].map((n): Spot => {
-        const edge = y(side * BAND.high * lawSpread(kind, n))
-        const away = (6 + row * 1.1 * 11) * unit
-        return {
-          x: x(n),
-          y: side > 0 ? edge - away : edge + away + 0.7 * text.height,
-          anchor: n > 60 ? 'end' : 'start',
-        }
-      }),
-    )
-  const lawSpot = comparing ? place(besideBand(1), lawName.length) : null
-  const measuredSpot = comparing
-    ? place(besideBand(-1), measuredName.length)
-    : null
 
-  // What the frame cuts off is said in a bottom corner, the one away from
-  // the page the learner holds, in as many words as two fifths of the
-  // width take, so the note and the handle never meet.
+  // What a comparison draws is named on the row over that one, each name in
+  // the colour of its lines, and what the frame cuts off is said at its end.
   const small = widestLabelMetrics(10, unit)
+  const bookName = `book ${String(book + 1)}`
+  const drawn: ReadonlyArray<ReadonlyArray<string>> = comparing
+    ? [
+        ['law, ±σ(n)', 'measured, ±s(n)', `average along ${bookName}`],
+        ['law ±σ(n)', 'measured ±s(n)', `${bookName} average`],
+        ['law ±σ', 'measured ±s', `${bookName} average`],
+        ['law', 'measured', `${bookName} average`],
+      ].map((wording) => (kind === 'offset' ? wording : wording.slice(0, 2)))
+    : []
   const offCount = `${String(offFrame)} ${offFrame === 1 ? 'value' : 'values'}`
-  const offText =
-    [`${offCount} off the frame`, `${String(offFrame)} off the frame`].find(
-      (name) => name.length * small.charWidth <= 0.4 * (right - left),
-    ) ?? `${String(offFrame)} off`
-  const offNote =
+  const keys = keysRow(
+    layout,
+    drawn,
     offFrame > 0
-      ? {
-          text: offText,
-          spot: (x(page) < (left + right) / 2
-            ? { x: right - 6, y: bottom - 6, anchor: 'end' }
-            : { x: left + 6, y: bottom - 6, anchor: 'start' }) satisfies Spot,
-        }
-      : null
+      ? [
+          `${offCount} off the frame`,
+          `${String(offFrame)} off the frame`,
+          `${String(offFrame)} off`,
+        ]
+      : [],
+    2 * small.charWidth,
+    small,
+  )
 
   const envelope = (height: (n: number) => number, side: 1 | -1) =>
     linePath(pages.map((n) => [x(n), y(side * height(n))]))
@@ -319,7 +233,7 @@ function LibraryPlot({
     <Plot
       viewW={layout.width}
       viewH={layout.height}
-      ariaLabel={`The ${String(BOOKS)} books of the library against the page. Book ${String(book + 1)} is drawn in ink, with one cut at page ${String(PINNED)} and one at page ${String(page)}.`}
+      ariaLabel={`The ${String(BOOKS)} books of the library against the page. Book ${String(book + 1)} is drawn in ink, with one cut at page ${String(PINNED)} and one at page ${String(page)}.${offFrame > 0 ? ` ${offCount} of the library ${offFrame === 1 ? 'lies' : 'lie'} off the frame.` : ''}`}
       dragArea={{
         x: left,
         y: top,
@@ -468,7 +382,7 @@ function LibraryPlot({
       />
       {/* The numbers sit a little lower than usual: the knob rests on the axis. */}
       <g className="fill-muted-foreground stroke-muted-foreground">
-        {[0, 30, 60].map((n) => (
+        {[0, PINNED, 60].map((n) => (
           <g key={n}>
             <line
               x1={x(n)}
@@ -477,18 +391,28 @@ function LibraryPlot({
               y2={bottom + 4}
               strokeWidth={1}
             />
-            <text
-              x={x(n)}
-              y={bottom + 12 + 9 * unit}
-              textAnchor="middle"
-              stroke="none"
-              className="font-mono plot-text-xs"
-            >
-              {String(n)}
-            </text>
+            {n === PINNED ? null : (
+              <text
+                x={x(n)}
+                y={bottom + 12 + 9 * unit}
+                textAnchor="middle"
+                stroke="none"
+                className="font-mono plot-text-xs"
+              >
+                {String(n)}
+              </text>
+            )}
           </g>
         ))}
       </g>
+      <text
+        x={x(PINNED)}
+        y={bottom + 12 + 10 * unit}
+        textAnchor="middle"
+        className="fill-threshold font-mono plot-text-sm"
+      >
+        {pinnedName}
+      </text>
       <text
         x={right}
         y={bottom + 12 + 9 * unit}
@@ -497,14 +421,14 @@ function LibraryPlot({
       >
         page n
       </text>
-      {offNote === null ? null : (
+      {keys.note === null ? null : (
         <text
-          x={offNote.spot.x}
-          y={offNote.spot.y}
-          textAnchor={offNote.spot.anchor}
-          className="plot-halo fill-muted-foreground font-mono plot-text-xs"
+          x={keys.note.spot.x}
+          y={keys.note.spot.y}
+          textAnchor={keys.note.spot.anchor}
+          className="fill-muted-foreground font-mono plot-text-xs"
         >
-          {offNote.text}
+          {keys.note.text}
         </text>
       )}
       <circle
@@ -524,63 +448,28 @@ function LibraryPlot({
         strokeWidth={1.4}
       />
       <text
-        x={pinnedSpot.x}
-        y={pinnedSpot.y}
-        textAnchor={pinnedSpot.anchor}
-        className="fill-threshold font-mono plot-text-sm"
+        x={held.spot.x}
+        y={held.spot.y}
+        textAnchor={held.spot.anchor}
+        className="font-mono plot-text-sm"
       >
-        {pinnedName}
+        <tspan className="fill-cursor">{held.name}</tspan>
+        <tspan className="fill-truth">{held.reading}</tspan>
       </text>
-      {pageLabel !== undefined ? (
-        <text
-          x={pageLabel.spot.x}
-          y={pageLabel.spot.y}
-          textAnchor={pageLabel.spot.anchor}
-          className="fill-cursor font-mono plot-text-sm"
-        >
-          {pageLabel.name}
-        </text>
-      ) : null}
-      <text
-        x={numberSpot.x}
-        y={numberSpot.y}
-        textAnchor={numberSpot.anchor}
-        className="plot-halo fill-truth font-mono plot-text-sm"
-      >
-        {numberLabel}
-      </text>
-      {lawSpot !== null ? (
-        <text
-          data-layer="comparison"
-          x={lawSpot.x}
-          y={lawSpot.y}
-          textAnchor={lawSpot.anchor}
-          className="plot-halo fill-detection font-mono plot-text-sm"
-        >
-          {lawName}
-        </text>
-      ) : null}
-      {measuredSpot !== null ? (
-        <text
-          data-layer="comparison"
-          x={measuredSpot.x}
-          y={measuredSpot.y}
-          textAnchor={measuredSpot.anchor}
-          className="plot-halo fill-h1-ink font-mono plot-text-sm"
-        >
-          {measuredName}
-        </text>
-      ) : null}
-      {averageSpot !== null ? (
-        <text
-          data-layer="comparison"
-          x={averageSpot.x}
-          y={averageSpot.y}
-          textAnchor={averageSpot.anchor}
-          className="plot-halo fill-truth font-mono plot-text-sm"
-        >
-          {averageName}
-        </text>
+      {keys.names.length > 0 ? (
+        <g data-layer="comparison">
+          {keys.names.map((key, index) => (
+            <text
+              key={key.text}
+              x={key.spot.x}
+              y={key.spot.y}
+              textAnchor={key.spot.anchor}
+              className={`${KEY_TONES[index] ?? 'fill-truth'} font-mono plot-text-xs`}
+            >
+              {key.text}
+            </text>
+          ))}
+        </g>
       ) : null}
       <circle
         data-mark="page"

@@ -5,6 +5,8 @@
  * that narrows also grows and its area stays what it was.
  */
 import { clamp } from '@/components/figures/figure-utils.ts'
+import { clearStretches } from '@/components/figures/label-layout.ts'
+import type { Box, LabelMetrics } from '@/components/figures/label-layout.ts'
 import { normalPdf } from '@/domain/math/distributions.ts'
 import { SCREEN } from '@/domain/math/screening.ts'
 
@@ -13,7 +15,11 @@ export type PilesLayout = {
   readonly height: number
   readonly left: number
   readonly right: number
-  /** Baseline of the names of the two sides of the cutoff. */
+  /**
+   * Baseline of the names of the two sides of the cutoff, the first of the
+   * rows over the piles. Under it come the row of the two shares and the row
+   * a side name drops to when it has no room on its own side.
+   */
   readonly sides: number
   /** Top of the tallest pile, and the axis the piles stand on. */
   readonly top: number
@@ -41,34 +47,68 @@ export const DAYS_MAX = 9
 
 export const PILES_WIDE: PilesLayout = {
   width: 560,
-  height: 332,
+  height: 352,
   left: 14,
   right: 546,
   sides: 16,
-  top: 56,
-  axis: 226,
-  rowTogether: 274,
-  rowAnemic: 266,
-  rowHealthy: 284,
-  counts: 318,
+  top: 76,
+  axis: 246,
+  rowTogether: 294,
+  rowAnemic: 286,
+  rowHealthy: 304,
+  counts: 338,
   countsSecond: null,
   mark: 4.6,
 }
 
 export const PILES_NARROW: PilesLayout = {
   width: 340,
-  height: 352,
+  height: 382,
   left: 10,
   right: 330,
   sides: 15,
-  top: 60,
-  axis: 232,
-  rowTogether: 284,
-  rowAnemic: 276,
-  rowHealthy: 294,
-  counts: 322,
-  countsSecond: 340,
+  top: 90,
+  axis: 262,
+  rowTogether: 314,
+  rowAnemic: 306,
+  rowHealthy: 324,
+  counts: 352,
+  countsSecond: 370,
   mark: 4.2,
+}
+
+/** The most viewBox units one CSS pixel spans where the wide layout is drawn. */
+export const WIDE_UNIT = 1.05
+
+/**
+ * Baselines of the rows over the piles, which no curve reaches: the names
+ * of the two sides, the two shares under them, and the row a side name
+ * drops to close to an end of the axis.
+ */
+export function headRows(
+  layout: PilesLayout,
+  text: LabelMetrics,
+): { readonly names: readonly [number, number]; readonly shares: number } {
+  return {
+    names: [layout.sides, layout.sides + 2.3 * text.height],
+    shares: layout.sides + 1.15 * text.height,
+  }
+}
+
+/**
+ * Baseline of the names of the two piles: over their tops, and never
+ * higher than the first line under the rows over the piles.
+ */
+export function pileNameY(
+  layout: PilesLayout,
+  peak: number,
+  unit: number,
+  text: LabelMetrics,
+): number {
+  return Math.max(
+    peak - 7 * unit,
+    headRows(layout, text).names[1] + 1.25 * text.height,
+  )
 }
 
 export function pilesX(layout: PilesLayout, value: number): number {
@@ -102,4 +142,28 @@ export function pilesY(layout: PilesLayout, density: number): number {
 /** Up-and-down offset of a patient in a shared row, in steps. */
 export function rowOffset(index: number): number {
   return (index % 3) - 1
+}
+
+/**
+ * The stretches of the line of the cutoff at `x`, from under the names of
+ * its two sides down to the axis. It leaves out every name it would cross,
+ * the name of a pile or a share held over it near an end of the axis, so it
+ * strikes none of them out, and it runs whole wherever it meets none.
+ */
+export function cutoffStretches(
+  layout: PilesLayout,
+  x: number,
+  names: ReadonlyArray<Box>,
+  unit: number,
+): Array<readonly [number, number]> {
+  return clearStretches(
+    layout.sides + 6,
+    layout.axis,
+    names
+      .filter((box) => x >= box.left - 3 * unit && x <= box.right + 3 * unit)
+      .map((box): readonly [number, number] => [
+        box.top - unit,
+        box.bottom + unit,
+      ]),
+  )
 }

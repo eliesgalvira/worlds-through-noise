@@ -19,6 +19,16 @@ import {
   shareUnder,
   stackTrials,
 } from '@/components/figures/whiten-layout.ts'
+import {
+  LARGEST_UNIT,
+  cells,
+  hits,
+  rowBand,
+  rowOfNames,
+  rowWithNote,
+  textBox,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
 import { normalPdf } from '@/domain/math/distributions.ts'
 import type { Vector2 } from '@/domain/math/linear-algebra.ts'
 import {
@@ -67,7 +77,8 @@ describe.each([
         const p = planePoint(layout, whiten(COLORED_NOISE, x, t))
         expect(p.x).toBeGreaterThan(8)
         expect(p.x).toBeLessThan(layout.width - 8)
-        expect(p.y).toBeGreaterThan(8)
+        // Under the rows of names: the plane begins at its top.
+        expect(p.y).toBeGreaterThan(layout.top + 4)
         expect(p.y).toBeLessThan(layout.height - 8)
       }
     }
@@ -82,7 +93,7 @@ describe.each([
       ])
       expect(p.x).toBeGreaterThan(22)
       expect(p.x).toBeLessThan(layout.width - 22)
-      expect(p.y).toBeGreaterThan(22)
+      expect(p.y).toBeGreaterThan(layout.top + 22)
       expect(p.y).toBeLessThan(layout.height - 22)
     }
   })
@@ -94,7 +105,7 @@ describe.each([
     for (const p of [open, round]) {
       expect(p.x).toBeGreaterThan(22)
       expect(p.x).toBeLessThan(layout.width - 22)
-      expect(p.y).toBeGreaterThan(22)
+      expect(p.y).toBeGreaterThan(layout.top + 22)
     }
   })
 })
@@ -214,5 +225,88 @@ describe('stacking the trials of the figure', () => {
           gap(COLORED_NOISE, PULSE_SHIFT, best),
       ),
     ).toBeLessThan(0.05)
+  })
+})
+
+describe.each([
+  ['wide', PLANE_WIDE, 1.1],
+  ['narrow', PLANE_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', PLANE_NARROW, 1.06],
+] as const)('the rows over the %s plane', (_name, layout, unit) => {
+  const small = widestLabelMetrics(10, unit)
+  const gap = 2 * small.charWidth
+
+  it('stand over the plane, one under the other', () => {
+    const names = rowBand(layout.names, small)
+    const readings = rowBand(layout.readings, small)
+    expect(names[0]).toBeGreaterThanOrEqual(0)
+    expect(names[1]).toBeLessThanOrEqual(readings[0])
+    expect(readings[1]).toBeLessThanOrEqual(layout.top)
+  })
+
+  it('hold the names of what is drawn in the plane, and of its two samples', () => {
+    for (const { names, notes } of [
+      {
+        names: [['noise', '→ pulse', 'widest gap']],
+        notes: ['x[0] →  x[1] ↑', 'x[0] → x[1] ↑'],
+      },
+      {
+        names: [
+          ['noise, now round', '→ whitened pulse', 'widest gap'],
+          ['round noise', '→ whitened pulse', 'widest gap'],
+          ['noise', '→ pulse', 'widest gap'],
+        ],
+        notes: [],
+      },
+    ]) {
+      const row = rowWithNote(
+        names,
+        notes,
+        6,
+        layout.width - 6,
+        layout.names,
+        gap,
+        small,
+      )
+      const boxes = [
+        ...row.names.map((name) => textBox(name.spot, cells(name.text), small)),
+        ...(row.note === null
+          ? []
+          : [textBox(row.note.spot, cells(row.note.text), small)]),
+      ]
+      expect(row.names).toHaveLength(3)
+      expect(row.note === null).toBe(notes.length === 0)
+      for (const [index, box] of boxes.entries()) {
+        expect(box.left).toBeGreaterThanOrEqual(6 - 1e-9)
+        expect(box.right).toBeLessThanOrEqual(layout.width - 6 + 1e-9)
+        for (const other of boxes.slice(index + 1)) {
+          expect(hits(box, other)).toBe(false)
+        }
+      }
+    }
+  })
+
+  it('hold what the learner reads off the plane', () => {
+    const row = rowOfNames(
+      [
+        ['shadow 12.96 widths', 'angle 179.9°'],
+        ['12.96 widths', '179.9°'],
+      ],
+      6,
+      layout.width - 6,
+      layout.readings,
+      gap,
+      small,
+    )
+    expect(row.map((name) => name.text)).toEqual([
+      'shadow 12.96 widths',
+      'angle 179.9°',
+    ])
+    const last = row.at(-1)
+    expect(
+      last === undefined
+        ? 0
+        : textBox(last.spot, cells(last.text), small).right,
+    ).toBeLessThanOrEqual(layout.width - 6)
   })
 })

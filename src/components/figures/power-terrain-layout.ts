@@ -13,6 +13,11 @@ export type TerrainLayout = {
   readonly width: number
   readonly height: number
   readonly left: number
+  /**
+   * Baseline of the row over the plane, where no ring runs: the names of
+   * what a comparison draws, each in the colour of its mark.
+   */
+  readonly keys: number
   readonly top: number
   /** Side of the square window, in viewBox units. */
   readonly size: number
@@ -20,17 +25,19 @@ export type TerrainLayout = {
 
 export const TERRAIN_WIDE: TerrainLayout = {
   width: 360,
-  height: 360,
+  height: 378,
   left: 44,
-  top: 24,
+  keys: 15,
+  top: 42,
   size: 292,
 }
 
 export const TERRAIN_NARROW: TerrainLayout = {
   width: 340,
-  height: 344,
+  height: 363,
   left: 36,
-  top: 22,
+  keys: 14,
+  top: 41,
   size: 284,
 }
 
@@ -107,20 +114,20 @@ export type CurveLayout = {
 
 export const CURVE_WIDE: CurveLayout = {
   width: 330,
-  height: 360,
+  height: 378,
   left: 40,
   right: 310,
   top: 34,
-  bottom: 312,
+  bottom: 330,
 }
 
 export const CURVE_NARROW: CurveLayout = {
   width: 340,
-  height: 240,
+  height: 228,
   left: 36,
   right: 318,
-  top: 30,
-  bottom: 192,
+  top: 28,
+  bottom: 180,
 }
 
 /** Baseline of the title of the horizontal axis of the curve panel. */

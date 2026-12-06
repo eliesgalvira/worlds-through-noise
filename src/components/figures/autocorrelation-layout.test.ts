@@ -8,17 +8,23 @@ import {
   SPECTRUM_WIDE,
   frequencyAt,
   frequencyX,
+  guideStretches,
   lagAt,
   lagAxisTitleY,
   lagX,
   slotWidth,
   slotX,
   spectrumAxisTitleY,
+  spectrumRows,
   spectrumY,
 } from '@/components/figures/autocorrelation-layout.ts'
 import {
   LARGEST_UNIT,
   descent,
+  hits,
+  overMark,
+  rowBand,
+  textBox,
   widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
 import { lagPairs } from '@/domain/math/correlation.ts'
@@ -165,5 +171,141 @@ describe('the names of the two axes', () => {
     const half = (3 * widestLabelMetrics(10, unit).charWidth) / 2
     expect(frequencyX(layout, 0.5) + half).toBeLessThanOrEqual(layout.width)
     expect(frequencyX(layout, -0.5) - (4 / 3) * half).toBeGreaterThanOrEqual(0)
+  })
+})
+
+describe.each([
+  ['wide', SPECTRUM_WIDE, 1],
+  ['wide, in a large window', SPECTRUM_WIDE, 0.75],
+  ['narrow', SPECTRUM_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', SPECTRUM_NARROW, 1.06],
+] as const)('the rows over the %s spectrum', (_name, layout, unit) => {
+  const text = widestLabelMetrics(11, unit)
+  const small = widestLabelMetrics(10, unit)
+  const headings = [
+    'the lags by frequency, area 1.000',
+    'by frequency, area 1.000',
+  ]
+  const notes = [
+    '÷ pairs runs off the top, to 17.0',
+    '÷ pairs off the top, to 17.0',
+    '÷ pairs, to 17.0',
+  ]
+
+  it('stand over the frame, where no curve is drawn', () => {
+    const heading = rowBand(layout.heading, text)
+    const clip = rowBand(layout.clip, small)
+    const tone = rowBand(layout.tone, small)
+    expect(heading[0]).toBeGreaterThanOrEqual(0)
+    expect(tone[1]).toBeLessThanOrEqual(layout.top)
+    expect(heading[1]).toBeLessThanOrEqual(tone[0])
+    if (layout.clip !== layout.heading) {
+      expect(heading[1]).toBeLessThanOrEqual(clip[0])
+      expect(clip[1]).toBeLessThanOrEqual(tone[0])
+    }
+  })
+
+  it('hold the heading and what leaves the frame, apart and inside', () => {
+    for (const offered of [notes, []]) {
+      const rows = spectrumRows(layout, headings, offered, text, small)
+      const heading = textBox(rows.heading.spot, rows.heading.text.length, text)
+      expect(headings).toContain(rows.heading.text)
+      expect(heading.right).toBeLessThanOrEqual(layout.width - 2)
+      expect(rows.note === null).toBe(offered.length === 0)
+      if (rows.note !== null) {
+        const note = textBox(rows.note.spot, rows.note.text.length, small)
+        expect(note.left).toBeGreaterThanOrEqual(2)
+        expect(note.right).toBeLessThanOrEqual(layout.width - 2)
+        expect(hits(heading, note)).toBe(false)
+      }
+    }
+  })
+
+  it('hold the name of the dashed lines of a tone, between the two', () => {
+    for (const name of [
+      '1/4: one cycle every 4 samples',
+      '1/16: one cycle every 16 samples',
+    ]) {
+      const spot = overMark(
+        frequencyX(layout, 0),
+        layout.tone,
+        name.length,
+        4,
+        layout.width - 4,
+        small,
+      )
+      const box = textBox(spot, name.length, small)
+      expect(box.left).toBeGreaterThanOrEqual(4 - 1e-9)
+      expect(box.right).toBeLessThanOrEqual(layout.width - 4 + 1e-9)
+    }
+  })
+})
+
+describe('the rows over the wide spectrum', () => {
+  it('say everything whole on the row of the heading', () => {
+    const rows = spectrumRows(
+      SPECTRUM_WIDE,
+      ['the lags by frequency, area 1.000', 'by frequency, area 1.000'],
+      ['÷ pairs runs off the top, to 7.0', '÷ pairs, to 7.0'],
+      widestLabelMetrics(11, 1),
+      widestLabelMetrics(10, 1),
+    )
+    expect(rows.heading.text).toBe('the lags by frequency, area 1.000')
+    expect(rows.note?.text).toBe('÷ pairs runs off the top, to 7.0')
+    expect(rows.note?.spot.y).toBe(rows.heading.spot.y)
+  })
+})
+
+describe.each([
+  ['wide', RECORD_WIDE, 1],
+  ['narrow', RECORD_NARROW, LARGEST_UNIT],
+] as const)('the guides of the %s record', (_name, layout, unit) => {
+  const text = widestLabelMetrics(11, unit)
+  const names = [
+    textBox(
+      {
+        x: layout.left,
+        y: layout.copy - layout.reach - 6 * unit,
+        anchor: 'start',
+      },
+      'copy, slid by m'.length,
+      text,
+    ),
+    textBox(
+      {
+        x: layout.left,
+        y: layout.products - layout.productReach - 6 * unit,
+        anchor: 'start',
+      },
+      'products of the pairs, sum −8.00'.length,
+      text,
+    ),
+  ]
+
+  it('leave out the names they would cross, wherever a pair stands', () => {
+    for (let n = 0; n < 8; n += 1) {
+      const x = slotX(layout, n, 8, 7)
+      const stretches = guideStretches(layout, x, names, unit)
+      expect(stretches[0]?.[0]).toBe(layout.record + 4)
+      expect(stretches.at(-1)?.[1]).toBe(layout.products - 4)
+      for (const [from, to] of stretches) {
+        const line = { left: x - 0.5, right: x + 0.5, top: from, bottom: to }
+        for (const name of names) {
+          expect(hits(line, name)).toBe(false)
+        }
+      }
+      // Each guide still reaches the sample of the copy it joins.
+      expect(
+        stretches.some(
+          ([from, to]) => from <= layout.copy && to >= layout.copy,
+        ),
+      ).toBe(true)
+    }
+  })
+
+  it('run whole where they meet no name', () => {
+    expect(guideStretches(layout, layout.right, names, unit)).toEqual([
+      [layout.record + 4, layout.products - 4],
+    ])
   })
 })

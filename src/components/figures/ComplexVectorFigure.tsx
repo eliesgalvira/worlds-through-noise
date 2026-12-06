@@ -32,16 +32,22 @@ import {
   linePath,
   minusSign,
 } from '@/components/figures/figure-utils.ts'
+import { curveNames, uprightPath } from '@/components/figures/curve-names.ts'
 import {
   around,
   awayFrom,
+  cells,
+  clearSpot,
   dotBox,
+  ellipseBoxes,
   firm,
+  hits,
   labelMetrics,
   padded,
   pickSpot,
   segmentBoxes,
   textBox,
+  widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
 import type { Box, Spot } from '@/components/figures/label-layout.ts'
 import {
@@ -213,7 +219,7 @@ function CloudPlot({
 }: CloudPlotProps) {
   const clipId = useId()
   const [unit, setUnit] = useState(1)
-  const text = labelMetrics(11, unit)
+  const text = widestLabelMetrics(11, unit)
   const { left, top, size } = layout
   const right = left + size
   const bottom = top + size
@@ -251,7 +257,10 @@ function CloudPlot({
   const eig = eigSym2(covariance.a, covariance.b, covariance.d)
   const ellipseTurn = (-Math.atan2(eig.u1[1], eig.u1[0]) * 180) / Math.PI
 
-  // Names of the draw and of its real part, clear of the handle.
+  // A name is drawn in the plane only where it touches nothing: no draw, no
+  // leg and no line. The handle and the draw in ink are named beside their
+  // marks where such a place is left, the handle by its angle alone before
+  // it goes unnamed.
   const frame: Box = {
     left: left + 2,
     top: top + 2,
@@ -259,49 +268,65 @@ function CloudPlot({
     bottom: bottom - 2,
   }
   const taken: Array<Box> = [
-    firm(dotBox(p.x, p.y, 8 * unit)),
-    firm(dotBox(handle.x, handle.y, 10 * unit)),
+    dotBox(p.x, p.y, 8 * unit),
+    dotBox(handle.x, handle.y, 10 * unit),
+    // The two zero lines: a name laid on one reads as struck through.
+    { left: origin.x - 2 * unit, top, right: origin.x + 2 * unit, bottom },
+    { left, top: origin.y - 2 * unit, right, bottom: origin.y + 2 * unit },
     ...segmentBoxes(origin.x, origin.y, handle.x, handle.y, 4 * unit),
-    ...segmentBoxes(origin.x, origin.y, foot.x, foot.y, 4 * unit).map(firm),
-    ...segmentBoxes(foot.x, foot.y, p.x, p.y, 4 * unit).map(firm),
+    ...segmentBoxes(origin.x, origin.y, foot.x, foot.y, 4 * unit),
+    ...segmentBoxes(foot.x, foot.y, p.x, p.y, 4 * unit),
+    ...segmentBoxes(origin.x, origin.y, p.x, p.y, 3 * unit),
+    ...draws.flatMap((draw, index) => {
+      const q = at(draw)
+      return index === chosen ? [] : [dotBox(q.x, q.y, 3 * unit)]
+    }),
+    ...(comparing && showEllipse
+      ? ellipseBoxes(
+          origin.x,
+          origin.y,
+          Math.sqrt(Math.max(eig.lambda1, 0)) * scale,
+          Math.sqrt(Math.max(eig.lambda2, 0)) * scale,
+          toRadians(ellipseTurn),
+          3 * unit,
+        )
+      : []),
   ]
-  const place = (candidates: ReadonlyArray<Spot>, chars: number): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.left + 4 * unit,
-      y: frame.top + text.height,
-      anchor: 'start',
-    })
-    taken.push(firm(padded(textBox(spot, chars, text), 3 * unit)))
-    return spot
-  }
+    .filter((box) => hits(box, frame))
+    .map(firm)
   const gap = 11 * unit
   const near = (x: number, y: number, from: { x: number; y: number }) =>
     [1, 2.2, 3.4, 4.8].flatMap((reach) =>
       awayFrom(around(x, y, reach * gap, text), from.x, from.y),
     )
-  const turnName = `turn φ = ${String(phiDegrees)}°`
-  const turnSpot = place(near(handle.x, handle.y, origin), turnName.length)
+  const place = (
+    candidates: ReadonlyArray<Spot>,
+    names: ReadonlyArray<string>,
+  ) => {
+    for (const name of names) {
+      // The face lacks φ, which is set in another one and may run wider.
+      const spot = clearSpot(candidates, cells(name), taken, frame, text)
+      if (spot !== null) {
+        taken.push(firm(padded(textBox(spot, cells(name), text), 3 * unit)))
+        return { name, spot }
+      }
+    }
+    return null
+  }
+  const turnLabel = place(near(handle.x, handle.y, origin), [
+    `turn φ = ${String(phiDegrees)}°`,
+    `φ = ${String(phiDegrees)}°`,
+  ])
+  const drawLabel = place(near(p.x, p.y, foot), ['one draw'])
+  // The real part of that draw is read on the row over the plane, in the
+  // blue of its leg: the leg itself lies in the thick of the cloud.
   const realName = `real part ${signed(z.re, 2)}`
-  const realSpot = place(
-    [
-      {
-        x: (origin.x + foot.x) / 2,
-        y: origin.y + 0.95 * text.height,
-        anchor: 'middle',
-      },
-      { x: (origin.x + foot.x) / 2, y: origin.y - 6 * unit, anchor: 'middle' },
-      ...near(foot.x, foot.y, p),
-    ],
-    realName.length,
-  )
-  const drawName = 'one draw'
-  const drawSpot = place(near(p.x, p.y, foot), drawName.length)
 
   return (
     <Plot
       viewW={layout.width}
       viewH={layout.height}
-      ariaLabel={`${String(draws.length)} draws of a complex variable turned by ${String(phiDegrees)} degrees, and under them the histogram of their real parts.`}
+      ariaLabel={`${String(draws.length)} draws of a complex variable turned by ${String(phiDegrees)} degrees, and under them the histogram of their real parts. One draw is in ink, and its real part is ${signed(z.re, 2)}.`}
       dragArea={{ x: left, y: top, width: size, height: size }}
       onDragPoint={(x, y) => {
         onTurn(angleAt(layout, { x, y }))
@@ -486,29 +511,33 @@ function CloudPlot({
           : 'real part u, counted'}
       </text>
       <text
-        x={turnSpot.x}
-        y={turnSpot.y}
-        textAnchor={turnSpot.anchor}
-        className="plot-halo fill-cursor font-mono plot-text-sm"
-      >
-        {turnName}
-      </text>
-      <text
-        x={realSpot.x}
-        y={realSpot.y}
-        textAnchor={realSpot.anchor}
-        className="plot-halo fill-h0 font-mono plot-text-sm"
+        x={right}
+        y={top - 7}
+        textAnchor="end"
+        className="fill-h0 font-mono plot-text-sm"
       >
         {realName}
       </text>
-      <text
-        x={drawSpot.x}
-        y={drawSpot.y}
-        textAnchor={drawSpot.anchor}
-        className="plot-halo fill-truth font-mono plot-text-sm"
-      >
-        {drawName}
-      </text>
+      {turnLabel !== null ? (
+        <text
+          x={turnLabel.spot.x}
+          y={turnLabel.spot.y}
+          textAnchor={turnLabel.spot.anchor}
+          className="fill-cursor font-mono plot-text-sm"
+        >
+          {turnLabel.name}
+        </text>
+      ) : null}
+      {drawLabel !== null ? (
+        <text
+          x={drawLabel.spot.x}
+          y={drawLabel.spot.y}
+          textAnchor={drawLabel.spot.anchor}
+          className="fill-truth font-mono plot-text-sm"
+        >
+          {drawLabel.name}
+        </text>
+      ) : null}
       <circle
         data-mark="turn"
         cx={handle.x}
@@ -885,7 +914,7 @@ function TurnPlot({
   handleLabel,
 }: TurnPlotProps) {
   const [unit, setUnit] = useState(1)
-  const text = labelMetrics(11, unit)
+  const text = widestLabelMetrics(11, unit)
   const x = (degrees: number) => turnX(layout, degrees)
   const y = (value: number) => turnY(layout, value, low, high)
   const cursor = { x: x(here.degrees), y: y(here.value) }
@@ -898,50 +927,40 @@ function TurnPlot({
     right: layout.right - 2,
     bottom: layout.bottom - 2,
   }
+  // A name laid on the zero line or on the dashed level reads as struck out.
   const acrossAt = (height: number): Box => ({
     left: layout.left,
     top: height - 3 * unit,
     right: layout.right,
     bottom: height + 3 * unit,
-    weight: 3,
   })
-  const taken: Array<Box> = [
-    firm(dotBox(cursor.x, cursor.y, 9 * unit)),
-    ...segmentBoxes(cursor.x, cursor.y, cursor.x, base, 4 * unit),
-    // A name laid on the zero line or on the dashed level reads as struck out.
-    ...(low < 0 ? [acrossAt(base)] : []),
-    ...(level !== null ? [acrossAt(y(level.value))] : []),
-    ...(comparing
-      ? [
-          ...grid.map((degrees) =>
-            dotBox(x(degrees), y(law(degrees)), 4 * unit),
-          ),
-          ...marks.map((mark) =>
-            firm(dotBox(x(mark.degrees), y(mark.value), 7 * unit)),
-          ),
-        ]
-      : []),
-  ]
-  const place = (candidates: ReadonlyArray<Spot>, chars: number): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.left + 4 * unit,
-      y: frame.top + text.height,
-      anchor: 'start',
-    })
-    taken.push(firm(padded(textBox(spot, chars, text), 3 * unit)))
-    return spot
-  }
-  const gap = 12 * unit
-  const beside = (px: number, py: number) =>
-    [1, 2.2, 3.4, 4.8, 6.4, 8.2].flatMap((r) => around(px, py, r * gap, text))
-  const markSpots = comparing
-    ? marks.map((mark) => ({
-        mark,
-        spot: place(beside(x(mark.degrees), y(mark.value)), mark.name.length),
-      }))
-    : []
-  const hereName = `you, ${signed(here.value, 2)}`
-  const hereSpot = place(beside(cursor.x, cursor.y), hereName.length)
+  // The names of the marks stay where they are while the learner moves, the
+  // reading is named only where its name touches nothing, and its line
+  // leaves out the names it would cross.
+  const names = curveNames({
+    law: comparing ? grid.map((degrees) => [x(degrees), y(law(degrees))]) : [],
+    marks: comparing
+      ? marks.map((mark) => ({
+          x: x(mark.degrees),
+          y: y(mark.value),
+          names: [mark.name],
+        }))
+      : [],
+    lines: [
+      ...(low < 0 ? [acrossAt(base)] : []),
+      ...(level !== null ? [acrossAt(y(level.value))] : []),
+    ],
+    cursor,
+    base,
+    trail: comparing
+      ? []
+      : trail.map((dot) => ({ x: x(dot.degrees), y: y(dot.value) })),
+    reading: [`you, ${signed(here.value, 2)}`, 'you'],
+    frame,
+    unit,
+    text,
+  })
+  const reading = names.reading
 
   return (
     <Plot
@@ -993,13 +1012,14 @@ function TurnPlot({
             strokeWidth={1.2}
             strokeDasharray="5 3"
           />
+          {/* Named under the plot, beside the title of the axis: the
+              reading rides along this line, and no place on it stays clear. */}
           <text
-            x={layout.right - 2}
-            y={y(level.value) - 4 * unit}
-            textAnchor="end"
+            x={layout.left}
+            y={turnAxisTitleY(layout, unit)}
             className="fill-threshold font-mono plot-text-xs"
           >
-            {level.name}
+            dashed: {level.name}
           </text>
         </>
       ) : null}
@@ -1020,15 +1040,15 @@ function TurnPlot({
               className={`${mark.dot} [r:calc(4px*var(--plot-px,1))]`}
             />
           ))}
-          {markSpots.map(({ mark, spot }) => (
+          {names.marks.map(({ index, name, spot }) => (
             <text
-              key={mark.name}
+              key={index}
               x={spot.x}
               y={spot.y}
               textAnchor={spot.anchor}
-              className={`plot-halo ${mark.ink} font-mono plot-text-sm`}
+              className={`${marks[index]?.ink ?? ''} font-mono plot-text-sm`}
             >
-              {mark.name}
+              {name}
             </text>
           ))}
         </g>
@@ -1096,11 +1116,9 @@ function TurnPlot({
       >
         {axis}
       </text>
-      <line
-        x1={cursor.x}
-        y1={cursor.y}
-        x2={cursor.x}
-        y2={base}
+      <path
+        d={uprightPath(cursor.x, names.cursorLine)}
+        fill="none"
         className="stroke-cursor"
         strokeWidth={1}
         opacity={0.5}
@@ -1113,14 +1131,16 @@ function TurnPlot({
         className="fill-cursor stroke-card [r:calc(6px*var(--plot-px,1))]"
         strokeWidth={1.5}
       />
-      <text
-        x={hereSpot.x}
-        y={hereSpot.y}
-        textAnchor={hereSpot.anchor}
-        className="plot-halo fill-cursor font-mono plot-text-sm"
-      >
-        {hereName}
-      </text>
+      {reading !== null ? (
+        <text
+          x={reading.spot.x}
+          y={reading.spot.y}
+          textAnchor={reading.spot.anchor}
+          className="fill-cursor font-mono plot-text-sm"
+        >
+          {reading.name}
+        </text>
+      ) : null}
     </Plot>
   )
 }

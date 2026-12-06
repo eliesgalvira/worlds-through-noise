@@ -9,8 +9,11 @@ import {
 } from '@/components/figures/figure-utils.ts'
 import {
   flankingNames,
+  flankingPair,
+  textBox,
   widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
+import type { Spot } from '@/components/figures/label-layout.ts'
 import { PatientMark } from '@/components/figures/patient-marks.tsx'
 import {
   CompareButton,
@@ -25,6 +28,9 @@ import {
   PILES_NARROW,
   PILES_RANGE,
   PILES_WIDE,
+  cutoffStretches,
+  headRows,
+  pileNameY,
   pilesCutoff,
   pilesX,
   pilesY,
@@ -206,15 +212,17 @@ function PilesPlot({
   const counts = countMistakes(readings, cutoff)
   const cx = x(cutoff)
 
-  // The names of the two sides flank the cutoff. Near an end of the axis the
-  // one without room drops to a second row on the other side.
+  // The names of the two sides flank the cutoff on the first row over the
+  // piles. Near an end of the axis the one without room drops to the third
+  // row, on the other side.
   const sideGap = 8 * unit
-  const secondRow = layout.sides + 1.15 * text.height
+  const rows = headRows(layout, text)
+  const frame = { left: 2, right: layout.width - 2 }
   const sides = flankingNames(
     cx,
-    [layout.sides, secondRow],
+    rows.names,
     sideGap,
-    { left: 2, right: layout.width - 2 },
+    frame,
     text,
     SIDE_ANEMIC,
     SIDE_HEALTHY,
@@ -222,17 +230,55 @@ function PilesPlot({
 
   // Each pile is named over its own top, on the side away from the other.
   const peak = y(normalPdf(0, 0, sd))
-  const nameY = Math.max(peak - 7 * unit, secondRow + 1.25 * text.height)
+  const nameY = pileNameY(layout, peak, unit, text)
+  const anemicName = `anemic, mean ${String(SCREEN.anemicMean)}`
+  const healthyName = `healthy, mean ${String(SCREEN.healthyMean)}`
+  const anemicSpot: Spot = {
+    x: x(SCREEN.anemicMean) + 12 * unit,
+    y: nameY,
+    anchor: 'end',
+  }
+  const healthySpot: Spot = {
+    x: x(SCREEN.healthyMean) - 12 * unit,
+    y: nameY,
+    anchor: 'start',
+  }
 
-  // The two shares sit beside the cutoff, low in their areas, and change
-  // side when the plot ends too close.
-  const alarmed = `alarmed ${formatPercentValue(rates.falseAlarm)}`
-  const missed = `missed ${formatPercentValue(rates.miss)}`
-  const alarmedLeft = cx - sideGap - alarmed.length * text.charWidth >= 2
-  const missedRight =
-    cx + sideGap + missed.length * text.charWidth <= layout.width - 2
-  const shareY = axis - 8 * unit
-  const shareSecond = shareY - 1.2 * text.height
+  // The two shares stand between those rows, each on the side of the cutoff
+  // its mistake is made on, where no pile reaches. Near an end of the axis
+  // a share with no room gives its number alone.
+  const alarmedShare = formatPercentValue(rates.falseAlarm)
+  const missedShare = formatPercentValue(rates.miss)
+  const shares = flankingPair(
+    cx,
+    rows.shares,
+    sideGap,
+    frame,
+    text,
+    [`alarmed ${alarmedShare}`, alarmedShare],
+    [`missed ${missedShare}`, missedShare],
+  )
+  // The line of the cutoff leaves out the names it would cross, so it
+  // strikes none of them out wherever the learner stands.
+  const cutoffLine = cutoffStretches(
+    layout,
+    cx,
+    [
+      textBox(anemicSpot, anemicName.length, text),
+      textBox(healthySpot, healthyName.length, text),
+      ...(comparing
+        ? [shares.before, shares.after].map((share) =>
+            textBox(share.spot, share.text.length, text),
+          )
+        : []),
+    ],
+    unit,
+  )
+    .map(
+      ([from, to]) =>
+        `M ${cx.toFixed(1)} ${from.toFixed(1)} V ${to.toFixed(1)}`,
+    )
+    .join(' ')
 
   const anemicHeight = y(normalPdf(cutoff, SCREEN.anemicMean, sd))
   const healthyHeight = y(normalPdf(cutoff, SCREEN.healthyMean, sd))
@@ -241,7 +287,7 @@ function PilesPlot({
     <Plot
       viewW={layout.width}
       viewH={layout.height}
-      ariaLabel={`The piles of readings of anemic and of healthy patients, averaged over ${String(days)} ${days === 1 ? 'day' : 'days'}, with a cutoff at ${formatNumber(cutoff, 1)}. Readings below the cutoff are called anemia.`}
+      ariaLabel={`The piles of readings of anemic and of healthy patients, averaged over ${String(days)} ${days === 1 ? 'day' : 'days'}, with a cutoff at ${formatNumber(cutoff, 1)}. Readings below the cutoff are called anemia.${comparing ? ` ${alarmedShare} of healthy patients are alarmed and ${missedShare} of anemic patients are missed.` : ''}`}
       dragArea={{
         x: 0,
         y: layout.top - 20,
@@ -344,26 +390,25 @@ function PilesPlot({
         ))}
       </g>
       <text
-        x={x(SCREEN.anemicMean) + 12 * unit}
-        y={nameY}
-        textAnchor="end"
-        className="plot-halo fill-h1-ink font-mono plot-text-sm"
+        x={anemicSpot.x}
+        y={anemicSpot.y}
+        textAnchor={anemicSpot.anchor}
+        className="fill-h1-ink font-mono plot-text-sm"
       >
-        anemic, mean {String(SCREEN.anemicMean)}
+        {anemicName}
       </text>
       <text
-        x={x(SCREEN.healthyMean) - 12 * unit}
-        y={nameY}
-        className="plot-halo fill-h0 font-mono plot-text-sm"
+        x={healthySpot.x}
+        y={healthySpot.y}
+        textAnchor={healthySpot.anchor}
+        className="fill-h0 font-mono plot-text-sm"
       >
-        healthy, mean {String(SCREEN.healthyMean)}
+        {healthyName}
       </text>
 
-      <line
-        x1={cx}
-        y1={layout.sides + 6}
-        x2={cx}
-        y2={axis}
+      <path
+        d={cutoffLine}
+        fill="none"
         className="stroke-threshold"
         strokeWidth={2}
         strokeDasharray="5 3"
@@ -398,20 +443,20 @@ function PilesPlot({
             strokeWidth={1}
           />
           <text
-            x={alarmedLeft ? cx - sideGap : cx + sideGap}
-            y={alarmedLeft ? shareY : shareSecond}
-            textAnchor={alarmedLeft ? 'end' : 'start'}
-            className="plot-halo fill-false-alarm font-mono plot-text-sm"
+            x={shares.before.spot.x}
+            y={shares.before.spot.y}
+            textAnchor={shares.before.spot.anchor}
+            className="fill-false-alarm font-mono plot-text-sm"
           >
-            {alarmed}
+            {shares.before.text}
           </text>
           <text
-            x={missedRight ? cx + sideGap : cx - sideGap}
-            y={missedRight ? shareY : shareSecond}
-            textAnchor={missedRight ? 'start' : 'end'}
-            className="plot-halo fill-h1-ink font-mono plot-text-sm"
+            x={shares.after.spot.x}
+            y={shares.after.spot.y}
+            textAnchor={shares.after.spot.anchor}
+            className="fill-h1-ink font-mono plot-text-sm"
           >
-            {missed}
+            {shares.after.text}
           </text>
         </g>
       ) : null}
@@ -641,7 +686,7 @@ function TwoWorldsFigure({ prediction }: TwoWorldsFigureProps) {
       />
       {/* A short window never shrinks the plot under the size its compact
           layout is drawn for. */}
-      <div className="[--plot-max-h:max(55svh,17rem)]">
+      <div className="[--plot-max-h:max(55svh,18rem)]">
         <PilesPlot
           layout={compact ? PILES_NARROW : PILES_WIDE}
           days={days}

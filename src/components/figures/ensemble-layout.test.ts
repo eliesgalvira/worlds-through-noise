@@ -5,14 +5,25 @@ import {
   LIBRARY_NARROW,
   LIBRARY_WIDE,
   VALUE_HALF,
+  WIDE_UNIT,
   dotOffset,
   flatHeight,
+  keysRow,
   pageAt,
+  pageLabel,
   pageX,
   valueX,
   valueY,
   valuesOffFrame,
 } from '@/components/figures/ensemble-layout.ts'
+import {
+  LARGEST_UNIT,
+  cells,
+  hits,
+  rowBand,
+  textBox,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
 
 const PAGES = 96
 
@@ -116,5 +127,123 @@ describe('dotOffset', () => {
     expect(new Set(Array.from({ length: 28 }, (_, i) => dotOffset(i)))).toEqual(
       new Set([-2, -1, 0, 1, 2]),
     )
+  })
+})
+
+/** The largest unit each layout of the library is drawn at. */
+const DRAWN = [
+  ['wide', LIBRARY_WIDE, WIDE_UNIT],
+  ['wide, in a large window', LIBRARY_WIDE, 0.85],
+  ['narrow', LIBRARY_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', LIBRARY_NARROW, 1.06],
+] as const
+
+describe.each(DRAWN)('the rows over the %s library', (_name, layout, unit) => {
+  const names = widestLabelMetrics(11, unit)
+  const keys = widestLabelMetrics(10, unit)
+
+  it('stand over the frame, one clear of the other and of the plot edge', () => {
+    const upper = rowBand(layout.keys, keys)
+    const lower = rowBand(layout.names, names)
+    expect(upper[0]).toBeGreaterThanOrEqual(0)
+    expect(upper[1]).toBeLessThanOrEqual(lower[0])
+    expect(lower[1]).toBeLessThanOrEqual(layout.top)
+  })
+
+  it('name the page the learner holds over its rule, inside the plot', () => {
+    for (let page = 0; page < PAGES; page += 1) {
+      for (const reading of [', x = 0.04', ', x = −4.60']) {
+        const held = pageLabel(
+          layout,
+          pageX(layout, page, PAGES),
+          [
+            [`your page ${String(page)}`, reading],
+            [`page ${String(page)}`, reading],
+          ],
+          names,
+        )
+        const box = textBox(
+          held.spot,
+          held.name.length + held.reading.length,
+          names,
+        )
+        expect(box.left).toBeGreaterThanOrEqual(2 - 1e-9)
+        expect(box.right).toBeLessThanOrEqual(layout.width - 2 + 1e-9)
+        // The rule of the page passes under its own name.
+        expect(box.left).toBeLessThanOrEqual(pageX(layout, page, PAGES))
+        expect(box.right).toBeGreaterThanOrEqual(pageX(layout, page, PAGES))
+        expect(held.reading).toBe(reading)
+      }
+    }
+  })
+
+  it('hold what a comparison draws and what the frame cuts off, side by side', () => {
+    const wordings = (book: string) => [
+      ['law, ±σ(n)', 'measured, ±s(n)', `average along ${book}`],
+      ['law ±σ(n)', 'measured ±s(n)', `${book} average`],
+      ['law ±σ', 'measured ±s', `${book} average`],
+      ['law', 'measured', `${book} average`],
+    ]
+    const notes = (count: number) => [
+      `${String(count)} values off the frame`,
+      `${String(count)} off the frame`,
+      `${String(count)} off`,
+    ]
+    const cases = [
+      { names: [], notes: [] },
+      { names: [], notes: notes(13) },
+      { names: wordings('book 28').map((w) => w.slice(0, 2)), notes: [] },
+      {
+        names: wordings('book 28').map((w) => w.slice(0, 2)),
+        notes: notes(113),
+      },
+      { names: wordings('book 28'), notes: [] },
+      { names: wordings('book 28'), notes: notes(7) },
+    ]
+    for (const one of cases) {
+      const row = keysRow(
+        layout,
+        one.names,
+        one.notes,
+        2 * keys.charWidth,
+        keys,
+      )
+      const boxes = [
+        ...row.names.map((name) => textBox(name.spot, cells(name.text), keys)),
+        ...(row.note === null
+          ? []
+          : [textBox(row.note.spot, cells(row.note.text), keys)]),
+      ]
+      expect(row.names).toHaveLength(one.names[0]?.length ?? 0)
+      expect(row.note === null).toBe(one.notes.length === 0)
+      for (const [index, box] of boxes.entries()) {
+        expect(box.left).toBeGreaterThanOrEqual(2)
+        expect(box.right).toBeLessThanOrEqual(layout.width - 2)
+        for (const other of boxes.slice(index + 1)) {
+          expect(hits(box, other)).toBe(false)
+        }
+      }
+    }
+  })
+})
+
+describe('the row of the comparison', () => {
+  it('says the names whole wherever the plot is wide enough', () => {
+    const keys = widestLabelMetrics(10, 0.85)
+    const row = keysRow(
+      LIBRARY_WIDE,
+      [
+        ['law, ±σ(n)', 'measured, ±s(n)'],
+        ['law', 'measured'],
+      ],
+      ['13 values off the frame', '13 off'],
+      2 * keys.charWidth,
+      keys,
+    )
+    expect(row.names.map((name) => name.text)).toEqual([
+      'law, ±σ(n)',
+      'measured, ±s(n)',
+    ])
+    expect(row.note?.text).toBe('13 values off the frame')
   })
 })

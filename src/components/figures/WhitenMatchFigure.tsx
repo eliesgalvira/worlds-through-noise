@@ -7,15 +7,19 @@ import {
 } from '@/components/figures/figure-utils.ts'
 import {
   around,
+  cells,
+  clearSpot,
   dotBox,
+  ellipseBoxes,
   firm,
-  padded,
-  pickSpot,
+  hits,
+  pathBoxes,
+  rowOfNames,
+  rowWithNote,
   segmentBoxes,
-  textBox,
   widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
-import type { Box, Spot } from '@/components/figures/label-layout.ts'
+import type { Box } from '@/components/figures/label-layout.ts'
 import {
   CompareButton,
   NextStepButton,
@@ -87,10 +91,14 @@ const NOISE = COLORED_NOISE
 const SHIFT = PULSE_SHIFT
 /** The detector opens along the pulse, at 75°. */
 const PULSE_DEGREES = 75
-const LOUD_DEGREES = 30
 const QUIET_DEGREES = 120
 
 const TITLE = 'Which direction separates the two clouds?'
+
+/** The colours of the names over the plane: the noise, the pulse, the best aim. */
+const NAME_TONES = ['fill-h0', 'fill-h1-ink', 'fill-detection']
+/** And of what is read off it: the shadow of the pulse, then an angle. */
+const READING_TONES = ['fill-h1-ink', 'fill-detection']
 
 const PROMPTS: Readonly<Record<Scene, Readonly<Record<Stage, string>>>> = {
   aim: {
@@ -241,7 +249,7 @@ function PlanePlot({
   const clipId = `clip-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const [unit, setUnit] = useState(1)
   const text = widestLabelMetrics(11, unit)
-  const tiny = widestLabelMetrics(10, unit)
+  const small = widestLabelMetrics(10, unit)
   const P = (v: Vector2) => planePoint(layout, v)
   const turning = scene === 'aim' || scene === 'again'
 
@@ -270,41 +278,10 @@ function PlanePlot({
     const b = P([centre[0] - 16 * across[0], centre[1] - 16 * across[1]])
     return { key: index - marks, a, b }
   })
-  // The numbers of the ruler stand on the side away from the pulse.
-  const away = dot2(across, pulse) >= 0 ? -1 : 1
-  const held = turning ? endAt : gripPoint
-  const numbers = [1, 2, 3]
-    .filter((k) => k * width <= DETECTOR_REACH - 0.6)
-    .map((k) => {
-      const at = P(scaled(u, side * k * width))
-      return {
-        k,
-        x: at.x + away * across[0] * 10 * unit,
-        y: at.y - away * across[1] * 10 * unit + 3 * unit,
-      }
-    })
-    // A number gives way to the mark the student holds.
-    .filter((n) => Math.hypot(n.x - held.x, n.y - held.y) > 20 * unit)
-
   // The noise, one spread out: an ellipse that turns into a circle.
   const loud = NOISE.loud ** (1 - t)
   const quiet = NOISE.quiet ** (1 - t)
   const tilt = -NOISE.angle / RADIANS
-  const loudAxis = direction(LOUD_DEGREES)
-  const quietAxis = direction(QUIET_DEGREES)
-  const contour = (centre: Vector2) =>
-    Array.from({ length: 24 }, (_, index) => {
-      const a = (index / 24) * 2 * Math.PI
-      return P([
-        centre[0] +
-          loud * Math.cos(a) * loudAxis[0] +
-          quiet * Math.sin(a) * quietAxis[0],
-        centre[1] +
-          loud * Math.cos(a) * loudAxis[1] +
-          quiet * Math.sin(a) * quietAxis[1],
-      ])
-    })
-
   // The widest gap any direction reaches, drawn only when comparing.
   const best = normalized(carry(NOISE, bestDetector(NOISE, SHIFT), t))
   const showBest = comparing && turning
@@ -317,119 +294,143 @@ function PlanePlot({
   const to = turnOf(pulse)
   const sweep = ((to - from + 540) % 360) - 180
   const apart = Math.abs(sweep)
-  const arc = linePath(
-    Array.from({ length: 25 }, (_, index) => {
+  const arcPoints = Array.from(
+    { length: 25 },
+    (_, index): readonly [number, number] => {
       const at = P(scaled(direction(from + (sweep * index) / 24), 1.5))
       return [at.x, at.y]
-    }),
+    },
   )
-  const arcMiddle = P(scaled(direction(from + sweep / 2), 2.2))
+  const arc = linePath(arcPoints)
 
-  // Names are placed around their marks, clear of everything else.
+  // The trials fill the plane, so what is drawn in it is named on the row
+  // over it, each name in the colour of its mark, and what the learner
+  // reads off it stands on the row under that one. Both rows take fewer
+  // words on a small plot. While nothing is squeezed the same row says
+  // which way each sample runs.
+  const named = t < 0.005
+  const round = t > 0.995
+  const widestGap = showBest ? ['widest gap'] : []
+  const nameRow = rowWithNote(
+    [
+      ...(round
+        ? [
+            ['noise, now round', '→ whitened pulse', ...widestGap],
+            ['round noise', '→ whitened pulse', ...widestGap],
+          ]
+        : []),
+      ['noise', '→ pulse', ...widestGap],
+    ],
+    named ? ['x[0] →  x[1] ↑', 'x[0] → x[1] ↑'] : [],
+    6,
+    layout.width - 6,
+    layout.names,
+    2 * small.charWidth,
+    small,
+  )
+  const shadow = formatNumber(reading, 2)
+  const angle = formatNumber(apart, 1)
+  const readingRow = rowOfNames(
+    [
+      [`shadow ${shadow} widths`, ...(showArc ? [`angle ${angle}°`] : [])],
+      [`${shadow} widths`, ...(showArc ? [`${angle}°`] : [])],
+    ],
+    6,
+    layout.width - 6,
+    layout.readings,
+    2 * small.charWidth,
+    small,
+  )
+
+  // The detector alone is named in the plane, beside its end, and only
+  // where its name touches nothing drawn there: no trial, no line and no
+  // ellipse. A name with no clear place takes fewer words, then none.
   const frame: Box = {
     left: 4,
-    top: 4,
+    top: layout.top + 2,
     right: layout.width - 4,
     bottom: layout.height - 4,
   }
   const startAt = P(scaled(u, -DETECTOR_REACH))
+  const zeroLine = lines.find((line) => line.key === 0)
   const taken: Array<Box> = [
-    firm(
-      turning
-        ? dotBox(endAt.x, endAt.y, 10 * unit)
-        : dotBox(gripPoint.x, gripPoint.y, 10 * unit),
-    ),
-    firm(dotBox(tip.x, tip.y, 6 * unit)),
-    firm(dotBox(footAt.x, footAt.y, 5 * unit)),
-    ...segmentBoxes(startAt.x, startAt.y, endAt.x, endAt.y, 4 * unit).map(firm),
-    ...segmentBoxes(origin.x, origin.y, tip.x, tip.y, 4 * unit).map(firm),
+    dotBox(endAt.x, endAt.y, 10 * unit),
+    // The two zero lines: a name laid on one reads as struck through.
+    {
+      left: origin.x - 2 * unit,
+      top: layout.top,
+      right: origin.x + 2 * unit,
+      bottom: layout.height,
+    },
+    {
+      left: 0,
+      top: origin.y - 2 * unit,
+      right: layout.width,
+      bottom: origin.y + 2 * unit,
+    },
+    ...(turning ? [] : [dotBox(gripPoint.x, gripPoint.y, 10 * unit)]),
+    dotBox(tip.x, tip.y, 6 * unit),
+    dotBox(footAt.x, footAt.y, 5 * unit),
+    ...segmentBoxes(startAt.x, startAt.y, endAt.x, endAt.y, 4 * unit),
+    ...segmentBoxes(origin.x, origin.y, tip.x, tip.y, 5 * unit),
     ...segmentBoxes(tip.x, tip.y, footAt.x, footAt.y, 3 * unit),
-    ...numbers.map((n) =>
-      firm(
-        padded(
-          textBox({ x: n.x, y: n.y, anchor: 'middle' }, 1, tiny),
-          2 * unit,
-        ),
+    ...(zeroLine === undefined
+      ? []
+      : segmentBoxes(
+          zeroLine.a.x,
+          zeroLine.a.y,
+          zeroLine.b.x,
+          zeroLine.b.y,
+          3 * unit,
+        )),
+    ...[origin, tip].flatMap((centre) =>
+      ellipseBoxes(
+        centre.x,
+        centre.y,
+        loud * layout.scale,
+        quiet * layout.scale,
+        tilt * RADIANS,
+        3 * unit,
       ),
     ),
-    ...contour([0, 0]).map((p) => dotBox(p.x, p.y, 3 * unit)),
-    ...contour(pulse).map((p) => dotBox(p.x, p.y, 3 * unit)),
     ...(showBest
       ? segmentBoxes(bestStart.x, bestStart.y, bestEnd.x, bestEnd.y, 4 * unit)
       : []),
-    ...(showArc ? [firm(dotBox(arcMiddle.x, arcMiddle.y, 4 * unit))] : []),
+    ...(showArc ? pathBoxes(arcPoints, 3 * unit) : []),
     ...(turning
       ? []
       : segmentBoxes(origin.x, origin.y, gripPoint.x, gripPoint.y, 3 * unit)),
+    ...[...trials.alone, ...trials.pulse].map((x) => {
+      const p = P(whiten(NOISE, x, t))
+      return dotBox(p.x, p.y, 3.5 * unit)
+    }),
   ]
-  const place = (candidates: ReadonlyArray<Spot>, chars: number): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.left + 2 * unit,
-      y: frame.bottom - 4 * unit,
-      anchor: 'start',
-    })
-    taken.push(firm(padded(textBox(spot, chars, text), 3 * unit)))
-    return spot
-  }
-  const beside = (p: { readonly x: number; readonly y: number }, gap: number) =>
-    [1, 1.8, 2.8, 4, 5.4, 7].flatMap((r) =>
-      around(p.x, p.y, r * gap * unit, text),
-    )
-  // The axes are the two samples only while nothing is squeezed.
-  const named = t < 0.005
-  if (named) {
-    taken.push(
-      firm(
-        textBox(
-          { x: layout.width - 8, y: origin.y - 6 * unit, anchor: 'end' },
-          4,
-          tiny,
-        ),
-      ),
-      firm(
-        textBox({ x: origin.x + 6 * unit, y: 16, anchor: 'start' }, 4, tiny),
-      ),
-    )
-  }
-  const detectorName =
+    .filter((box) => hits(box, frame))
+    .map(firm)
+  const detectorNames =
     scene === 'back'
       ? comparing && named
-        ? 'detector C⁻¹p'
-        : 'detector, carried'
+        ? ['detector C⁻¹p', 'C⁻¹p']
+        : ['detector, carried', 'detector']
       : scene === 'round'
-        ? 'your detector, carried'
-        : 'your detector'
-  const detectorSpot = place(beside(endAt, 12), detectorName.length)
-  const pulseName = t > 0.995 ? 'whitened pulse' : 'pulse'
-  const pulseSpot = place(beside(tip, 10), pulseName.length)
-  const readingName = `${formatNumber(reading, 2)} widths`
-  const readingSpot = place(beside(footAt, 10), readingName.length)
-  const noiseName = t > 0.995 ? 'noise, now round' : 'noise'
-  const noiseSpot = place(
-    [200, 230, 260, 290, 320, 170, 140, 350, 20].flatMap((degrees) =>
-      [1.25, 1.7, 2.3].map((reach): Spot => {
-        const d = direction(degrees)
-        const at = P([
-          reach * (loud * d[0] * loudAxis[0] + quiet * d[1] * quietAxis[0]) +
-            0.5 * d[0],
-          reach * (loud * d[0] * loudAxis[1] + quiet * d[1] * quietAxis[1]) +
-            0.5 * d[1],
-        ])
-        return {
-          x: at.x,
-          y: at.y + 4 * unit,
-          anchor: d[0] > 0.3 ? 'start' : d[0] < -0.3 ? 'end' : 'middle',
-        }
-      }),
-    ),
-    noiseName.length,
-  )
-  const bestName = 'widest gap'
-  const bestSpot = showBest
-    ? place([...beside(bestEnd, 10), ...beside(bestStart, 10)], bestName.length)
-    : null
-  const arcName = `${formatNumber(apart, 1)}°`
-  const arcSpot = showArc ? place(beside(arcMiddle, 8), arcName.length) : null
+        ? ['your detector, carried', 'detector, carried', 'detector']
+        : ['your detector', 'detector']
+  const detectorLabel =
+    detectorNames
+      .map((name) => ({
+        name,
+        spot: clearSpot(
+          [1, 1.8, 2.8, 4, 5.4, 7].flatMap((reach) =>
+            around(endAt.x, endAt.y, reach * 12 * unit, text),
+          ),
+          // The face lacks the raised minus of C⁻¹, which may run wider.
+          cells(name),
+          taken,
+          frame,
+          text,
+        ),
+      }))
+      .find((label) => label.spot !== null) ?? null
 
   const viewDegrees = turnOf(u)
   const aimWords = `detector at ${formatNumber(viewDegrees, 0)} degrees, gap ${formatNumber(reading, 2)} noise widths`
@@ -466,7 +467,12 @@ function PlanePlot({
       viewW={layout.width}
       viewH={layout.height}
       ariaLabel={`The plane of two samples with ${String(trials.alone.length)} trials of noise alone and ${String(trials.pulse.length)} with the pulse. ${aimWords}.`}
-      dragArea={{ x: 0, y: 0, width: layout.width, height: layout.height }}
+      dragArea={{
+        x: 0,
+        y: layout.top,
+        width: layout.width,
+        height: layout.height - layout.top,
+      }}
       onDragPoint={(x, y) => {
         const v = planeVector(layout, { x, y })
         if (turning) {
@@ -484,9 +490,9 @@ function PlanePlot({
         <clipPath id={clipId}>
           <rect
             x={1}
-            y={1}
+            y={layout.top}
             width={layout.width - 2}
-            height={layout.height - 2}
+            height={layout.height - layout.top - 1}
           />
         </clipPath>
       </defs>
@@ -500,22 +506,12 @@ function PlanePlot({
       />
       <line
         x1={origin.x}
-        y1={8}
+        y1={layout.top + 4}
         x2={origin.x}
         y2={layout.height - 8}
         className="stroke-border"
         strokeWidth={1}
       />
-      {named ? (
-        <g className="fill-muted-foreground font-mono plot-text-xs">
-          <text x={layout.width - 8} y={origin.y - 6 * unit} textAnchor="end">
-            x[0]
-          </text>
-          <text x={origin.x + 6 * unit} y={16}>
-            x[1]
-          </text>
-        </g>
-      ) : null}
       <g clipPath={`url(#${clipId})`}>
         {lines.map((line) => (
           <line
@@ -608,13 +604,6 @@ function PlanePlot({
         className="stroke-cursor"
         strokeWidth={2}
       />
-      <g className="plot-halo fill-cursor font-mono plot-text-xs">
-        {numbers.map((n) => (
-          <text key={n.k} x={n.x} y={n.y} textAnchor="middle">
-            {n.k}
-          </text>
-        ))}
-      </g>
       {/* The shadow of the pulse on the detector, and the line that drops it. */}
       <line
         x1={tip.x}
@@ -681,60 +670,68 @@ function PlanePlot({
           strokeWidth={1.5}
         />
       )}
-      <text
-        x={noiseSpot.x}
-        y={noiseSpot.y}
-        textAnchor={noiseSpot.anchor}
-        className="plot-halo fill-h0 font-mono plot-text-sm"
-      >
-        {noiseName}
-      </text>
-      <text
-        x={pulseSpot.x}
-        y={pulseSpot.y}
-        textAnchor={pulseSpot.anchor}
-        className="plot-halo fill-h1-ink font-mono plot-text-sm"
-      >
-        {pulseName}
-      </text>
-      <text
-        x={readingSpot.x}
-        y={readingSpot.y}
-        textAnchor={readingSpot.anchor}
-        className="plot-halo fill-h1-ink font-mono plot-text-sm"
-      >
-        {readingName}
-      </text>
-      <text
-        x={detectorSpot.x}
-        y={detectorSpot.y}
-        textAnchor={detectorSpot.anchor}
-        className="plot-halo fill-cursor font-mono plot-text-sm"
-      >
-        {detectorName}
-      </text>
-      {bestSpot === null ? null : (
+      {nameRow.names.slice(0, 2).map((name, index) => (
         <text
-          data-layer="comparison"
-          x={bestSpot.x}
-          y={bestSpot.y}
-          textAnchor={bestSpot.anchor}
-          className="plot-halo fill-detection font-mono plot-text-sm"
+          key={name.text}
+          x={name.spot.x}
+          y={name.spot.y}
+          className={`${NAME_TONES[index] ?? ''} font-mono plot-text-xs`}
         >
-          {bestName}
+          {name.text}
+        </text>
+      ))}
+      {nameRow.names.slice(2).map((name) => (
+        <text
+          key={name.text}
+          data-layer="comparison"
+          x={name.spot.x}
+          y={name.spot.y}
+          className={`${NAME_TONES[2] ?? ''} font-mono plot-text-xs`}
+        >
+          {name.text}
+        </text>
+      ))}
+      {nameRow.note === null ? null : (
+        <text
+          x={nameRow.note.spot.x}
+          y={nameRow.note.spot.y}
+          textAnchor={nameRow.note.spot.anchor}
+          className="fill-muted-foreground font-mono plot-text-xs"
+        >
+          {nameRow.note.text}
         </text>
       )}
-      {arcSpot === null ? null : (
+      {readingRow.slice(0, 1).map((name) => (
         <text
-          data-layer="comparison"
-          x={arcSpot.x}
-          y={arcSpot.y}
-          textAnchor={arcSpot.anchor}
-          className="plot-halo fill-detection font-mono plot-text-sm"
+          key={name.text}
+          x={name.spot.x}
+          y={name.spot.y}
+          className={`${READING_TONES[0] ?? ''} font-mono plot-text-xs`}
         >
-          {arcName}
+          {name.text}
         </text>
-      )}
+      ))}
+      {readingRow.slice(1).map((name) => (
+        <text
+          key={name.text}
+          data-layer="comparison"
+          x={name.spot.x}
+          y={name.spot.y}
+          className={`${READING_TONES[1] ?? ''} font-mono plot-text-xs`}
+        >
+          {name.text}
+        </text>
+      ))}
+      {detectorLabel?.spot ? (
+        <text
+          x={detectorLabel.spot.x}
+          y={detectorLabel.spot.y}
+          textAnchor={detectorLabel.spot.anchor}
+          className="fill-cursor font-mono plot-text-sm"
+        >
+          {detectorLabel.name}
+        </text>
+      ) : null}
     </Plot>
   )
 }

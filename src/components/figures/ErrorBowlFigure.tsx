@@ -3,13 +3,14 @@ import { ArrowRight } from 'lucide-react'
 import { SliderControl } from '@/components/SliderControl.tsx'
 import {
   BOWL_VIEW,
+  FILTER_RANGE,
   PLANE,
   PLANE_BOTTOM,
+  PLANE_KEYS,
   PLANE_RIGHT,
   PLANE_SCALE,
   SIDE_FLAT,
   SIDE_WIDE,
-  TAP_RANGE,
   clampTaps,
   legNameFits,
   planePoint,
@@ -29,14 +30,15 @@ import {
 import {
   around,
   awayFrom,
+  clearSpot,
   dotBox,
+  ellipseBoxes,
   firm,
   hits,
-  inside,
   labelMetrics,
-  pickSpot,
   segmentBoxes,
   textBox,
+  widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
 import type { Box, Spot } from '@/components/figures/label-layout.ts'
 import {
@@ -158,8 +160,8 @@ const H1_AXIS = 'h₁, weight on x(n−1)'
 const FILTER_LABEL = 'your filter h'
 const SYSTEM_LABEL = 'true system c'
 const ARROW_LABEL = 'E{xe}'
-/** "bottom h" plus a small subscript. */
-const BOTTOM_CHARS = 10.5
+/** "● bottom h" plus a small subscript, on the row over the plane. */
+const BOTTOM_KEY_CHARS = 13
 
 const minus = (text: string) => text.replace('-', '−')
 
@@ -195,7 +197,8 @@ function BowlPlot({
 }: BowlPlotProps) {
   const clipId = useId()
   const [unit, setUnit] = useState(1)
-  const text = labelMetrics(11, unit)
+  const text = widestLabelMetrics(11, unit)
+  const small = widestLabelMetrics(10, unit)
 
   const p = planePoint(h)
   const o = planePoint(bottom)
@@ -211,31 +214,38 @@ function BowlPlot({
   const head = 9 * unit
   const path = [...trail, h].map(planePoint)
   const visited = path.slice(0, -1)
+  const rings = comparing
+    ? LEVELS.map((level) => quadraticContour(rx.a, rx.b, rx.a, level))
+    : []
+  /** Where the line from the silent filter through the true system ends. */
+  const beyond = {
+    x: origin.x + (c.x - origin.x) * 3,
+    y: origin.y + (c.y - origin.y) * 3,
+  }
 
-  // Labels are placed one after another, each clear of what is already drawn.
+  // A name is drawn only where it touches nothing: no mark, no ring, no
+  // line. Everything drawn in the plane is in its way, as a box or as a
+  // chain of boxes along a line.
   const frame: Box = {
     left: PLANE.left + 2,
     top: PLANE.top + 2,
     right: PLANE_RIGHT - 2,
     bottom: PLANE_BOTTOM - 2,
   }
-  // Marks and names are firm: no name may cover one. Lines only cost.
-  const taken: Array<Box> = [
-    firm(dotBox(p.x, p.y, 9 * unit)),
+  const drawn: Array<Box> = [
+    dotBox(p.x, p.y, 9 * unit),
     // The two zero lines: a name laid on one reads as struck through.
     {
       left: origin.x - 2 * unit,
       top: PLANE.top,
       right: origin.x + 2 * unit,
       bottom: PLANE_BOTTOM,
-      weight: 3,
     },
     {
       left: PLANE.left,
       top: origin.y - 2 * unit,
       right: PLANE_RIGHT,
       bottom: origin.y + 2 * unit,
-      weight: 3,
     },
     ...visited.map((q) => dotBox(q.x, q.y, 4 * unit)),
     ...path
@@ -250,22 +260,28 @@ function BowlPlot({
         ),
       ),
     ...(arrow > 3 ? segmentBoxes(p.x, p.y, tip.x, tip.y, 5 * unit) : []),
-    ...(comparing ? [firm(dotBox(o.x, o.y, 8 * unit))] : []),
-    ...(showSystem ? [firm(dotBox(c.x, c.y, 8 * unit))] : []),
-  ]
-  const place = (
-    candidates: ReadonlyArray<Spot>,
-    chars: number,
-    /** Room under the baseline, for a name that ends in a subscript. */
-    drop = 0,
-  ): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.left + 4 * unit,
-      y: frame.top + text.height,
-      anchor: 'start',
-    })
-    const box = textBox(spot, chars, text)
-    taken.push(firm({ ...box, bottom: box.bottom + drop }))
+    ...(comparing ? [dotBox(o.x, o.y, 8 * unit)] : []),
+    ...(showSystem ? [dotBox(c.x, c.y, 8 * unit)] : []),
+    ...rings.flatMap((ring) =>
+      ellipseBoxes(
+        o.x,
+        o.y,
+        ring.major * PLANE_SCALE,
+        ring.minor * PLANE_SCALE,
+        -ring.angle,
+        3 * unit,
+      ),
+    ),
+    ...(comparing && showSystem
+      ? segmentBoxes(origin.x, origin.y, beyond.x, beyond.y, 3 * unit)
+      : []),
+  ].filter((box) => hits(box, frame))
+  const taken = drawn.map(firm)
+  const place = (candidates: ReadonlyArray<Spot>, chars: number) => {
+    const spot = clearSpot(candidates, chars, taken, frame, text)
+    if (spot !== null) {
+      taken.push(firm(textBox(spot, chars, text)))
+    }
     return spot
   }
   const gap = 11 * unit
@@ -275,12 +291,14 @@ function BowlPlot({
     ...awayFrom(around(x, y, 2.2 * gap, text), from.x, from.y),
     ...awayFrom(around(x, y, 3.6 * gap, text), from.x, from.y),
   ]
-  const bottomLabel = comparing
-    ? place(near(o.x, o.y, p), BOTTOM_CHARS, 6 * unit)
-    : null
-  const systemLabel = showSystem
-    ? place(near(c.x, c.y, origin), SYSTEM_LABEL.length)
-    : null
+  // The rings of a comparison leave no clear place beside the marks they
+  // are drawn around, so those are named on the row over the plane.
+  const systemLabel =
+    showSystem && !comparing
+      ? place(near(c.x, c.y, origin), SYSTEM_LABEL.length)
+      : null
+  const systemKey = showSystem && systemLabel === null
+  // What the learner moves gives way first: its mark still says what it is.
   const filterLabel = place(near(p.x, p.y, tip), FILTER_LABEL.length)
   const tipInside =
     tip.x > frame.left &&
@@ -288,29 +306,27 @@ function BowlPlot({
     tip.y > frame.top &&
     tip.y < frame.bottom
   // The arrow is named only where its name touches nothing else.
-  const arrowSpots: ReadonlyArray<Spot> = [
-    {
-      x: tip.x + ux * gap,
-      y: tip.y + uy * gap + 0.3 * text.height,
-      anchor: ux > 0.35 ? 'start' : ux < -0.35 ? 'end' : 'middle',
-    },
-    ...around(tip.x, tip.y, gap, text),
-    ...around(tip.x, tip.y, 2.2 * gap, text),
-  ]
-  const arrowSpot = arrowSpots.find((spot) => {
-    const box = textBox(spot, ARROW_LABEL.length, text)
-    return inside(box, frame) && !taken.some((other) => hits(box, other))
-  })
   const arrowLabel =
-    arrow >= 22 * unit && tipInside && arrowSpot !== undefined
-      ? arrowSpot
+    arrow >= 22 * unit && tipInside
+      ? place(
+          [
+            {
+              x: tip.x + ux * gap,
+              y: tip.y + uy * gap + 0.3 * text.height,
+              anchor: ux > 0.35 ? 'start' : ux < -0.35 ? 'end' : 'middle',
+            },
+            ...around(tip.x, tip.y, gap, text),
+            ...around(tip.x, tip.y, 2.2 * gap, text),
+          ],
+          ARROW_LABEL.length,
+        )
       : null
 
   return (
     <Plot
       viewW={BOWL_VIEW.width}
       viewH={BOWL_VIEW.height}
-      ariaLabel="The filter plane. Every point is a pair of weights, and the arrow at your filter is what the error still shares with the inputs."
+      ariaLabel={`The filter plane. Every point is a pair of weights, and the arrow at your filter is what the error still shares with the inputs.${comparing ? ' The green dot marks the bottom, the best filter, and each ring joins filters with the same error power.' : ''}${showSystem ? ' The ring marks the true system c.' : ''}`}
       dragArea={{
         x: PLANE.left,
         y: PLANE.top,
@@ -326,8 +342,8 @@ function BowlPlot({
         label: 'Your filter h. Arrow keys move it.',
         valueText,
         value: h.h0,
-        min: TAP_RANGE.h0[0],
-        max: TAP_RANGE.h0[1],
+        min: FILTER_RANGE.h0[0],
+        max: FILTER_RANGE.h0[1],
         onNudge,
       }}
       onUnit={setUnit}
@@ -382,8 +398,8 @@ function BowlPlot({
               <line
                 x1={origin.x}
                 y1={origin.y}
-                x2={origin.x + (c.x - origin.x) * 3}
-                y2={origin.y + (c.y - origin.y) * 3}
+                x2={beyond.x}
+                y2={beyond.y}
                 className="stroke-truth"
                 strokeWidth={1.1}
                 strokeDasharray="4 3"
@@ -501,25 +517,36 @@ function BowlPlot({
         className="fill-cursor stroke-card [r:calc(6.5px*var(--plot-px,1))]"
         strokeWidth={1.5}
       />
+      {comparing ? (
+        <text
+          data-layer="comparison"
+          x={PLANE.left}
+          y={PLANE_KEYS}
+          className="fill-detection font-mono plot-text-xs"
+        >
+          ● bottom <Sym base="h" sub="opt" />
+        </text>
+      ) : null}
+      {systemKey ? (
+        <text
+          x={
+            PLANE.left +
+            (comparing ? (BOTTOM_KEY_CHARS + 2) * small.charWidth : 0)
+          }
+          y={PLANE_KEYS}
+          className="fill-truth font-mono plot-text-xs"
+        >
+          ○ {SYSTEM_LABEL}
+        </text>
+      ) : null}
       {systemLabel !== null ? (
         <text
           x={systemLabel.x}
           y={systemLabel.y}
           textAnchor={systemLabel.anchor}
-          className="plot-halo fill-truth font-mono plot-text-sm"
+          className="fill-truth font-mono plot-text-sm"
         >
           {SYSTEM_LABEL}
-        </text>
-      ) : null}
-      {bottomLabel !== null ? (
-        <text
-          data-layer="comparison"
-          x={bottomLabel.x}
-          y={bottomLabel.y}
-          textAnchor={bottomLabel.anchor}
-          className="plot-halo fill-detection font-mono plot-text-sm"
-        >
-          bottom <Sym base="h" sub="opt" />
         </text>
       ) : null}
       {arrowLabel !== null ? (
@@ -527,19 +554,21 @@ function BowlPlot({
           x={arrowLabel.x}
           y={arrowLabel.y}
           textAnchor={arrowLabel.anchor}
-          className="plot-halo fill-false-alarm font-mono plot-text-sm"
+          className="fill-false-alarm font-mono plot-text-sm"
         >
           {ARROW_LABEL}
         </text>
       ) : null}
-      <text
-        x={filterLabel.x}
-        y={filterLabel.y}
-        textAnchor={filterLabel.anchor}
-        className="plot-halo fill-cursor font-mono plot-text-sm"
-      >
-        {FILTER_LABEL}
-      </text>
+      {filterLabel !== null ? (
+        <text
+          x={filterLabel.x}
+          y={filterLabel.y}
+          textAnchor={filterLabel.anchor}
+          className="fill-cursor font-mono plot-text-sm"
+        >
+          {FILTER_LABEL}
+        </text>
+      ) : null}
     </Plot>
   )
 }
@@ -1077,8 +1106,8 @@ function ErrorBowlFigure({ prediction }: ErrorBowlFigureProps) {
         settled={comparing}
         onChoose={choose}
       />
-      {/* In a short window the plots keep the size the compact side view is drawn for. */}
-      <div className="grid gap-2 [--plot-max-h:max(55svh,16rem)] sm:grid-cols-2 sm:gap-3 md:grid-cols-[360fr_330fr]">
+      {/* In a short window the plots keep the size the plane and the compact side view are drawn for. */}
+      <div className="grid gap-2 [--plot-max-h:max(55svh,17rem)] sm:grid-cols-2 sm:gap-3 md:grid-cols-[360fr_330fr]">
         <BowlPlot
           h={h}
           trail={trail}

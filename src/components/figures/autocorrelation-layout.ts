@@ -5,6 +5,12 @@
  * share one scale, and the lag axis treats both signs of the shift alike.
  */
 import { clamp } from '@/components/figures/figure-utils.ts'
+import { clearStretches } from '@/components/figures/label-layout.ts'
+import type {
+  Box,
+  LabelMetrics,
+  RowName,
+} from '@/components/figures/label-layout.ts'
 
 export type RecordLayout = {
   readonly width: number
@@ -91,6 +97,30 @@ export function lagAt(
   )
 }
 
+/**
+ * The stretches of the guide that joins a pair, at `x`, from under the
+ * record down to the products. It leaves out every name of a row it would
+ * cross, so it strikes none of them out, and it runs whole where it meets
+ * none.
+ */
+export function guideStretches(
+  layout: RecordLayout,
+  x: number,
+  names: ReadonlyArray<Box>,
+  unit: number,
+): Array<readonly [number, number]> {
+  return clearStretches(
+    layout.record + 4,
+    layout.products - 4,
+    names
+      .filter((box) => x >= box.left - 3 * unit && x <= box.right + 3 * unit)
+      .map((box): readonly [number, number] => [
+        box.top - unit,
+        box.bottom + unit,
+      ]),
+  )
+}
+
 export type LagLayout = {
   readonly width: number
   readonly height: number
@@ -139,26 +169,84 @@ export type SpectrumLayout = {
   readonly height: number
   readonly left: number
   readonly right: number
+  /**
+   * Baselines of the rows over the frame, where no curve runs: the heading,
+   * what is said of a curve that leaves the frame, on the row of the
+   * heading where the plot is wide enough for both, and the name of the
+   * dashed lines of a tone.
+   */
+  readonly heading: number
+  readonly clip: number
+  readonly tone: number
   readonly top: number
   readonly bottom: number
 }
 
 export const SPECTRUM_WIDE: SpectrumLayout = {
   width: 640,
-  height: 190,
+  height: 204,
   left: 40,
   right: 628,
-  top: 26,
-  bottom: 158,
+  heading: 15,
+  clip: 15,
+  tone: 32,
+  top: 40,
+  bottom: 172,
 }
 
 export const SPECTRUM_NARROW: SpectrumLayout = {
   width: 340,
-  height: 206,
+  height: 236,
   left: 30,
   right: 324,
-  top: 30,
-  bottom: 164,
+  heading: 15,
+  clip: 33,
+  tone: 50,
+  top: 60,
+  bottom: 194,
+}
+
+/**
+ * The heading of the spectrum and what is said of a curve that runs off its
+ * top, each in the first wording that fits. Where both share a row they are
+ * chosen together, the heading from the left and the note at the right end.
+ */
+export function spectrumRows(
+  layout: SpectrumLayout,
+  headings: ReadonlyArray<string>,
+  notes: ReadonlyArray<string>,
+  text: LabelMetrics,
+  small: LabelMetrics,
+): { readonly heading: RowName; readonly note: RowName | null } {
+  const from = layout.left + 6
+  const to = layout.width - 4
+  const gap = 2 * small.charWidth
+  const shared = layout.clip === layout.heading
+  const noteWordings = notes.length > 0 ? notes : ['']
+  const pairs = headings.flatMap((heading) =>
+    noteWordings.map((note) => ({ heading, note })),
+  )
+  const fits = (pair: { heading: string; note: string }) => {
+    const headingWidth = (pair.heading.length + 1) * text.charWidth
+    const noteWidth = pair.note.length * small.charWidth
+    return shared
+      ? headingWidth + (pair.note === '' ? 0 : gap + noteWidth) <= to - from
+      : headingWidth <= to - from && noteWidth <= to - from
+  }
+  const chosen = pairs.find(fits) ?? pairs.at(-1) ?? { heading: '', note: '' }
+  return {
+    heading: {
+      text: chosen.heading,
+      spot: { x: from, y: layout.heading, anchor: 'start' },
+    },
+    note:
+      chosen.note === ''
+        ? null
+        : {
+            text: chosen.note,
+            spot: { x: to, y: layout.clip, anchor: 'end' },
+          },
+  }
 }
 
 /** Baseline of the title of the frequency axis, under its numbers. */

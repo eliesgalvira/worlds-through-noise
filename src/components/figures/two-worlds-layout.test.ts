@@ -6,10 +6,23 @@ import {
   PILES_NARROW,
   PILES_RANGE,
   PILES_WIDE,
+  WIDE_UNIT,
+  cutoffStretches,
+  headRows,
+  pileNameY,
   pilesCutoff,
   pilesX,
   pilesY,
 } from '@/components/figures/two-worlds-layout.ts'
+import {
+  LARGEST_UNIT,
+  flankingNames,
+  flankingPair,
+  hits,
+  rowBand,
+  textBox,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
 import { normalPdf } from '@/domain/math/distributions.ts'
 import {
   SCREEN,
@@ -73,5 +86,164 @@ describe.each([
       layout.rowAnemic + 2 * layout.mark,
     )
     expect(layout.countsSecond ?? layout.counts).toBeLessThan(layout.height - 4)
+  })
+})
+
+/** Each layout at the most units one pixel spans where it is drawn. */
+describe.each([
+  ['wide', PILES_WIDE, WIDE_UNIT],
+  ['narrow', PILES_NARROW, LARGEST_UNIT],
+] as const)('the rows over the %s piles', (_name, layout, unit) => {
+  const text = widestLabelMetrics(11, unit)
+  const rows = headRows(layout, text)
+  const peakOf = (days: number) =>
+    pilesY(layout, normalPdf(0, 0, SCREEN.sigma / Math.sqrt(days)))
+  const cutoffs = Array.from(
+    { length: 2 * (CUTOFF_RANGE.max - CUTOFF_RANGE.min) + 1 },
+    (_, index) => CUTOFF_RANGE.min + index / 2,
+  )
+  const frame = { left: 2, right: layout.width - 2 }
+  const gap = 8 * unit
+
+  it('stand one under the other, inside the plot', () => {
+    const bands = [rows.names[0], rows.shares, rows.names[1]].map((y) =>
+      rowBand(y, text),
+    )
+    expect(bands[0]?.[0]).toBeGreaterThanOrEqual(0)
+    expect(bands[0]?.[1]).toBeLessThanOrEqual(bands[1]?.[0] ?? 0)
+    expect(bands[1]?.[1]).toBeLessThanOrEqual(bands[2]?.[0] ?? 0)
+  })
+
+  it('leave a line for the names of the piles, over every pile', () => {
+    for (let days = 1; days <= DAYS_MAX; days += 1) {
+      const peak = peakOf(days)
+      const band = rowBand(pileNameY(layout, peak, unit, text), text)
+      expect(band[0]).toBeGreaterThanOrEqual(rowBand(rows.names[1], text)[1])
+      // Clear of the outline of the pile, a line 2 units wide.
+      expect(band[1]).toBeLessThanOrEqual(peak - 1)
+    }
+  })
+
+  it('keep the two shares apart and inside, wherever the cutoff stands', () => {
+    for (const cutoff of cutoffs) {
+      const x = pilesX(layout, cutoff)
+      for (const [alarmed, missed] of [
+        ['<0.1%', '>99.9%'],
+        ['23.4%', '23.4%'],
+        ['>99.9%', '<0.1%'],
+      ] as const) {
+        const pair = flankingPair(
+          x,
+          rows.shares,
+          gap,
+          frame,
+          text,
+          [`alarmed ${alarmed}`, alarmed],
+          [`missed ${missed}`, missed],
+        )
+        const left = textBox(pair.before.spot, pair.before.text.length, text)
+        const right = textBox(pair.after.spot, pair.after.text.length, text)
+        expect(left.left).toBeGreaterThanOrEqual(frame.left - 1e-9)
+        expect(right.right).toBeLessThanOrEqual(frame.right + 1e-9)
+        expect(right.left).toBeGreaterThanOrEqual(left.right + gap - 1e-9)
+      }
+    }
+  })
+
+  it('keep the shares off the names of the sides, on any row they take', () => {
+    for (const cutoff of cutoffs) {
+      const x = pilesX(layout, cutoff)
+      const sides = flankingNames(
+        x,
+        rows.names,
+        gap,
+        frame,
+        text,
+        ['← call it anemia', '← anemia'],
+        ['call it healthy →', 'healthy →'],
+      )
+      const pair = flankingPair(
+        x,
+        rows.shares,
+        gap,
+        frame,
+        text,
+        ['alarmed 23.4%', '23.4%'],
+        ['missed 86.2%', '86.2%'],
+      )
+      for (const side of [sides.before, sides.after]) {
+        const name = textBox(side.spot, side.text.length + 1, text)
+        for (const share of [pair.before, pair.after]) {
+          expect(hits(name, textBox(share.spot, share.text.length, text))).toBe(
+            false,
+          )
+        }
+      }
+    }
+  })
+
+  it('cut the line of the cutoff out of every name it would cross', () => {
+    let whole = 0
+    for (const days of [1, 4, DAYS_MAX]) {
+      const nameY = pileNameY(layout, peakOf(days), unit, text)
+      const piles = [
+        textBox(
+          {
+            x: pilesX(layout, SCREEN.anemicMean) + 12 * unit,
+            y: nameY,
+            anchor: 'end',
+          },
+          'anemic, mean 42'.length,
+          text,
+        ),
+        textBox(
+          {
+            x: pilesX(layout, SCREEN.healthyMean) - 12 * unit,
+            y: nameY,
+            anchor: 'start',
+          },
+          'healthy, mean 58'.length,
+          text,
+        ),
+      ]
+      for (const cutoff of cutoffs) {
+        const x = pilesX(layout, cutoff)
+        const pair = flankingPair(
+          x,
+          rows.shares,
+          gap,
+          frame,
+          text,
+          ['alarmed 23.4%', '23.4%'],
+          ['missed 86.2%', '86.2%'],
+        )
+        const names = [
+          ...piles,
+          textBox(pair.before.spot, pair.before.text.length, text),
+          textBox(pair.after.spot, pair.after.text.length, text),
+        ]
+        const stretches = cutoffStretches(layout, x, names, unit)
+        // It begins under the names of the sides, or under a share that is
+        // held over it close to an end of the axis.
+        expect(stretches[0]?.[0]).toBeGreaterThanOrEqual(layout.sides + 6)
+        expect(stretches[0]?.[0]).toBeLessThan(rows.names[1])
+        expect(stretches.at(-1)?.[1]).toBe(layout.axis)
+        for (const [from, to] of stretches) {
+          const line = { left: x - 1, right: x + 1, top: from, bottom: to }
+          for (const name of names) {
+            expect(hits(line, name)).toBe(false)
+          }
+        }
+        // Most of the line is still drawn: the piles stand on it.
+        const drawn = stretches.reduce(
+          (total, [from, to]) => total + to - from,
+          0,
+        )
+        expect(drawn).toBeGreaterThan(0.7 * (layout.axis - layout.sides - 6))
+        whole += stretches.length === 1 ? 1 : 0
+      }
+    }
+    // Between the two piles the line meets no name and runs whole.
+    expect(whole).toBeGreaterThan(0)
   })
 })

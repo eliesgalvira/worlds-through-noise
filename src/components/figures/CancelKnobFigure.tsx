@@ -9,13 +9,14 @@ import {
 } from '@/components/figures/figure-utils.ts'
 import {
   around,
+  clearSpot,
   dotBox,
   firm,
-  labelMetrics,
-  pickSpot,
+  pathBoxes,
   segmentBoxes,
+  widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
-import type { Box, Spot } from '@/components/figures/label-layout.ts'
+import type { Box } from '@/components/figures/label-layout.ts'
 import {
   CompareButton,
   PredictionQuestion,
@@ -387,7 +388,7 @@ function GainPlot({
   onGain,
 }: GainPlotProps) {
   const [unit, setUnit] = useState(1)
-  const text = labelMetrics(11, unit)
+  const text = widestLabelMetrics(11, unit)
   const { left, right, top, bottom, rowA, rowB } = layout
   const xOf = (h: number) => left + (h / GAIN_MAX) * (right - left)
   const yOf = (p: number) =>
@@ -399,7 +400,9 @@ function GainPlot({
   const apart = xOf(best) - xOf(1) > 2
 
   const cursor = { x: xOf(gain), y: yOf(power) }
-  // The knob's name keeps clear of the guides, the marks and the axes.
+  // The knob is named only where its name touches nothing: no guide, no
+  // curve and no dot of its own trail. Once a comparison is drawn around it
+  // the name may find no such place, and its mark still says what it is.
   const frame: Box = {
     left: left + 2,
     top,
@@ -407,28 +410,33 @@ function GainPlot({
     bottom: bottom - 2,
   }
   const taken: Array<Box> = [
-    firm(dotBox(cursor.x, cursor.y, 9 * unit)),
+    dotBox(cursor.x, cursor.y, 9 * unit),
     ...segmentBoxes(cursor.x, cursor.y, cursor.x, bottom, 4 * unit),
     ...(comparing
       ? [
           ...segmentBoxes(xOf(1), top, xOf(1), bottom, 4 * unit),
           ...segmentBoxes(xOf(best), top, xOf(best), bottom, 4 * unit),
-          ...grid.map((h) => dotBox(xOf(h), yOf(totalOf(h)), 4 * unit)),
+          ...pathBoxes(
+            grid.map((h) => [xOf(h), yOf(totalOf(h))]),
+            4 * unit,
+          ),
+          ...pathBoxes(
+            grid.map((h) => [xOf(h), yOf(hammerOf(h))]),
+            4 * unit,
+          ),
         ]
-      : []),
-  ]
-  const fallback: Spot = {
-    x: cursor.x,
-    y: cursor.y - 13 * unit,
-    anchor: 'middle',
-  }
-  const knobLabel = pickSpot(
-    around(cursor.x, cursor.y, 13 * unit, text),
+      : trail.map((point) =>
+          dotBox(xOf(point.gain), yOf(point.power), 3 * unit),
+        )),
+  ].map(firm)
+  const knobLabel = clearSpot(
+    [1, 2.2, 3.4].flatMap((reach) =>
+      around(cursor.x, cursor.y, reach * 13 * unit, text),
+    ),
     'your knob'.length,
     taken,
     frame,
     text,
-    fallback,
   )
 
   return (
@@ -639,12 +647,12 @@ function GainPlot({
         className="fill-cursor stroke-card [r:calc(6px*var(--plot-px,1))]"
         strokeWidth={1.5}
       />
-      {locked ? null : (
+      {locked || knobLabel === null ? null : (
         <text
           x={knobLabel.x}
           y={knobLabel.y}
           textAnchor={knobLabel.anchor}
-          className="plot-halo fill-cursor font-mono plot-text-sm"
+          className="fill-cursor font-mono plot-text-sm"
         >
           your knob
         </text>

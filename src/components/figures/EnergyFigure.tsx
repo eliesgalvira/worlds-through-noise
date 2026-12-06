@@ -34,12 +34,15 @@ import {
   percentInMath,
 } from '@/components/figures/figure-utils.ts'
 import {
+  FIRM_COST,
   around,
   dotBox,
   firm,
   padded,
+  pathBoxes,
   pickSpot,
   segmentBoxes,
+  spotCost,
   textBox,
   widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
@@ -406,6 +409,15 @@ function RowsPlot({
           right: x(z) + 3.2 * unit,
           bottom: axis,
         })),
+        // The outlines of the two piles: no name may lie on one.
+        ...[detector.noise, ...(away ? [] : [detector.signal])].flatMap((law) =>
+          pathBoxes(
+            grid
+              .filter((_, index) => index % 3 === 0)
+              .map((z) => [x(z), y(law(z))]),
+            3 * unit,
+          ).map(firm),
+        ),
       ]
       const frame: Box = {
         left: 2,
@@ -438,36 +450,52 @@ function RowsPlot({
         }
         return spots.sort((a, b) => a.far - b.far).map((entry) => entry.spot)
       }
-      const place = (candidates: ReadonlyArray<Spot>, name: string) => {
-        const spot = pickSpot(candidates, name.length, taken, frame, text, {
-          x: frame.right,
-          y: titleY,
-          anchor: 'end',
-        })
-        taken.push(firm(padded(textBox(spot, name.length, text), 3 * unit)))
-        return spot
+      // A name takes the place that costs the least among those that lie on
+      // no outline, no line and no other name. With no such place it is said
+      // in one word, and left out before it is laid on any of them.
+      const place = (
+        candidates: ReadonlyArray<Spot>,
+        wordings: ReadonlyArray<string>,
+      ) => {
+        for (const name of wordings) {
+          let best: Spot | null = null
+          let least = FIRM_COST
+          for (const spot of candidates) {
+            const cost = spotCost(spot, name.length, taken, frame, text)
+            if (cost < least) {
+              best = spot
+              least = cost
+            }
+            if (cost === 0) {
+              break
+            }
+          }
+          if (best !== null) {
+            taken.push(firm(padded(textBox(best, name.length, text), 3 * unit)))
+            return { name, spot: best }
+          }
+        }
+        return null
       }
       const peakOf = (law: (z: number) => number) =>
         grid.reduce((best, z) => (law(z) > law(best) ? z : best), 0)
       const noisePeak = peakOf(detector.noise)
-      names.push({
-        spot: place(
-          spotsFor(noisePeak, y(detector.noise(noisePeak)), -1),
-          'noise only',
-        ),
-        name: 'noise only',
-        ink: 'fill-h0',
-      })
+      const noiseName = place(
+        spotsFor(noisePeak, y(detector.noise(noisePeak)), -1),
+        ['noise only', 'noise'],
+      )
+      if (noiseName !== null) {
+        names.push({ ...noiseName, ink: 'fill-h0' })
+      }
       if (!offAxis) {
         const signalPeak = peakOf(detector.signal)
-        names.push({
-          spot: place(
-            spotsFor(signalPeak, y(detector.signal(signalPeak)), 1),
-            'with the signal',
-          ),
-          name: 'with the signal',
-          ink: 'fill-h1-ink',
-        })
+        const signalName = place(
+          spotsFor(signalPeak, y(detector.signal(signalPeak)), 1),
+          ['with the signal', 'signal'],
+        )
+        if (signalName !== null) {
+          names.push({ ...signalName, ink: 'fill-h1-ink' })
+        }
       }
     }
 
@@ -568,7 +596,7 @@ function RowsPlot({
             x={entry.spot.x}
             y={entry.spot.y}
             textAnchor={entry.spot.anchor}
-            className={`plot-halo ${entry.ink} font-mono plot-text-sm`}
+            className={`${entry.ink} font-mono plot-text-sm`}
           >
             {entry.name}
           </text>

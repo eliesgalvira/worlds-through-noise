@@ -18,7 +18,16 @@ import {
   terrainVector,
   unitAt,
 } from '@/components/figures/power-terrain-layout.ts'
-import { LARGEST_UNIT, descent } from '@/components/figures/label-layout.ts'
+import {
+  LARGEST_UNIT,
+  cells,
+  descent,
+  hits,
+  rowBand,
+  rowOfNames,
+  textBox,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
 
 describe.each([
   ['wide', TERRAIN_WIDE],
@@ -126,5 +135,58 @@ describe('the titles of the axes', () => {
     expect(
       curveAxisTitleY(layout, unit) + descent(10, unit),
     ).toBeLessThanOrEqual(layout.height - 1)
+  })
+})
+
+describe.each([
+  // In a window 620 px tall the wide plane is held to 55% of its height.
+  ['wide', TERRAIN_WIDE, TERRAIN_WIDE.height / (0.55 * 620)],
+  ['narrow', TERRAIN_NARROW, LARGEST_UNIT],
+  ['narrow, on a phone 390 px wide', TERRAIN_NARROW, 1.06],
+] as const)('the row over the %s plane', (_name, layout, unit) => {
+  const small = widestLabelMetrics(10, unit)
+
+  it('stands over the title of the upright axis, which stands over the plane', () => {
+    const keys = rowBand(layout.keys, small)
+    const title = rowBand(layout.top - 9, small)
+    expect(keys[0]).toBeGreaterThanOrEqual(0)
+    expect(keys[1]).toBeLessThanOrEqual(title[0])
+    expect(title[1]).toBeLessThanOrEqual(layout.top)
+  })
+
+  it('holds the names of the two slopes and of the two green lines', () => {
+    for (const wordings of [
+      [
+        ['∇f = 2Rh', '∇g = 2h', 'loudest at 135°', 'quietest at 45°'],
+        ['∇f = 2Rh', '∇g = 2h', 'loudest 135°', 'quietest 45°'],
+        ['∇f', '∇g', 'loudest 135°', 'quietest 45°'],
+      ],
+      [
+        ['∇f = 2C⁻¹a', '∇g = 2a', 'quiet axis at 110°', 'loud axis at 20°'],
+        ['∇f = 2C⁻¹a', '∇g = 2a', 'quiet axis 110°', 'loud axis 20°'],
+        ['∇f = 2C⁻¹a', '∇g = 2a', 'quiet 110°', 'loud 20°'],
+        ['∇f', '∇g', 'quiet 110°', 'loud 20°'],
+      ],
+    ]) {
+      const row = rowOfNames(
+        wordings,
+        6,
+        layout.width - 6,
+        layout.keys,
+        2 * small.charWidth,
+        small,
+      )
+      const boxes = row.map((name) =>
+        textBox(name.spot, cells(name.text), small),
+      )
+      expect(boxes).toHaveLength(4)
+      for (const [index, box] of boxes.entries()) {
+        expect(box.left).toBeGreaterThanOrEqual(6)
+        expect(box.right).toBeLessThanOrEqual(layout.width - 6)
+        for (const other of boxes.slice(index + 1)) {
+          expect(hits(box, other)).toBe(false)
+        }
+      }
+    }
   })
 })

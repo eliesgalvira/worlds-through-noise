@@ -5,18 +5,20 @@ import {
   formatNumber,
   linePath,
 } from '@/components/figures/figure-utils.ts'
+import { curveNames, uprightPath } from '@/components/figures/curve-names.ts'
 import {
   around,
   awayFrom,
+  clearSpot,
   dotBox,
+  ellipseBoxes,
   firm,
-  labelMetrics,
-  padded,
-  pickSpot,
+  hits,
+  rowOfNames,
   segmentBoxes,
-  textBox,
+  widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
-import type { Box, Spot } from '@/components/figures/label-layout.ts'
+import type { Box } from '@/components/figures/label-layout.ts'
 import {
   CURVE_NARROW,
   CURVE_WIDE,
@@ -153,6 +155,14 @@ const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {
   noise: null,
 }
 
+/** The colours of the names over the plane: two slopes, then two axes. */
+const KEY_TONES = [
+  'fill-h0',
+  'fill-threshold',
+  'fill-detection',
+  'fill-detection',
+]
+
 /** A direction folded into [0, 180): a line through the origin. */
 const lineDegrees = (v: Vector2) => {
   const degrees = (Math.atan2(v[1], v[0]) * 180) / Math.PI
@@ -187,7 +197,8 @@ function TerrainPlot({
 }: TerrainPlotProps) {
   const clipId = useId()
   const [unit, setUnit] = useState(1)
-  const text = labelMetrics(11, unit)
+  const text = widestLabelMetrics(11, unit)
+  const small = widestLabelMetrics(10, unit)
   const { left, top, size } = layout
   const right = left + size
   const bottom = top + size
@@ -242,99 +253,165 @@ function TerrainPlot({
   ])
   const head = 8 * unit
 
-  // The two axes of the form, named at the end away from the vector.
+  // The two axes of the form, drawn across the origin.
   const axes = [
     { key: 'top', u: eig.u1 },
     { key: 'bottom', u: eig.u2 },
-  ].map(({ key, u }) => {
-    const sign = u[0] * radial[0] + u[1] * radial[1] > 0 ? -1 : 1
-    return {
-      key,
-      from: at([-u[0] * 1.72, -u[1] * 1.72]),
-      to: at([u[0] * 1.72, u[1] * 1.72]),
-      end: at([sign * u[0] * 1.5, sign * u[1] * 1.5]),
-    }
-  })
-  const axisNames =
-    scene === 'noise'
-      ? { top: 'quiet axis', bottom: 'loud axis' }
-      : { top: 'loudest', bottom: 'quietest' }
+  ].map(({ key, u }) => ({
+    key,
+    from: at([-u[0] * 1.72, -u[1] * 1.72]),
+    to: at([u[0] * 1.72, u[1] * 1.72]),
+  }))
+  const showGradients = comparing && constrained
+  // Rings of the first step: through the lengths ½, 1 and 1½ of your ray.
+  const unitValue = formValue(form, radial)
+  const lengths = [0.5, 1, 1.5]
 
+  // A name is drawn in the plane only where it touches nothing: no ring, no
+  // line, no arrow and no draw of the noise. Everything drawn there is in
+  // its way, a curve as a chain of boxes.
   const frame: Box = {
     left: left + 2,
     top: top + 2,
     right: right - 2,
     bottom: bottom - 2,
   }
+  const ringBoxes = (level: number) => {
+    const contour = quadraticContour(form[0][0], form[0][1], form[1][1], level)
+    return ellipseBoxes(
+      origin.x,
+      origin.y,
+      contour.major * scale,
+      contour.minor * scale,
+      -contour.angle,
+      3 * unit,
+    )
+  }
   const taken: Array<Box> = [
-    firm(dotBox(p.x, p.y, 9 * unit)),
+    dotBox(p.x, p.y, 9 * unit),
+    // The two zero lines: a name laid on one reads as struck through.
+    { left: origin.x - 2 * unit, top, right: origin.x + 2 * unit, bottom },
+    { left, top: origin.y - 2 * unit, right, bottom: origin.y + 2 * unit },
     ...segmentBoxes(origin.x, origin.y, p.x, p.y, 4 * unit),
     ...(constrained && Math.abs(gain) > 0.02
-      ? segmentBoxes(p.x, p.y, gainTip.x, gainTip.y, 5 * unit).map(firm)
+      ? segmentBoxes(p.x, p.y, gainTip.x, gainTip.y, 5 * unit)
       : []),
-    ...(comparing && constrained
+    ...(showGradients
       ? [
-          ...segmentBoxes(p.x, p.y, slopeTip.x, slopeTip.y, 5 * unit).map(firm),
-          ...segmentBoxes(p.x, p.y, circleTip.x, circleTip.y, 5 * unit).map(
-            firm,
+          ...segmentBoxes(p.x, p.y, slopeTip.x, slopeTip.y, 5 * unit),
+          ...segmentBoxes(p.x, p.y, circleTip.x, circleTip.y, 5 * unit),
+        ]
+      : []),
+    ...(scene === 'noise' ? [1, 4].flatMap(ringBoxes) : []),
+    ...(scene === 'lengthen' && comparing
+      ? lengths.flatMap((l) => {
+          const q = at([radial[0] * l, radial[1] * l])
+          return [...ringBoxes(unitValue * l * l), dotBox(q.x, q.y, 5 * unit)]
+        })
+      : []),
+    ...(constrained
+      ? [
+          ...ringBoxes(value),
+          ...ellipseBoxes(origin.x, origin.y, scale, scale, 0, 3 * unit),
+        ]
+      : []),
+    ...(showGradients && !round
+      ? [
+          ...ringBoxes(eig.lambda1),
+          ...ringBoxes(eig.lambda2),
+          ...axes.flatMap((axis) =>
+            segmentBoxes(
+              axis.from.x,
+              axis.from.y,
+              axis.to.x,
+              axis.to.y,
+              3 * unit,
+            ),
           ),
         ]
       : []),
+    ...(cloud ?? []).map((draw) => {
+      const q = at(draw)
+      return dotBox(q.x, q.y, 3 * unit)
+    }),
   ]
-  const place = (candidates: ReadonlyArray<Spot>, chars: number): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.left + 4 * unit,
-      y: frame.top + text.height,
-      anchor: 'start',
-    })
-    taken.push(firm(padded(textBox(spot, chars, text), 3 * unit)))
-    return spot
-  }
+    .filter((box) => hits(box, frame))
+    .map(firm)
   const gap = 11 * unit
   // Beside the mark first, then farther out while the near places are taken.
   const near = (x: number, y: number, from: { x: number; y: number }) =>
     [1, 2.2, 3.4, 4.8, 6.4].flatMap((reach) =>
       awayFrom(around(x, y, reach * gap, text), from.x, from.y),
     )
-  const vectorName = scene === 'noise' ? 'difference a' : 'your filter h'
-  const slopeName = scene === 'noise' ? '∇f = 2C⁻¹a' : '∇f = 2Rh'
-  const circleName = `∇g = 2${letter}`
-  const showGradients = comparing && constrained
-  const slopeSpot = showGradients
-    ? place(near(slopeTip.x, slopeTip.y, p), slopeName.length)
-    : null
-  const circleSpot = showGradients
-    ? place(near(circleTip.x, circleTip.y, slopeTip), circleName.length)
-    : null
-  const vectorSpot = place(
-    near(p.x, p.y, constrained ? gainTip : origin),
-    vectorName.length,
-  )
-  const axisSpots =
-    showGradients && !round
-      ? axes.map((axis) => ({
-          key: axis.key,
-          name: axis.key === 'top' ? axisNames.top : axisNames.bottom,
-          spot: place(
-            near(axis.end.x, axis.end.y, origin),
-            (axis.key === 'top' ? axisNames.top : axisNames.bottom).length,
-          ),
-        }))
-      : []
+  // What the learner moves is named beside its mark, by its letter alone
+  // where the whole name has no clear place, and not at all where the
+  // letter has none: its mark still says what it is.
+  const vectorLabel =
+    (scene === 'noise' ? ['difference a', 'a'] : ['your filter h', 'h'])
+      .map((name) => ({
+        name,
+        spot: clearSpot(
+          near(p.x, p.y, constrained ? gainTip : origin),
+          name.length,
+          taken,
+          frame,
+          text,
+        ),
+      }))
+      .find((label) => label.spot !== null) ?? null
 
-  // Rings of the first step: through the lengths ½, 1 and 1½ of your ray.
-  const unitValue = formValue(form, radial)
-  const lengths = [0.5, 1, 1.5]
+  // What a comparison draws around it is named on the row over the plane,
+  // where no ring runs: the two slopes in the colours of their arrows, and
+  // the two green lines by the direction each one points along.
+  const first = String(lineDegrees(eig.u1))
+  const second = String(lineDegrees(eig.u2))
+  const slopes =
+    scene === 'noise' ? ['∇f = 2C⁻¹a', '∇g = 2a'] : ['∇f = 2Rh', '∇g = 2h']
+  const lines = round
+    ? [[]]
+    : scene === 'noise'
+      ? [
+          [`quiet axis at ${first}°`, `loud axis at ${second}°`],
+          [`quiet axis ${first}°`, `loud axis ${second}°`],
+          [`quiet ${first}°`, `loud ${second}°`],
+        ]
+      : [
+          [`loudest at ${first}°`, `quietest at ${second}°`],
+          [`loudest ${first}°`, `quietest ${second}°`],
+        ]
+  const keys = showGradients
+    ? rowOfNames(
+        [
+          ...lines.map((pair) => [...slopes, ...pair]),
+          ['∇f', '∇g', ...(lines.at(-1) ?? [])],
+        ],
+        6,
+        layout.width - 6,
+        layout.keys,
+        2 * small.charWidth,
+        small,
+      )
+    : []
 
   return (
     <Plot
       viewW={layout.width}
       viewH={layout.height}
-      ariaLabel={
+      ariaLabel={`${
         scene === 'noise'
           ? 'Draws of a colored noise and the unit difference between two codewords, which turns around the origin.'
           : 'The plane of filters with two weights. Every point is a filter, and the rings join filters of equal output power.'
-      }
+      }${
+        showGradients
+          ? ` The blue arrow is the slope of ${scene === 'noise' ? 'the distance' : 'the power'} and the grey arrow the slope of the constraint.${
+              round
+                ? ''
+                : scene === 'noise'
+                  ? ` The green lines are the quiet axis of the noise, at ${first} degrees, and its loud axis, at ${second} degrees.`
+                  : ` The green lines are the loudest direction, at ${first} degrees, and the quietest, at ${second} degrees.`
+            }`
+          : ''
+      }`}
       dragArea={{ x: left, y: top, width: size, height: size }}
       onDragPoint={(x, y) => {
         onMove(terrainVector(layout, { x, y }))
@@ -522,48 +599,30 @@ function TerrainPlot({
         className="fill-cursor stroke-card [r:calc(6.5px*var(--plot-px,1))]"
         strokeWidth={1.5}
       />
-      {slopeSpot !== null ? (
+      {keys.length > 0 ? (
+        <g data-layer="comparison">
+          {keys.map((key, index) => (
+            <text
+              key={key.text}
+              x={key.spot.x}
+              y={key.spot.y}
+              className={`${KEY_TONES[index] ?? 'fill-detection'} font-mono plot-text-xs`}
+            >
+              {key.text}
+            </text>
+          ))}
+        </g>
+      ) : null}
+      {vectorLabel?.spot ? (
         <text
-          data-layer="comparison"
-          x={slopeSpot.x}
-          y={slopeSpot.y}
-          textAnchor={slopeSpot.anchor}
-          className="plot-halo fill-h0 font-mono plot-text-sm"
+          x={vectorLabel.spot.x}
+          y={vectorLabel.spot.y}
+          textAnchor={vectorLabel.spot.anchor}
+          className="fill-cursor font-mono plot-text-sm"
         >
-          {slopeName}
+          {vectorLabel.name}
         </text>
       ) : null}
-      {circleSpot !== null ? (
-        <text
-          data-layer="comparison"
-          x={circleSpot.x}
-          y={circleSpot.y}
-          textAnchor={circleSpot.anchor}
-          className="plot-halo fill-threshold font-mono plot-text-sm"
-        >
-          {circleName}
-        </text>
-      ) : null}
-      {axisSpots.map((axis) => (
-        <text
-          key={axis.key}
-          data-layer="comparison"
-          x={axis.spot.x}
-          y={axis.spot.y}
-          textAnchor={axis.spot.anchor}
-          className="plot-halo fill-detection font-mono plot-text-sm"
-        >
-          {axis.name}
-        </text>
-      ))}
-      <text
-        x={vectorSpot.x}
-        y={vectorSpot.y}
-        textAnchor={vectorSpot.anchor}
-        className="plot-halo fill-cursor font-mono plot-text-sm"
-      >
-        {vectorName}
-      </text>
     </Plot>
   )
 }
@@ -572,6 +631,8 @@ type CurveMark = {
   readonly x: number
   readonly value: number
   readonly name: string
+  /** What is left of the name where the whole of it has no clear place. */
+  readonly short?: string
 }
 
 type CurvePlotProps = {
@@ -609,7 +670,7 @@ function CurvePlot({
   comparing,
 }: CurvePlotProps) {
   const [unit, setUnit] = useState(1)
-  const text = labelMetrics(11, unit)
+  const text = widestLabelMetrics(11, unit)
   const x = (value: number) => curveX(layout, value, fullX)
   const y = (value: number) => curveY(layout, value, fullY)
   const step = fullY > 6 ? 4 : fullY > 3 ? 2 : fullY > 1.4 ? 1 : 0.5
@@ -627,50 +688,35 @@ function CurvePlot({
     bottom: layout.bottom - 2,
   }
   const samples = Array.from({ length: 121 }, (_, i) => (i / 120) * fullX)
-  const taken: Array<Box> = [
-    firm(dotBox(cursor.x, cursor.y, 9 * unit)),
-    ...segmentBoxes(cursor.x, cursor.y, cursor.x, layout.bottom, 4 * unit),
-    ...(comparing
-      ? [
-          ...samples.map((value) =>
-            dotBox(x(value), y(curve(value)), 4 * unit),
-          ),
-          ...marks.map((mark) =>
-            firm(dotBox(x(mark.x), y(mark.value), 7 * unit)),
-          ),
-        ]
-      : []),
-  ]
-  const place = (candidates: ReadonlyArray<Spot>, chars: number): Spot => {
-    const spot = pickSpot(candidates, chars, taken, frame, text, {
-      x: frame.left + 4 * unit,
-      y: frame.top + text.height,
-      anchor: 'start',
-    })
-    taken.push(firm(padded(textBox(spot, chars, text), 3 * unit)))
-    return spot
-  }
-  const gap = 12 * unit
-  const markSpots = comparing
-    ? marks.map((mark) => ({
-        mark,
-        spot: place(
-          [
-            ...around(x(mark.x), y(mark.value), gap, text),
-            ...around(x(mark.x), y(mark.value), 2.2 * gap, text),
-          ],
-          mark.name.length,
-        ),
-      }))
-    : []
-  const hereName = offTop ? 'you, off the top' : 'you'
-  const hereSpot = place(
-    [
-      ...around(cursor.x, cursor.y, gap, text),
-      ...around(cursor.x, cursor.y, 2.2 * gap, text),
-    ],
-    hereName.length,
-  )
+  const law = samples.map((value): readonly [number, number] => [
+    x(value),
+    y(curve(value)),
+  ])
+  // The names of the marks stay where they are while the learner moves. A
+  // name with no clear place gives way to its number, then to nothing, and
+  // the line of the reading leaves out the names it would cross.
+  const names = curveNames({
+    law: comparing ? law : [],
+    marks: comparing
+      ? marks.map((mark) => ({
+          x: x(mark.x),
+          y: y(mark.value),
+          names: [mark.name, ...(mark.short === undefined ? [] : [mark.short])],
+          drop: layout.bottom,
+        }))
+      : [],
+    lines: [],
+    cursor,
+    base: layout.bottom,
+    trail: comparing
+      ? []
+      : trail.map((dot) => ({ x: x(dot.x), y: y(dot.value) })),
+    reading: offTop ? ['you, off the top', 'you'] : ['you'],
+    frame,
+    unit,
+    text,
+  })
+  const reading = names.reading
 
   return (
     <Plot
@@ -713,15 +759,15 @@ function CurvePlot({
               />
             </g>
           ))}
-          {markSpots.map(({ mark, spot }) => (
+          {names.marks.map(({ index, name, spot }) => (
             <text
-              key={mark.name}
+              key={index}
               x={spot.x}
               y={spot.y}
               textAnchor={spot.anchor}
-              className="plot-halo fill-detection font-mono plot-text-sm"
+              className="fill-detection font-mono plot-text-sm"
             >
-              {mark.name}
+              {name}
             </text>
           ))}
         </g>
@@ -786,11 +832,9 @@ function CurvePlot({
       >
         {axis}
       </text>
-      <line
-        x1={cursor.x}
-        y1={cursor.y}
-        x2={cursor.x}
-        y2={layout.bottom}
+      <path
+        d={uprightPath(cursor.x, names.cursorLine)}
+        fill="none"
         className="stroke-cursor"
         strokeWidth={1}
         opacity={0.5}
@@ -803,14 +847,16 @@ function CurvePlot({
         className="fill-cursor stroke-card [r:calc(6px*var(--plot-px,1))]"
         strokeWidth={1.5}
       />
-      <text
-        x={hereSpot.x}
-        y={hereSpot.y}
-        textAnchor={hereSpot.anchor}
-        className="plot-halo fill-cursor font-mono plot-text-sm"
-      >
-        {hereName}
-      </text>
+      {reading !== null ? (
+        <text
+          x={reading.spot.x}
+          y={reading.spot.y}
+          textAnchor={reading.spot.anchor}
+          className="fill-cursor font-mono plot-text-sm"
+        >
+          {reading.name}
+        </text>
+      ) : null}
     </Plot>
   )
 }
@@ -914,11 +960,13 @@ function PowerTerrainFigure({ prediction }: PowerTerrainFigureProps) {
             x: topDegrees,
             value: eig.lambda1,
             name: `top ${formatNumber(eig.lambda1, 2)}`,
+            short: formatNumber(eig.lambda1, 2),
           },
           {
             x: bottomDegrees,
             value: eig.lambda2,
             name: `bottom ${formatNumber(eig.lambda2, 2)}`,
+            short: formatNumber(eig.lambda2, 2),
           },
         ]
     : [
@@ -1088,7 +1136,7 @@ function PowerTerrainFigure({ prediction }: PowerTerrainFigureProps) {
         onChoose={choose}
       />
       {/* In a short window the plots keep the size the compact layouts are drawn for. */}
-      <div className="grid gap-2 [--plot-max-h:max(55svh,16rem)] sm:grid-cols-2 sm:gap-3 md:grid-cols-[360fr_330fr]">
+      <div className="grid gap-2 [--plot-max-h:max(55svh,17rem)] sm:grid-cols-2 sm:gap-3 md:grid-cols-[360fr_330fr]">
         <TerrainPlot
           layout={compact ? TERRAIN_NARROW : TERRAIN_WIDE}
           scene={scene}

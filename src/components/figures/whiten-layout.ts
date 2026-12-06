@@ -14,6 +14,14 @@ export type Point = { readonly x: number; readonly y: number }
 export type PlaneLayout = {
   readonly width: number
   readonly height: number
+  /**
+   * Baselines of the two rows over the plane, where no trial is drawn: the
+   * names of what is drawn in the plane, then what the learner reads off it.
+   */
+  readonly names: number
+  readonly readings: number
+  /** Top of the plane itself, under those rows. */
+  readonly top: number
   /** Where the origin of the plane is drawn. */
   readonly cx: number
   readonly cy: number
@@ -24,16 +32,22 @@ export type PlaneLayout = {
 export const PLANE_WIDE: PlaneLayout = {
   width: 380,
   height: 344,
+  names: 15,
+  readings: 31,
+  top: 38,
   cx: 165,
-  cy: 180,
+  cy: 191,
   scale: 28,
 }
 
 export const PLANE_NARROW: PlaneLayout = {
   width: 340,
   height: 330,
+  names: 14,
+  readings: 31,
+  top: 40,
   cx: 150,
-  cy: 172,
+  cy: 186,
   scale: 25,
 }
 

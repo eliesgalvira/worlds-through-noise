@@ -13,10 +13,15 @@ export type Point = { readonly x: number; readonly y: number }
 export type Taps = { readonly h0: number; readonly h1: number }
 
 /** The filter plane: a square window with the same scale on both taps. */
-export const BOWL_VIEW = { width: 360, height: 360 } as const
+export const BOWL_VIEW = { width: 360, height: 382 } as const
+/**
+ * Baseline of the row over the plane, where no ring runs: the names of the
+ * marks that the rings of a comparison leave no clear place beside.
+ */
+export const PLANE_KEYS = 15
 export const PLANE = {
   left: 44,
-  top: 24,
+  top: 46,
   size: 292,
   /** The window shows ±`half` around this filter, on both taps. */
   center: { h0: 0.4, h1: -0.25 },
@@ -33,10 +38,22 @@ export const TAP_RANGE = {
   h1: [PLANE.center.h1 - PLANE.half, PLANE.center.h1 + PLANE.half],
 } as const
 
+/**
+ * How far from the centre of the window a filter may be put, on each tap:
+ * a little short of its edge, so the mark of a filter held against an edge
+ * covers none of the numbers of the axis there.
+ */
+export const FILTER_REACH = PLANE.half - 0.075
+
+export const FILTER_RANGE = {
+  h0: [PLANE.center.h0 - FILTER_REACH, PLANE.center.h0 + FILTER_REACH],
+  h1: [PLANE.center.h1 - FILTER_REACH, PLANE.center.h1 + FILTER_REACH],
+} as const
+
 export function clampTaps(taps: Taps): Taps {
   return {
-    h0: clamp(taps.h0, TAP_RANGE.h0[0], TAP_RANGE.h0[1]),
-    h1: clamp(taps.h1, TAP_RANGE.h1[0], TAP_RANGE.h1[1]),
+    h0: clamp(taps.h0, FILTER_RANGE.h0[0], FILTER_RANGE.h0[1]),
+    h1: clamp(taps.h1, FILTER_RANGE.h1[0], FILTER_RANGE.h1[1]),
   }
 }
 
@@ -48,7 +65,7 @@ export function planePoint(taps: Taps): Point {
   }
 }
 
-/** The filter under a point of the plane, kept inside the window. */
+/** The filter under a point of the plane, kept inside its reach. */
 export function planeTaps(point: Point): Taps {
   return clampTaps({
     h0: TAP_RANGE.h0[0] + (point.x - PLANE.left) / PLANE_SCALE,
@@ -101,14 +118,14 @@ export type SideLayout = {
 /** Beside the filter plane in a wide window: as tall as the plane. */
 export const SIDE_WIDE: SideLayout = {
   width: 330,
-  height: 360,
-  planeY: 298,
+  height: 382,
+  planeY: 320,
   footX: 262,
   leftX: 14,
-  topY: 108,
+  topY: 130,
   scale: 200,
-  bar: { x: 12, y: 52, height: 12, perPower: 150, full: 2 },
-  rows: { title: 24, split: 42, tick: 84, leg: 316, points: 335, caption: 353 },
+  bar: { x: 12, y: 60, height: 12, perPower: 150, full: 2 },
+  rows: { title: 32, split: 50, tick: 92, leg: 338, points: 357, caption: 375 },
 }
 
 /**

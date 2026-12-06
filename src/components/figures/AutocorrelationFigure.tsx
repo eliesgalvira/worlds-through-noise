@@ -9,12 +9,14 @@ import {
   SPECTRUM_WIDE,
   frequencyAt,
   frequencyX,
+  guideStretches,
   lagAt,
   lagAxisTitleY,
   lagX,
   slotWidth,
   slotX,
   spectrumAxisTitleY,
+  spectrumRows,
   spectrumY,
 } from '@/components/figures/autocorrelation-layout.ts'
 import type {
@@ -31,6 +33,8 @@ import {
 } from '@/components/figures/figure-utils.ts'
 import {
   labelMetrics,
+  overMark,
+  textBox,
   widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
 import {
@@ -217,7 +221,27 @@ function RecordPlot({
   const sum = pairs.reduce((total, pair) => total + pair.product, 0)
   const middle = x((samples - 1) / 2 + lag)
   const nameY = (row: number) => row - layout.reach - 6 * unit
+  const productsNameY = layout.products - layout.productReach - 6 * unit
   const dot = dense ? 0 : Math.min(3.2, slot * 0.22)
+  // The guides that join a pair leave out the names they would cross, so
+  // they strike none of them out wherever the copy stands.
+  const text = widestLabelMetrics(11, unit)
+  const copyName = 'copy, slid by m'
+  const productsName = showProducts
+    ? `products of the pairs, sum ${tidy(sum, 2)}`
+    : 'products of the pairs'
+  const crossed = [
+    textBox(
+      { x: layout.left, y: nameY(layout.copy), anchor: 'start' },
+      copyName.length,
+      text,
+    ),
+    textBox(
+      { x: layout.left, y: productsNameY, anchor: 'start' },
+      productsName.length,
+      text,
+    ),
+  ]
 
   const stems = (
     row: number,
@@ -289,12 +313,15 @@ function RecordPlot({
       {dense
         ? null
         : pairs.map((pair) => (
-            <line
+            <path
               key={pair.n}
-              x1={x(pair.n)}
-              y1={layout.record + 4}
-              x2={x(pair.n)}
-              y2={layout.products - 4}
+              d={guideStretches(layout, x(pair.n), crossed, unit)
+                .map(
+                  ([from, to]) =>
+                    `M ${x(pair.n).toFixed(1)} ${from.toFixed(1)} V ${to.toFixed(1)}`,
+                )
+                .join(' ')}
+              fill="none"
               className="stroke-muted-foreground"
               strokeWidth={0.8}
               strokeDasharray="2 3"
@@ -378,16 +405,14 @@ function RecordPlot({
         y={nameY(layout.copy)}
         className="fill-cursor font-mono plot-text-sm"
       >
-        copy, slid by m
+        {copyName}
       </text>
       <text
         x={layout.left}
-        y={layout.products - layout.productReach - 6 * unit}
+        y={productsNameY}
         className="fill-truth font-mono plot-text-sm"
       >
-        {showProducts
-          ? `products of the pairs, sum ${tidy(sum, 2)}`
-          : 'products of the pairs'}
+        {productsName}
       </text>
       <circle
         data-mark="copy"
@@ -687,22 +712,7 @@ function SpectrumPlot({
   const clipId = useId()
   const [unit, setUnit] = useState(1)
   const text = widestLabelMetrics(11, unit)
-  // The heading says the area once it is measured, in fewer words where
-  // the plot is too small for all of them.
-  const headings = comparing
-    ? [
-        `the lags by frequency, area ${formatNumber(area, 3)}`,
-        `by frequency, area ${formatNumber(area, 3)}`,
-      ]
-    : ['the lags by frequency']
-  const heading =
-    headings.find(
-      (name) =>
-        layout.left + 6 + (name.length + 1) * text.charWidth <=
-        layout.width - 2,
-    ) ??
-    headings.at(-1) ??
-    ''
+  const small = widestLabelMetrics(10, unit)
   const x = (f: number) => frequencyX(layout, f)
   const y = (value: number) => spectrumY(layout, value, floor, ceiling)
   // A curve that leaves the frame is cut by it, not flattened on its edge.
@@ -723,13 +733,52 @@ function SpectrumPlot({
     comparing && rival !== null ? grid.map((f) => rival(f)) : []
   const rivalTop = rivalCurve.length > 0 ? Math.max(...rivalCurve) : 0
   const zero = y(0)
+  // Everything said of the curves stands on rows over the frame, where none
+  // of them runs. The heading gives the area once it is measured, and beside
+  // it, or under it on a small plot, a curve that leaves the frame says how
+  // far it goes. Both take fewer words where the plot is too small.
+  const offTop = formatNumber(rivalTop, 1)
+  const rows = spectrumRows(
+    layout,
+    comparing
+      ? [
+          `the lags by frequency, area ${formatNumber(area, 3)}`,
+          `by frequency, area ${formatNumber(area, 3)}`,
+        ]
+      : ['the lags by frequency'],
+    comparing && rival !== null && rivalTop > ceiling
+      ? [
+          `÷ pairs runs off the top, to ${offTop}`,
+          `÷ pairs off the top, to ${offTop}`,
+          `÷ pairs, to ${offTop}`,
+        ]
+      : [],
+    text,
+    small,
+  )
+  // The dashed lines of a tone are named on the row next to the frame,
+  // between the two of them.
+  const toneName =
+    [
+      `1/${String(tonePeriod)}: one cycle every ${String(tonePeriod)} samples`,
+      `one cycle every ${String(tonePeriod)} samples`,
+    ].find((name) => name.length * small.charWidth <= layout.width - 8) ??
+    `1/${String(tonePeriod)}`
+  const toneSpot = overMark(
+    x(0),
+    layout.tone,
+    toneName.length,
+    4,
+    layout.width - 4,
+    small,
+  )
   const tick = ceiling > 12 ? 10 : ceiling > 5 ? 4 : 2
 
   return (
     <Plot
       viewW={layout.width}
       viewH={layout.height}
-      ariaLabel={`The lags added up by frequency. At ${formatNumber(probe, 3)} cycles per sample the sum is ${formatNumber(here, 2)}.`}
+      ariaLabel={`The lags added up by frequency. At ${formatNumber(probe, 3)} cycles per sample the sum is ${formatNumber(here, 2)}.${rows.note === null ? '' : ` The curve made from the lags divided by their pairs runs off the top, to ${offTop}.`}`}
       dragArea={{
         x: layout.left,
         y: layout.top,
@@ -873,34 +922,34 @@ function SpectrumPlot({
         frequency f, in cycles per sample
       </text>
       <text
-        x={layout.left + 6}
-        y={layout.top - 7 - 3 * unit}
+        x={rows.heading.spot.x}
+        y={rows.heading.spot.y}
         className="fill-h1-ink font-mono plot-text-sm"
       >
-        {heading}
+        {rows.heading.text}
       </text>
       {comparing && toneAt !== null ? (
         <text
           data-layer="comparison"
-          x={x(0)}
-          y={layout.top + 4 + 9 * unit}
-          textAnchor="middle"
-          className="plot-halo fill-truth font-mono plot-text-sm"
+          x={toneSpot.x}
+          y={toneSpot.y}
+          textAnchor={toneSpot.anchor}
+          className="fill-truth font-mono plot-text-xs"
         >
-          1/{String(tonePeriod)}: one cycle every {String(tonePeriod)} samples
+          {toneName}
         </text>
       ) : null}
-      {comparing && rival !== null && rivalTop > ceiling ? (
+      {rows.note === null ? null : (
         <text
           data-layer="comparison"
-          x={layout.right - 4}
-          y={layout.top + 6 + 23 * unit}
-          textAnchor="end"
-          className="plot-halo fill-detection font-mono plot-text-sm"
+          x={rows.note.spot.x}
+          y={rows.note.spot.y}
+          textAnchor={rows.note.spot.anchor}
+          className="fill-detection font-mono plot-text-xs"
         >
-          ÷ pairs runs off the top, to {formatNumber(rivalTop, 1)}
+          {rows.note.text}
         </text>
-      ) : null}
+      )}
       <line
         x1={x(probe)}
         y1={y(here)}

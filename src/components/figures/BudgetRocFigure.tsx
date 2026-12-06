@@ -1,9 +1,11 @@
 import { useId, useMemo, useState } from 'react'
+import { MathText } from '@/components/MathText.tsx'
 import { SliderControl } from '@/components/SliderControl.tsx'
 import {
   FigureShell,
   Legend,
   Plot,
+  ReadoutNote,
   ReadoutRow,
   AxisTicks,
   Hatch,
@@ -13,6 +15,7 @@ import {
   formatNumber,
   formatPercentValue,
 } from '@/components/figures/figure-utils.ts'
+import { errorProbability } from '@/domain/math/bayesian.ts'
 import { linspace, normalPdf } from '@/domain/math/distributions.ts'
 import { qFunc, qInv } from '@/domain/math/kernel.ts'
 
@@ -24,6 +27,7 @@ const AXIS = H - 44
 function BudgetRocFigure() {
   const [alphaPct, setAlphaPct] = useState(10)
   const [enrDb, setEnrDb] = useState(6)
+  const [priorH1, setPriorH1] = useState(0.5)
 
   const hatchId = `hatch-${useId().replace(/[^a-zA-Z0-9]/g, '')}`
   const alpha = alphaPct / 100
@@ -31,6 +35,7 @@ function BudgetRocFigure() {
   const separation = Math.sqrt(enr)
   const gamma = qInv(alpha)
   const pd = qFunc(gamma - separation)
+  const errors = errorProbability({ alpha, distance: separation, priorH1 })
 
   const xs = useMemo(() => linspace(-4, 8, 180), [])
   const xOf = (v: number) => 10 + ((v + 4) / 12) * (W - 20)
@@ -55,10 +60,10 @@ function BudgetRocFigure() {
     return `${inner} L ${xOf(8).toFixed(1)} ${AXIS} L ${xOf(from).toFixed(1)} ${AXIS} Z`
   }
 
-  const rocPoints = useMemo(() => {
-    const thresholds = linspace(-4, 7, 140)
-    return thresholds.map((t) => ({ pfa: qFunc(t), pd: qFunc(t - separation) }))
-  }, [separation])
+  const rocPoints = linspace(-4, 7, 140).map((t) => ({
+    pfa: qFunc(t),
+    pd: qFunc(t - separation),
+  }))
   const rocX = (pfa: number) => 26 + pfa * (W - 36)
   const rocY = (p: number) => AXIS - p * (AXIS - 16)
 
@@ -90,6 +95,17 @@ function BudgetRocFigure() {
             onValueChange={setEnrDb}
             format={(v) => `${v.toFixed(1)} dB`}
           />
+          <SliderControl
+            label="Prior of the signal"
+            variable="p"
+            value={priorH1}
+            min={0.05}
+            max={0.95}
+            step={0.05}
+            meaning="$p = P(\mathcal{H}_1)$ weighs the two mistakes in $P_e$. It moves neither the threshold nor the ROC."
+            onValueChange={setPriorH1}
+            format={(v) => v.toFixed(2)}
+          />
         </>
       }
       readout={
@@ -107,6 +123,16 @@ function BudgetRocFigure() {
             value={formatPercentValue(pd)}
             tone="good"
           />
+          <ReadoutRow
+            label="Error probability $P_e = (1-p)\alpha + p(1-P_D)$"
+            value={formatPercentValue(errors.total)}
+            tone="bad"
+          />
+          <ReadoutNote>
+            <MathText
+              text={`Of that $P_e$, ${formatPercentValue(errors.falseAlarms)} are false alarms, $(1-p)\\alpha$, and ${formatPercentValue(errors.misses)} are misses, $p(1-P_D)$. More ENR only lowers the misses.`}
+            />
+          </ReadoutNote>
         </>
       }
     >

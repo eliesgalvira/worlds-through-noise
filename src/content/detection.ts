@@ -63,7 +63,7 @@ export const detectionLesson: LessonRecord = {
       object:
         'Here is the picture. The $\\mathcal{H}_0$ pile is a reservoir of probability, and $\\alpha$ is the fraction of it you are licensed to spill. The threshold is a dam: everything beyond the dam under $\\mathcal{H}_0$ is spilled budget — false alarms. Everything beyond it under $\\mathcal{H}_1$ is caught signal — detections.',
       action:
-        'In the figure, choose the budget $\\alpha$ and watch the dam slide until the spilled $\\mathcal{H}_0$ area equals it exactly. The dam’s resting position IS $Q^{-1}(\\alpha)$, no incantation involved. Then read the $\\mathcal{H}_1$ area beyond the dam: that is your detection probability $P_D$, one operating point. Sweep the budget from permissive to strict and the point traces out a curve — the ROC, the receiver operating characteristic. Finally raise the ENR, the energy-to-noise ratio (how much total signal energy you collect per unit of noise power), and watch the entire curve bow toward the perfect corner.',
+        'In the figure, choose the budget $\\alpha$ and watch the dam slide until the spilled $\\mathcal{H}_0$ area equals it exactly. The dam’s resting position IS $Q^{-1}(\\alpha)$, no incantation involved. Then read the $\\mathcal{H}_1$ area beyond the dam: that is your detection probability $P_D$, one operating point. Sweep the budget from permissive to strict and the point traces out a curve — the ROC, the receiver operating characteristic. Finally raise the ENR, the energy-to-noise ratio (how much total signal energy you collect per unit of noise power), and watch the entire curve bow toward the perfect corner. To turn the two mistakes into one number, set the prior $p$, how often the signal is really there: $P_e$ weighs false alarms by $1-p$ and misses by $p$.',
       payoff:
         'Seen this way, the ROC stops being a mysterious benchmark plot: it is the complete menu of budget-versus-catch deals this sensor offers, and no choice of threshold can move you off the menu — only more energy ($N$ up, $\\sigma^2$ down, means further apart) buys a better menu. The one-line summary $P_D = Q(Q^{-1}(\\alpha) - \\sqrt{ENR})$ now reads plainly: start where your budget puts you, get pushed toward certainty by the separation.',
       equations: [
@@ -75,6 +75,14 @@ export const detectionLesson: LessonRecord = {
           caption:
             'Real data: $ENR = NA^2/\\sigma^2$ for a DC level, $d_M^2 = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a}$ for a known difference in colored noise. Complex pulse in complex noise: $SNR_y = 2|A|^2\\mathbf{p}^H\\mathbf{C}_w^{-1}\\mathbf{p}$, the 2 because $\\mathrm{Re}\\{z\\}$ keeps half the noise power.',
         },
+        {
+          sentence:
+            'Count both mistakes, each weighted by how often its hypothesis occurs, and the total error depends only on the prior, the budget and the distance.',
+          latex:
+            'P_e = (1-p)\\,\\alpha + p\\,(1 - P_D) = (1-p)\\,\\alpha + p\\,Q\\!\\left(d_M - Q^{-1}(\\alpha)\\right)',
+          caption:
+            '$p = \\Pr\\{\\mathcal{H}_1\\}$ and $d_M = \\sqrt{\\mathrm{ENR}}$ is the Mahalanobis distance, the separation in the figure. With $\\alpha$ fixed, $d_M$ appears only inside the $Q$, which is a decreasing function, so a larger distance lowers $P_e$ for every prior $p \\in (0, 1)$, known or not. What remains when $d_M \\to \\infty$ is $(1-p)\\,\\alpha$, the false alarms you allowed.',
+        },
       ],
       prediction: {
         question:
@@ -85,6 +93,7 @@ export const detectionLesson: LessonRecord = {
       transfer:
         'Every NP exam question ends the same way: “obtain the threshold for $P_{FA} \\leq \\alpha$ and the resulting $P_D$.” Practice reading both areas before touching algebra — the algebra is just naming the two areas.',
       examRefs: [
+        'Midterm Oct 2025, Ex. 1(f): $P_e$ with unknown priors as a function of $p$, $\\alpha$ and $d_M^2$',
         'Final Jun 2026, Ex. 3(f): Gaussian-approximated test, $P_D$ vs $P_{FA}$ under $\\sigma_w^2 \\gg P$',
         'Slides T2: ROC family parametrized by ENR (0–10 dB)',
       ],

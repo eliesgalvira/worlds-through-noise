@@ -7,7 +7,7 @@ export const estimationLesson: LessonRecord = {
   thesis:
     'An estimator is a machine you must judge by its cloud of outputs, never by one lucky number — and the Cramér-Rao bound says how tight that cloud can be for any unbiased estimator.',
   intro: [
-    'Topic 3 walks one path, one module per step. E1 judges an estimator by its cloud of outputs. E2 finds the floor no unbiased estimator can beat. E3 fuses unequal measurements and adds prior knowledge. E4 finds a frequency by maximum likelihood.',
+    'Topic 3 walks one path, one module per step. E1 judges an estimator by its cloud of outputs. E2 finds the floor no unbiased estimator can beat. E3 fuses unequal measurements and adds prior knowledge. E4 finds a frequency by maximum likelihood. E5 opens the whole posterior and asks which single number to report.',
     'Exams walk a fixed skeleton — “find the pdf, find the CRB, does the efficient estimator exist, find the ML, is it consistent” — and each module gives one of those steps an object you can see.',
   ],
   modules: [
@@ -19,7 +19,7 @@ export const estimationLesson: LessonRecord = {
       object:
         'So judge machines, not numbers. Take two competing estimators of the same hidden mean: the sample mean, and the “midrange,” $(\\max + \\min)/2$, which averages only the largest and smallest observations. Feed both the same experiment hundreds of times. Each machine piles up a histogram of its outputs. Bias is where a pile is centered relative to the truth. Variance is the pile’s width. The mean squared error (MSE) charges for both at once.',
       action:
-        'Press run in the figure and watch the piles grow under Gaussian noise. Which pile is narrower? Then predict what happens when the noise turns uniform with the same variance, switch it and run again. The two formulas never change. Only the data model $f(\\mathbf{x}; \\theta)$, the density that describes how the data are generated, does.',
+        'Press run in the figure and watch the piles grow under Gaussian noise. Which pile is narrower? Then predict what happens when the noise turns uniform with the same variance, switch it and run again. The two formulas never change. Only the data model $f(\\mathbf{x}; \\theta)$, the density that describes how the data are generated, does. Last, switch the task to the variance, where the two machines use the same sum of squared distances to the sample mean and only divide it by $N$ or by $N-1$. One pile is centered on the truth. Check whether it is also the one with the lower MSE.',
       payoff:
         'The ranking depends on the noise model, and that is the lesson of the whole topic: “best estimator” is not a property of a formula, it is a property of the formula–distribution pair. It explains why the theory insists on writing down $f(\\mathbf{x}; \\theta)$ before doing anything else, and why a word like “efficient” is always relative to a model. Consistency also becomes something you can watch: raise $N$ and a good pile tightens onto the truth.',
       equations: [
@@ -30,6 +30,14 @@ export const estimationLesson: LessonRecord = {
             '\\mathrm{MSE}(\\hat\\theta) = E\\,|\\hat\\theta(\\mathbf{x}) - \\theta|^2 = \\sigma^2_{\\hat\\theta} + |b_{\\hat\\theta}|^2',
           caption:
             '$b = E\\{\\hat{\\theta}\\} - \\theta$. A little deliberate bias can be worth a big variance cut — that trade is what a prior buys in E3.',
+        },
+        {
+          sentence:
+            'Distances to the sample mean come out too short, so averaging their squares over $N$ underestimates the variance.',
+          latex:
+            '\\hat\\sigma^2_{N} = \\frac{1}{N}\\sum_{n=1}^{N}(x_n - \\bar{x})^2, \\quad E\\{\\hat\\sigma^2_{N}\\} = \\frac{N-1}{N}\\,\\sigma^2, \\quad b = -\\frac{\\sigma^2}{N}; \\qquad \\hat\\sigma^2_{N-1} = \\frac{N}{N-1}\\,\\hat\\sigma^2_{N}, \\quad b = 0',
+          caption:
+            'The reason is $\\sum (x_n - \\bar{x})^2 = \\sum (x_n - m)^2 - N(\\bar{x} - m)^2$: fitting $\\bar{x}$ to the data uses up one of the $N$ degrees of freedom. With the mean $m$ known, dividing by $N$ is already unbiased. For Gaussian data the variances are $2(N-1)\\sigma^4/N^2$ and $2\\sigma^4/(N-1)$, so the biased $1/N$ has the lower MSE at every $N$. The best scaling of slide 17, applied to $\\hat\\sigma^2_{N-1}$, is $(N-1)/(N+1)$: dividing by $N+1$ gives the lowest MSE of all.',
         },
       ],
       prediction: {
@@ -42,6 +50,9 @@ export const estimationLesson: LessonRecord = {
         'Slides example (T3 p. 15): for $\\hat{m}_2 = \\frac{1}{N+1}\\sum x_i$, find bias and variance and check consistency. Picture the pile: slightly off-center, slightly narrower — then confirm with algebra.',
       examRefs: [
         'Slides T3 §2: sample mean vs midrange under uniform and Gaussian noise',
+        'Slides T3, p. 16: bias of the sample variance, known and unknown mean',
+        'Slides T3, p. 17: scaling an unbiased estimator to minimize its MSE',
+        'Midterm Oct 2025, Ex. 2(b–d): the same scaling applied to an exponential mean',
         'Midterm Apr 2026, Ex. 1(b–c): unbiasedness conditions for proposed estimators',
       ],
     },
@@ -183,6 +194,59 @@ export const estimationLesson: LessonRecord = {
         'Slides T3: ML frequency estimation, known and unknown amplitude',
         'Slides T3: block-splitting frequency estimation exercise (variance ratio 4)',
         'Final Jan 2023, Ex. 3: ML frequency of a complex exponential from its phases, and its CRB',
+      ],
+    },
+    {
+      id: 'E5',
+      title: 'The whole posterior: peak or balance point',
+      question:
+        'Once the prior and the data are combined, which single number should you report?',
+      trap: 'E3 folded the prior into a weighted average and called the result MAP. There the most probable value and the average value were the same number, so it is easy to believe that Bayesian estimation has one answer. What it has is a whole curve: the posterior $f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x})$, the density of the parameter $\\theta$ once the data $\\mathbf{x}$ are known. A point estimate is a choice about how to summarize that curve, and when the curve is lopsided the usual choices disagree.',
+      object:
+        'Picture three curves over the same axis of candidate values. The prior $f_\\theta(\\theta)$ says how plausible each $\\theta$ was before the experiment. The likelihood $f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta)$ says how well each $\\theta$ explains the data. Multiply them point by point, rescale the product to unit area, and you have the posterior. Now cut the posterior out of cardboard. Its peak is the MAP estimate, the most probable value. The point where the cardboard balances on a fingertip is the MMSE estimate, the mean.',
+      action:
+        'Start with the yes/no trials: $N$ vaccinated people, $k$ of them fall ill, and $\\theta$ is the probability of falling ill. Drag the data and watch the peak and the balance point move by different amounts, then raise $N$ and watch the likelihood overrule the prior. In the bounded voltage, the prior only says that the true value lies between $0$ and the supply $V_G$. Drag the measured mean past a wall: the peak stops on the wall, while the balance point never reaches it. Finally try to separate the two with a Gaussian prior.',
+      payoff:
+        'You cannot separate them there: a Gaussian times a Gaussian is a Gaussian, and a symmetric hill balances under its own peak. That is why E3 needed only one formula. In general the choice is about the price of an error. If you report $c$, the expected squared error is $\\sigma^2_{\\theta|\\mathbf{x}} + (c - E\\{\\theta|\\mathbf{x}\\})^2$, so only the mean makes the second term vanish. MAP instead picks the value whose immediate neighborhood holds the most probability, and it is cheaper: the peak does not move when you skip the normalizing integral $f_{\\mathbf{x}}(\\mathbf{x})$, which the mean needs. With a flat prior, or with a lot of data, MAP returns to ML.',
+      equations: [
+        {
+          sentence:
+            'The posterior is the likelihood times the prior, rescaled to unit area.',
+          latex:
+            'f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x}) = \\frac{f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta)\\, f_\\theta(\\theta)}{f_{\\mathbf{x}}(\\mathbf{x})}, \\qquad f_{\\mathbf{x}}(\\mathbf{x}) = \\int f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta)\\, f_\\theta(\\theta)\\, d\\theta',
+          caption:
+            'The denominator does not depend on $\\theta$: it only sets the height of the curve, never the position of its peak.',
+        },
+        {
+          sentence: 'MAP takes the peak of the posterior. MMSE takes its mean.',
+          latex:
+            '\\hat\\theta_{MAP} = \\arg\\max_\\theta f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x}) = \\arg\\max_\\theta \\big[\\ln f_{\\mathbf{x}|\\theta}(\\mathbf{x}|\\theta) + \\ln f_\\theta(\\theta)\\big], \\qquad \\hat\\theta_{MMSE} = E\\{\\theta|\\mathbf{x}\\} = \\int \\theta\\, f_{\\theta|\\mathbf{x}}(\\theta|\\mathbf{x})\\, d\\theta',
+          caption:
+            'With the uniform prior on $[0, V_G]$ the posterior is the likelihood cut at the walls, so $\\hat{\\theta}_{MAP}$ is the measured mean $\\bar{x}$ clamped to $[0, V_G]$.',
+        },
+        {
+          sentence:
+            'With Bernoulli data and a Beta prior, the prior acts like extra trials, and both estimates are fractions.',
+          latex:
+            'f_\\theta(\\theta) \\propto \\theta^{\\alpha_0-1}(1-\\theta)^{\\beta_0-1} \\;\\Longrightarrow\\; \\hat\\theta_{MAP} = \\frac{k + \\alpha_0 - 1}{N + \\alpha_0 + \\beta_0 - 2}, \\qquad \\hat\\theta_{MMSE} = \\frac{k + \\alpha_0}{N + \\alpha_0 + \\beta_0}, \\qquad \\hat\\theta_{ML} = \\frac{k}{N}',
+          caption:
+            '$k = \\mathbf{1}^T\\mathbf{x}$ is the number of ones, and the posterior is $\\text{Beta}(\\alpha_0 + k, \\beta_0 + N - k)$. The Nov 2021 midterm uses the prior $(L+1)(1-p)^L$, which is $\\text{Beta}(1, L+1)$, so $\\hat{p}_{MAP} = \\mathbf{1}^T\\mathbf{x}/(N+L)$: the prior counts as $L$ extra people who stayed healthy.',
+        },
+      ],
+      prediction: {
+        question:
+          'Five ones in six trials, so $\\hat{\\theta}_{ML} = 0.83$. Your prior is skeptical, $\\text{Beta}(2, 6)$. Where do MAP and MMSE land, and which one is larger?',
+        answer:
+          'Neither: both land on $0.5$. The posterior is $\\text{Beta}(2+5, 6+1) = \\text{Beta}(7, 7)$, which is symmetric, so its peak is its balance point. With the decreasing prior $\\text{Beta}(1, 2)$ the posterior is $\\text{Beta}(6, 3)$ and they separate: MAP $5/7 = 0.71$, MMSE $6/9 = 0.67$.',
+      },
+      transfer:
+        'Midterm Nov 2021, Ex. 1(f–h): find $\\hat{p}_{MAP}$, write it as $\\frac{N}{N+L}\\,\\hat{p}_{ML}$, and use that factor to get its mean and variance and to decide whether it is consistent. Then repeat the MAP for the general Beta prior of slide 94.',
+      examRefs: [
+        'Midterm Nov 2021, Ex. 1(f–h): Bernoulli data with a decreasing prior, MAP, its mean and variance',
+        'Final Jan 2026, Ex. 1: Poisson counts with an exponential prior, MAP',
+        'Slides T3, pp. 82–91: posterior, MMSE, MAP, and MAP against ML',
+        'Slides T3, p. 84: voltage bounded by the supply, uniform prior',
+        'Slides T3, pp. 92–94: Gaussian prior, and Bernoulli data with a Beta prior',
       ],
     },
   ],

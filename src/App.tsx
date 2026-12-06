@@ -21,6 +21,28 @@ function ScrollToTop() {
   return null
 }
 
+/**
+ * Every address of the site, inside whatever router holds it: the browser's
+ * in the app, a memory one in the tests that follow the links of the cover.
+ */
+function AppRoutes() {
+  return (
+    <Routes>
+      <Route element={<SiteLayout />}>
+        <Route index element={<HomePage />} />
+        {lessons.map((lesson) => (
+          <Route
+            key={lesson.route}
+            path={`/${lesson.route}`}
+            element={<LessonPage lesson={lesson} />}
+          />
+        ))}
+        <Route path="*" element={<NotFoundPage />} />
+      </Route>
+    </Routes>
+  )
+}
+
 function App() {
   return (
     <BrowserRouter>
@@ -31,21 +53,10 @@ function App() {
         Skip to content
       </a>
       <ScrollToTop />
-      <Routes>
-        <Route element={<SiteLayout />}>
-          <Route index element={<HomePage />} />
-          {lessons.map((lesson) => (
-            <Route
-              key={lesson.route}
-              path={`/${lesson.route}`}
-              element={<LessonPage lesson={lesson} />}
-            />
-          ))}
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
+      <AppRoutes />
     </BrowserRouter>
   )
 }
 
 export default App
+export { AppRoutes }

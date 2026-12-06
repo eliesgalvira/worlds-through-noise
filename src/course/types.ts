@@ -6,7 +6,7 @@ export type CourseLessonEntry = {
   readonly lesson: LessonRecord
   readonly navLabel: string
   readonly tagline: string
-  /** What the lesson asks about the scene of the home page. */
+  /** What the lesson asks of the drawing on the cover. */
   readonly question: string
   readonly status: RouteStatus
 }
@@ -22,7 +22,8 @@ export type CourseRecord = {
   readonly manifest: {
     readonly name: string
     readonly homeAriaLabel: string
-    readonly slogan: string
+    /** The slogan, one clause for each line it takes on the cover. */
+    readonly slogan: ReadonlyArray<string>
     readonly eyebrow: string
   }
   readonly lessons: ReadonlyArray<CourseLessonEntry>
@@ -37,12 +38,14 @@ export type CourseRecord = {
     readonly nextPrefix: string
   }
   readonly home: {
-    /** The question the scene of the home page lets the visitor try. */
-    readonly question: string
-    /** How to act on the scene, in one line. */
-    readonly hint: string
+    /** What the drawing on the cover shows, and what the lessons do about it. */
+    readonly intro: string
+    /** The link to the first lesson. */
+    readonly start: string
+    /** The link down to the index of the lessons. */
+    readonly toIndex: string
     readonly unifyingSentence: string
-    /** What closes every lesson, in one line. */
+    /** What opens and what closes every lesson, in one line. */
     readonly workbookNote: string
   }
   readonly footer: {

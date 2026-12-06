@@ -67,10 +67,10 @@ export const MIGRATED_SOURCES: ReadonlyArray<string> = [
   'components/figures/LmsFigure.tsx',
   'components/figures/NlmsRlsFigure.tsx',
   'components/figures/EchoCancellerFigure.tsx',
-  'components/figures/HomeScreenFigure.tsx',
   'components/figures/AnemiaRocFigure.tsx',
   'components/figures/scene.tsx',
   'components/WorkedProblem.tsx',
+  'components/cover/ScanPlate.tsx',
   'course/current-course.ts',
   'pages/HomePage.tsx',
 ]

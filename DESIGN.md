@@ -240,7 +240,7 @@ Base tokens live in `:root` and are exposed as Tailwind utilities through `@them
 
 - Surfaces and UI: `background`, `foreground`, `card`, `muted`, `secondary`, `accent`, `border`, `ring`, `primary` (deep blue), `destructive`.
 - Semantic inference roles (utilities like `bg-h0`, `text-estimate`, `bg-truth`): `h0` blue, `h1` amber (`h1-ink` for text), `detection` green, `false-alarm` red, `threshold` dashed stone ink, `cursor` rose (what the student moves), `estimate` blue, `truth` ink, `prior` indigo. SVG text uses the `plot-text-xs`, `plot-text-sm` and `plot-text` utilities, which keep one apparent size (10, 11 and 12 px) whatever the viewBox.
-- One color, one role per view. `truth` (hidden cause / true parameter) and `estimate` (inference output) are both blue-adjacent in spirit but are distinct tokens; never let a single color stand for two meanings in the same figure. When two roles sit close, separate them further with a ring or shape, as the home figure does for the inference marker.
+- One color, one role per view. `truth` (hidden cause / true parameter) and `estimate` (inference output) are both blue-adjacent in spirit but are distinct tokens; never let a single color stand for two meanings in the same figure. When two roles sit close, separate them further with a ring or a shape, as the patient marks of the detection lesson do with a diamond and a disc.
 - `--radius` is `0.5rem`; use `rounded-md` / `rounded-lg`, not ad hoc radii.
 
 ## Wordmark (`src/components/Logo.tsx`)
@@ -271,16 +271,27 @@ When changing the wordmark, edit it as a graphic:
 - Domain components (`src/components/`): `SliderControl` (label + variable + plain-English meaning), `EquationReveal` (sentence first, symbols on reveal), `PredictionPrompt`, `LessonModule` (trap/object/action/payoff + figure dispatch), `StickyLessonNav`, plus `Logo` / `LogoMark`.
 - Figures (`src/components/figures/`): `FigureShell`, `Plot`, `ReadoutRow`, `Legend` in `shared.tsx`; one figure component per lesson module, dispatched by module id in `src/course/CourseFigure.tsx`. All readouts must be genuinely computed.
 - Scenes (`scene.tsx`, `use-scene.ts`): step tabs, the prediction staged over the drawing, the Compare and Try again control, and the measured outcome. A figure with two panels pairs them from `sm` up and stacks them on a phone, each panel its own `Plot` with a compact layout for small plots, so the drawing and its main control share one screen from 390 × 844 up. See "Scenes" in `AGENTS.md`.
+- Cover (`src/components/cover/`): `ScanPlate`, the one drawing of the home page, with its geometry in `scan-plate-layout.ts` and its numbers in `src/domain/math/scan-lines.ts`. See "The cover" below.
 - Frame: `SiteLayout`, `SiteHeader`, `SiteFooter` (carries the "Made by Elies" credit).
 - Routes are declared once in `src/lib/routes.ts` as `siteRoutes`, each with `path`, `label`, `tagline`, and `status` (`available` | `coming-soon`). Drive nav and indexes from this list.
 
 ## Anti-slop notes specific to this site
 
-- The home page deliberately avoids identical card grids and nested cards. The inference idea is carried by one signal-degradation SVG figure plus an editorial "Three questions" ordered list. Hold that line: prefer a purpose-built figure or a typographic index over a row of look-alike cards.
+- The home page deliberately avoids identical card grids and nested cards. The idea of the site is carried by one purpose-built drawing plus a typographic index of the five topics. Hold that line: prefer a purpose-built figure or a typographic index over a row of look-alike cards.
 
-## SVG figures with non-uniform scaling
+## The cover
 
-The hero signal figure uses `preserveAspectRatio="none"` so the trace stretches to full width. That stretch is non-uniform, so any shape with intrinsic proportions drawn inside it is distorted: a `<circle>` renders as a flattened ellipse, and uneven strokes thin out. Rules for these figures:
+The home page is a cover, not a lesson. It reads from top to bottom as a title page does: the eyebrow, the wordmark as the title across the full width, the slogan, one paragraph, one drawing, and the index of the five topics. It holds no exercise, prediction, quiz or control. A lesson is one link away, and every lesson starts with its own figure.
 
-- Strokes inside them must use `vectorEffect="non-scaling-stroke"` to keep a constant visual width.
-- Point markers (dots, handles) must not be `<circle>` elements inside the stretched SVG. Overlay them as absolutely positioned HTML on a `relative` wrapper around the SVG, positioned in percentages (the inference marker sits at `left-[83.333%] top-1/2`). This keeps them perfectly round at every width.
+The drawing (`ScanPlate`) is a plate in the old sense: one picture that says what the subject is.
+
+- It shows scan lines across one hidden sphere. Each line is flat where nothing lies under it and lifted where the sphere does, plus noise of its own. The noise is zero up to the left edge of the sphere and grows steadily to the right end, so the page runs from order to noise as the wordmark does.
+- Every line is computed from the seeded model, never traced. The introduction and the caption speak of what is drawn (a count of scans, a clean left, a noisy right, one amber line that is a scan like the others), and tests hold the model to each of those claims.
+- It is drawn as a pen plotter would draw it, straight onto the graph paper of the page: ink strokes, no fill and no box. Lines hidden behind nearer ones are left out by geometry (`visibleRuns`), not painted over, so the grid of the page shows between them.
+- Strokes use `vectorEffect="non-scaling-stroke"` and keep one visual width at any size. A plate drawn small has its own layout with fewer lines, so that they keep their distance.
+- One scan is amber, the color the wordmark gives to its own line. Nothing else on the plate is colored and no text is set inside it.
+- The left ends of the lines fade in through a mask. The right ends stop at the edge of the page, as the line of the wordmark does.
+
+Layout: below `lg` the plate comes first and takes the width of the page, with the slogan and the paragraph under it. From `lg` up the text stands to the left of the plate. A phone on its side (`squat` in `src/index.css`) pairs them too, with the small plate. The slogan breaks between its two clauses and nowhere else when the column allows it.
+
+The index is a list, one row per topic: its number, its name, the question it asks of the drawing, and what it holds. Each row is one link.

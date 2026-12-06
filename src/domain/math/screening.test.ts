@@ -2,75 +2,67 @@ import { describe, expect, it } from 'vitest'
 import {
   SCREEN,
   countMistakes,
-  cutoffStops,
   drawPatients,
-  homeReadings,
   patientAverage,
   screeningLikelihoodRatio,
   screeningRates,
 } from '@/domain/math/screening.ts'
 
-describe('the fixed patients of the home page', () => {
-  const readings = homeReadings()
-  const stops = cutoffStops(
-    readings.map((reading) => reading.value),
-    6,
-  )
+describe('countMistakes', () => {
+  // Two groups that overlap: the highest anemic reading is above the
+  // lowest healthy one.
+  const readings = [
+    { anemic: true, value: 32 },
+    { anemic: true, value: 46 },
+    { anemic: true, value: 58 },
+    { anemic: false, value: 45 },
+    { anemic: false, value: 51 },
+    { anemic: false, value: 77 },
+  ]
 
-  it('are six of each group, always the same', () => {
-    const sorted = (anemic: boolean) =>
-      readings
-        .filter((reading) => reading.anemic === anemic)
-        .map((reading) => reading.value)
-        .sort((a, b) => a - b)
-    expect(sorted(true)).toEqual([32, 35, 43, 46, 52, 58])
-    expect(sorted(false)).toEqual([45, 48, 51, 56, 60, 77])
-  })
-
-  it('leave no cutoff without a mistake', () => {
-    const totals = stops.map((cutoff) => {
-      const counts = countMistakes(readings, cutoff)
-      return counts.alarms + counts.misses
-    })
-    expect(Math.min(...totals)).toBe(3)
-    expect(totals.every((total) => total > 0)).toBe(true)
-  })
-
-  it('change one classification at every step of the cutoff', () => {
-    expect(stops).toHaveLength(readings.length + 1)
-    for (let index = 1; index < stops.length; index += 1) {
-      const before = countMistakes(readings, stops[index - 1] ?? 0)
-      const after = countMistakes(readings, stops[index] ?? 0)
-      // One patient changed side: one count moved by one.
-      expect(
-        Math.abs(after.alarms - before.alarms) +
-          Math.abs(after.misses - before.misses),
-      ).toBe(1)
-    }
-  })
-
-  it('count what the marks show at the opening cutoff', () => {
-    expect(stops).toContain(49.5)
+  it('calls anemia below the cutoff and counts both kinds of mistake', () => {
     expect(countMistakes(readings, 49.5)).toEqual({
-      alarms: 2,
-      misses: 2,
-      anemic: 6,
-      healthy: 6,
+      alarms: 1,
+      misses: 1,
+      anemic: 3,
+      healthy: 3,
     })
   })
-})
 
-describe('cutoffStops', () => {
-  it('stands outside the readings and between each pair of neighbours', () => {
-    expect(cutoffStops([40, 30, 33], 5)).toEqual([25, 31.5, 36.5, 45])
+  it('misses everyone below every reading and alarms everyone above them all', () => {
+    expect(countMistakes(readings, 20)).toMatchObject({ alarms: 0, misses: 3 })
+    expect(countMistakes(readings, 90)).toMatchObject({ alarms: 3, misses: 0 })
   })
 
-  it('gives readings that coincide one gap', () => {
-    expect(cutoffStops([30, 30, 40], 5)).toEqual([25, 35, 45])
+  it('only trades one mistake for the other as the cutoff rises', () => {
+    const cutoffs = [20, 40, 45.5, 48, 54, 60, 90]
+    const counts = cutoffs.map((cutoff) => countMistakes(readings, cutoff))
+    for (let index = 1; index < counts.length; index += 1) {
+      expect(counts[index]?.misses).toBeLessThanOrEqual(
+        counts[index - 1]?.misses ?? 0,
+      )
+      expect(counts[index]?.alarms).toBeGreaterThanOrEqual(
+        counts[index - 1]?.alarms ?? 0,
+      )
+    }
+    // Where the two groups overlap no cutoff is free of mistakes.
+    expect(
+      Math.min(...counts.map((count) => count.alarms + count.misses)),
+    ).toBeGreaterThan(0)
   })
 
-  it('has no stop without readings', () => {
-    expect(cutoffStops([], 5)).toEqual([])
+  it('counts the groups whatever the cutoff', () => {
+    const patients = drawPatients(40, 20, 1).map((patient) => ({
+      anemic: patient.anemic,
+      value: patientAverage(patient, 1),
+    }))
+    for (const cutoff of [30, 50, 70]) {
+      const counts = countMistakes(patients, cutoff)
+      expect(counts.anemic).toBe(20)
+      expect(counts.healthy).toBe(20)
+      expect(counts.misses).toBeLessThanOrEqual(counts.anemic)
+      expect(counts.alarms).toBeLessThanOrEqual(counts.healthy)
+    }
   })
 })
 

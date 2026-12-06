@@ -12,11 +12,13 @@ import {
 } from '@/content/copy-rules.ts'
 import { lessons } from '@/content/lessons.ts'
 import { CourseFigure } from '@/course/CourseFigure.tsx'
-import { courseLessonEntries } from '@/course/catalog.ts'
-import { currentCourse } from '@/course/current-course.ts'
-import { countMistakes, homeReadings } from '@/domain/math/screening.ts'
 import type { LessonModuleRecord } from '@/domain/types.ts'
-import { HomePage } from '@/pages/HomePage.tsx'
+import {
+  formulasIn,
+  readable,
+  sliders,
+  visibleText,
+} from '@/lib/read-render.ts'
 import { LessonPage } from '@/pages/LessonPage.tsx'
 
 /**
@@ -74,79 +76,6 @@ function stepsOf(html: string): ReadonlyArray<string> {
   )
 }
 
-function decoded(text: string): string {
-  return text
-    .replaceAll(/&#x([0-9a-f]+);/gi, (_whole, hex: string) =>
-      String.fromCodePoint(Number.parseInt(hex, 16)),
-    )
-    .replaceAll(/&#(\d+);/g, (_whole, code: string) =>
-      String.fromCodePoint(Number(code)),
-    )
-    .replaceAll('&quot;', '"')
-    .replaceAll('&lt;', '<')
-    .replaceAll('&gt;', '>')
-    .replaceAll('&nbsp;', ' ')
-    .replaceAll('&amp;', '&')
-}
-
-/** A render with every formula taken out: a rule about copy is not about math. */
-function withoutMath(html: string): string {
-  let kept = ''
-  let from = 0
-  for (;;) {
-    const start = html.indexOf('<span class="katex', from)
-    if (start < 0) {
-      return kept + html.slice(from)
-    }
-    kept += `${html.slice(from, start)} `
-    const tags = /<span\b|<\/span>/g
-    tags.lastIndex = start
-    let depth = 0
-    let end = html.length
-    for (let tag = tags.exec(html); tag !== null; tag = tags.exec(html)) {
-      depth += tag[0] === '</span>' ? -1 : 1
-      if (depth === 0) {
-        end = tag.index + tag[0].length
-        break
-      }
-    }
-    from = end
-  }
-}
-
-/**
- * Everything a learner can read in a render: each run of text between two
- * tags, in the page and inside its plots, and each accessible name. The
- * LaTeX source an equation carries as its name is math, not copy.
- */
-function readable(html: string): ReadonlyArray<string> {
-  const plain = withoutMath(html)
-  const texts = plain
-    .split(/<[^>]+>/)
-    .map((piece) => decoded(piece).trim())
-    .filter((piece) => piece !== '')
-  const names = Array.from(
-    plain.matchAll(/aria-(?:label|valuetext)="([^"]*)"/g),
-    (match) => decoded(match[1] ?? ''),
-  ).filter((name) => name !== '' && !name.includes('\\'))
-  return [...texts, ...names]
-}
-
-/** The LaTeX of every formula in a render, as KaTeX carries it along. */
-function formulasIn(html: string): ReadonlyArray<string> {
-  return Array.from(
-    html.matchAll(
-      /<annotation encoding="application\/x-tex">([^<]*)<\/annotation>/g,
-    ),
-    (match) => decoded(match[1] ?? ''),
-  )
-}
-
-/** The visible words of a render in one string, formulas taken out. */
-function visibleText(html: string): string {
-  return decoded(withoutMath(html).replaceAll(/<[^>]+>/g, ''))
-}
-
 /** A stretch of a sentence that holds no formula, to look for in a page. */
 function plainSnippet(text: string): string {
   const longest = parseInlineMath(text)
@@ -154,11 +83,6 @@ function plainSnippet(text: string): string {
     .map((segment) => segment.content.trim())
     .reduce((best, piece) => (piece.length > best.length ? piece : best), '')
   return longest.slice(0, 36)
-}
-
-/** Every element with the slider role, as its opening tag. */
-function sliders(html: string): ReadonlyArray<string> {
-  return html.match(/<[a-z]+[^>]*role="slider"[^>]*>/g) ?? []
 }
 
 const migrated = lessons
@@ -371,64 +295,5 @@ describe.each(
     const formulas = formulasIn(html)
     expect(formulas.length).toBeGreaterThan(20)
     expect(formulaReport(formulas)).toEqual([])
-  })
-})
-
-describe('the home page as it opens', () => {
-  const html = renderToString(
-    <MemoryRouter>
-      <HomePage />
-    </MemoryRouter>,
-  )
-  const text = visibleText(html)
-
-  it('asks one question and hands over the cutoff to answer it', () => {
-    expect(text.split(currentCourse.home.question)).toHaveLength(2)
-    const handle = sliders(html).find((slider) =>
-      slider.includes('data-drag-handle'),
-    )
-    expect(handle).toBeDefined()
-    expect(handle).toMatch(/aria-label="[^"]{4,}"/)
-  })
-
-  it('shows the two counts its own patients give at the opening cutoff', () => {
-    const cutoff = Number(/aria-valuenow="([\d.]+)"/.exec(html)?.[1])
-    const counts = countMistakes(homeReadings(), cutoff)
-    expect(counts.anemic).toBe(6)
-    expect(counts.healthy).toBe(6)
-    expect(text).toContain(`${String(counts.misses)} of 6 missed`)
-    expect(text).toContain(`${String(counts.alarms)} of 6 alarmed`)
-    expect(text).toContain(
-      `It misses ${String(counts.misses)} of the 6 anemic patients and alarms ${String(counts.alarms)} of the 6 healthy ones.`,
-    )
-    // One mark per patient, and as many crossed out as the counts say.
-    expect(html.match(/data-patient="anemic"/g)).toHaveLength(6)
-    expect(html.match(/data-patient="healthy"/g)).toHaveLength(6)
-    expect(html.match(/data-mistaken="true"/g) ?? []).toHaveLength(
-      counts.misses + counts.alarms,
-    )
-  })
-
-  it('keeps the verdict on every cutoff for after the visitor has tried', () => {
-    expect(html).not.toContain('data-layer="comparison"')
-    expect(html).toContain('Check every cutoff')
-    expect(text).not.toContain('No cutoff sorts')
-  })
-
-  it('links every lesson, and names none by its module ids', () => {
-    for (const entry of courseLessonEntries) {
-      expect(html).toContain(`href="/${entry.lesson.route}"`)
-      expect(text).toContain(entry.question)
-      for (const module of entry.lesson.modules) {
-        expect(text).not.toMatch(new RegExp(`\\b${module.id}\\b`))
-      }
-    }
-  })
-
-  it('reads within the copy rules', () => {
-    const pieces = readable(html)
-    expect(pieces.length).toBeGreaterThan(20)
-    expect(copyReport(pieces)).toEqual([])
-    expect(formulaReport(formulasIn(html))).toEqual([])
   })
 })

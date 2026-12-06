@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { SMALL_PLATE } from '../src/components/cover/use-plate-layout.ts'
 import {
   MIGRATED_SOURCES,
   copyReport,
@@ -35,6 +36,24 @@ describe('theme guard', () => {
         ),
     )
     expect(offenders).toEqual([])
+  })
+})
+
+describe('cover guard', () => {
+  it('draws the small plate in the very windows that pair it with the text', () => {
+    // The stylesheet pairs plate and text in a window that is wide enough
+    // and short. The plate must be the small one there, and on any phone
+    // narrower than that.
+    const css = readFileSync(join(SRC, 'index.css'), 'utf8')
+    const squat =
+      /@custom-variant squat \(@media \(width >= (\w+)\) and \(width < (\w+)\) and \(height <= (\w+)\)\);/.exec(
+        css,
+      )
+    expect(squat).not.toBeNull()
+    const [, from, to, tall] = squat ?? []
+    expect(SMALL_PLATE).toBe(
+      `(width < ${String(from)}), (width < ${String(to)}) and (height <= ${String(tall)})`,
+    )
   })
 })
 

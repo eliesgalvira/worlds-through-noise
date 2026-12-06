@@ -10,8 +10,7 @@ export const currentCourse: CourseRecord = {
     name: 'Worlds Through Noise',
     homeAriaLabel: 'Worlds Through Noise, home',
     slogan: 'See worlds through noise and hear noise through walls.',
-    eyebrow:
-      'An interactive companion to a course on statistical signal processing',
+    eyebrow: 'An interactive companion to statistical signal processing',
   },
   lessons: [
     {
@@ -19,30 +18,37 @@ export const currentCourse: CourseRecord = {
       navLabel: 'Random processes',
       tagline:
         'The machine behind the trace: ensembles, memory, $\\mathbf{R}_x$.',
+      question:
+        'Where do readings like these come from? The machine behind a noisy trace.',
       status: 'available',
     },
     {
       lesson: detectionLesson,
       navLabel: 'Detection',
       tagline: 'Spend a false-alarm budget where evidence is strongest.',
+      question: 'Where should the cutoff go, and what does each mistake cost?',
       status: 'available',
     },
     {
       lesson: estimationLesson,
       navLabel: 'Estimation',
       tagline: 'Judge the machine by its cloud. Curvature sets the floor.',
+      question:
+        'How low is the level really? One number, and how far to trust it.',
       status: 'available',
     },
     {
       lesson: wienerLesson,
       navLabel: 'Wiener filtering',
       tagline: 'Every optimal filter is the bottom of the same bowl.',
+      question: 'Which fixed filter cleans a noisy reading best?',
       status: 'available',
     },
     {
       lesson: adaptiveLesson,
       navLabel: 'Adaptive filtering',
-      tagline: 'Roll the ball down the bowl — then price the fog.',
+      tagline: 'Roll the ball down the bowl, then price the fog.',
+      question: 'And when the noise changes, how does the filter keep up?',
       status: 'available',
     },
   ],
@@ -58,41 +64,17 @@ export const currentCourse: CourseRecord = {
     nextPrefix: 'Next:',
   },
   home: {
-    intro:
-      'Every module here follows one rule: find the object the formula is secretly about, then perform the unseen action that makes the formula unavoidable. Slice an ensemble. Spend a false-alarm budget. Balance springs. Roll a ball down a bowl — first in daylight, then in fog.',
+    question:
+      'Low ferritin suggests anemia. Can one cutoff catch every anemic patient without alarming a healthy one?',
+    hint: 'Drag the cutoff, or move it with the arrow keys.',
     unifyingSentence:
-      'The course in one sentence: characterize the random machine, decide which machine dealt the data, estimate the dial the machine was set to, then build — and finally adapt — the filter that undoes it.',
-    primaryCta: {
-      route: 'processes',
-      label: 'Start with random processes',
-    },
-    secondaryCta: {
-      route: 'detection',
-      label: 'Jump to detection',
-    },
-    studyTitle: 'How to study here',
-    studySteps: [
-      {
-        lead: 'Read the opening paragraphs first.',
-        body: 'Each module starts by naming where the official notation misleads and what to picture instead. If the confusion doesn’t sting, you may already own the idea — skip ahead.',
-      },
-      {
-        lead: 'Perform the action with your hands.',
-        body: 'Every readout in every figure is genuinely computed — the point is to predict it before you move the slider, and be wrong.',
-      },
-      {
-        lead: 'Only then reveal the equation.',
-        body: 'It should read like a description of what you just did.',
-      },
-      {
-        lead: 'Close with the exam workbook.',
-        body: 'Each topic ends with real recent exam problems. Solve on paper first. The solution then unfolds one move at a time, so you can stop revealing the moment you see the way.',
-      },
-    ],
+      'Five topics take this scene apart: describe the random machine, decide which machine dealt the data, estimate the dial it was set to, then build, and finally adapt, the filter that undoes it.',
+    workbookNote:
+      'Every topic ends with real exam problems, solved one step at a time.',
   },
   footer: {
     description:
-      'An interactive textbook for detection, estimation, and filtering in audiovisual signal processing.',
+      'An interactive textbook for detection, estimation and filtering in statistical signal processing.',
     modulesLabel: 'Modules',
     principleLabel: 'Principle',
     principle:

@@ -21,69 +21,108 @@ const pulsar = (boton: string): Paso => ({ pulsar: boton })
 
 export const INTERACCIONES: Readonly<Record<string, Interaccion>> = {
   P1: {
-    antes: [deslizar('Fix the page', 30)],
+    antes: [],
     pasos: [
-      [deslizar('Fix the page', 60)],
-      [pulsar('Burst'), deslizar('Fix the page', 30)],
-      [deslizar('Fix the page', 60)],
+      [pulsar('Compare')],
+      [pulsar('A burst'), pulsar('Compare')],
+      [pulsar('One book'), deslizar('Fix the book', 20)],
+      [pulsar('Compare')],
     ],
   },
   P2: {
-    antes: [deslizar('Lag', 0)],
-    pasos: [[deslizar('Lag', 5)], [deslizar('Lag', 20)], [pulsar('White')]],
+    antes: [deslizar('Shift of the copy', 2)],
+    pasos: [
+      [pulsar('Compare')],
+      [pulsar('Divide'), deslizar('Shift of the copy', 4), pulsar('Compare')],
+      [
+        pulsar('By frequency'),
+        deslizar('Frequency tried', 0.25),
+        pulsar('Compare'),
+      ],
+      [pulsar('Other signals'), pulsar('Tone in noise'), pulsar('Compare')],
+    ],
   },
   P3: {
-    antes: [deslizar('Tone amplitude', 0)],
-    pasos: [[deslizar('Tone amplitude', 1)], [deslizar('Tone amplitude', 2.5)]],
+    antes: [deslizar('Length of the filter', 0.5)],
+    pasos: [
+      [deslizar('Length of the filter', 1)],
+      [pulsar('Compare')],
+      [
+        pulsar('On the circle'),
+        deslizar('Direction of the filter', 100),
+        pulsar('Compare'),
+      ],
+      [
+        pulsar('Quietest noise'),
+        deslizar('Direction of the difference', 110),
+        pulsar('Compare'),
+      ],
+    ],
   },
   P4: {
-    antes: [deslizar('Phase rotation', 0)],
+    antes: [],
     pasos: [
-      [deslizar('Phase rotation', 60)],
-      [deslizar('Phase rotation', 120)],
-      [pulsar('Make circular')],
-      [deslizar('Phase rotation', 60)],
+      [deslizar('Phase rotation', 90), pulsar('Compare')],
+      [pulsar('A round cloud'), pulsar('Compare')],
+      [pulsar('Any cloud'), deslizar('Phase rotation', 45), pulsar('Compare')],
+      [pulsar('A slope'), pulsar('Imaginary step'), pulsar('Compare')],
     ],
   },
   D1: {
-    antes: [deslizar('Samples averaged', 1)],
+    antes: [],
     pasos: [
-      [deslizar('Samples averaged', 4)],
-      [deslizar('Samples averaged', 9)],
-      [deslizar('Samples averaged', 25)],
+      [pulsar('Compare')],
+      [deslizar('Cutoff', 55)],
+      [
+        pulsar('Average N days'),
+        deslizar('Days averaged', 9),
+        pulsar('Compare'),
+      ],
+      [pulsar('A cutoff out of place'), pulsar('Compare')],
     ],
   },
   D2: {
-    antes: [deslizar('False-alarm budget', 1)],
+    antes: [],
     pasos: [
-      [deslizar('False-alarm budget', 10)],
       [deslizar('False-alarm budget', 30)],
-      [deslizar('Energy-to-noise ratio', 12)],
+      [pulsar('Compare')],
+      [pulsar('More samples'), pulsar('Double N'), pulsar('Compare')],
+      [pulsar('Weigh by the prior'), pulsar('Compare')],
     ],
   },
   D3: {
-    antes: [deslizar('Whitening', 0), deslizar('Projection direction', 0)],
+    antes: [deslizar('Direction of the detector', 100)],
     pasos: [
-      [deslizar('Projection direction', 60)],
-      [deslizar('Projection direction', 120)],
-      [deslizar('Whitening', 100)],
-      [deslizar('Projection direction', 60)],
+      [pulsar('Compare')],
+      [
+        pulsar('Make the noise round'),
+        deslizar('Squeeze', 100),
+        pulsar('Compare'),
+      ],
+      [pulsar('Aim again'), pulsar('Compare')],
+      [pulsar('Carry it back'), deslizar('Squeeze', 0), pulsar('Compare')],
     ],
   },
   D4: {
-    antes: [deslizar('Observation length', 2)],
+    antes: [],
     pasos: [
-      [deslizar('Observation length', 20)],
-      [deslizar('Observation length', 150)],
-      [deslizar('Signal-to-noise ratio', 2)],
+      [pulsar('Compare')],
+      [
+        pulsar('More samples'),
+        pulsar('Four times the samples'),
+        pulsar('Compare'),
+      ],
+      [pulsar('Four times the samples')],
+      [pulsar('Whisper as N grows'), pulsar('Compare')],
     ],
   },
   D5: {
     antes: [],
     pasos: [
-      [deslizar('Prior of a one', 10)],
-      [deslizar('Cost of missing a 1', 10)],
-      [deslizar('Flip probability', 45)],
+      [deslizar('Cut', 3)],
+      [pulsar('Compare')],
+      [pulsar('Rare ones'), pulsar('Compare')],
+      [pulsar('Costly misses'), pulsar('Compare')],
     ],
   },
   E1: {

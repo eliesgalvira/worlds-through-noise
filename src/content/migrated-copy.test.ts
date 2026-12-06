@@ -4,6 +4,9 @@ import {
   MIGRATED_MODULES,
   copyFaults,
   copyReport,
+  formulaFaults,
+  formulaReport,
+  inlineFormulas,
 } from '@/content/copy-rules.ts'
 import { lessons } from '@/content/lessons.ts'
 import type { LessonModuleRecord, WorkedProblemRecord } from '@/domain/types.ts'
@@ -45,6 +48,31 @@ function problemCopy(problem: WorkedProblemRecord): ReadonlyArray<string> {
         ...(step.note === undefined ? [] : [step.note]),
       ]),
       part.answer.sentence,
+    ]),
+  ]
+}
+
+/** Every formula a module prints: in its prose and as display math. */
+function moduleFormulas(module: LessonModuleRecord): ReadonlyArray<string> {
+  return [
+    ...moduleCopy(module).flatMap(inlineFormulas),
+    ...module.equations.map((equation) => equation.latex),
+  ]
+}
+
+/** Every formula of a worked problem, the steps not yet revealed too. */
+function problemFormulas(problem: WorkedProblemRecord): ReadonlyArray<string> {
+  return [
+    ...problemCopy(problem).flatMap(inlineFormulas),
+    ...problem.statement.flatMap((block) =>
+      block.kind === 'math' ? [block.content] : [],
+    ),
+    ...problem.parts.flatMap((part) => [
+      ...(part.promptMath === undefined ? [] : [part.promptMath]),
+      ...part.steps.flatMap((step) =>
+        step.latex === undefined ? [] : [step.latex],
+      ),
+      ...(part.answer.latex === undefined ? [] : [part.answer.latex]),
     ]),
   ]
 }
@@ -136,4 +164,41 @@ describe('copy of the migrated lessons', () => {
       expect(copyReport(problemCopy(problem))).toEqual([])
     },
   )
+})
+
+describe('formulaFaults', () => {
+  const fault = ['a semicolon where a thin space was meant']
+
+  it('lets a thin space and a separator of arguments through', () => {
+    expect(formulaFaults('\\mathcal{H}_0: \\; x(n) = w(n)')).toEqual([])
+    expect(formulaFaults('a \\;\\Longrightarrow\\; b')).toEqual([])
+    expect(formulaFaults('f(\\mathbf{x}; \\theta)')).toEqual([])
+    expect(formulaFaults('L(\\mathbf{h};\\gamma)')).toEqual([])
+    expect(formulaFaults('f(x \\mid \\theta; \\phi)')).toEqual([])
+    expect(formulaFaults('\\frac{\\sigma^2}{N}; \\qquad b')).toEqual([])
+  })
+
+  it('names a thin space that lost its backslash', () => {
+    expect(formulaFaults('\\mathcal{H}_0: ; x(n) = w(n)')).toEqual(fault)
+    expect(formulaFaults('N\\!\\left(a,; d_M^2\\right)')).toEqual(fault)
+    expect(formulaFaults('[1, ; e^{j2\\pi f_0}]')).toEqual(fault)
+    expect(formulaFaults('a;\\Longrightarrow; b')).toEqual(fault)
+    expect(formulaFaults('; a')).toEqual(fault)
+  })
+})
+
+describe('formulas of every lesson', () => {
+  // Every lesson, migrated or not: a formula is not copy, and none of them
+  // may print a semicolon where a space was meant.
+  it.each(lessons)('/$route writes its thin spaces whole', (lesson) => {
+    expect(
+      formulaReport([
+        ...[lesson.title, lesson.thesis, ...lesson.intro].flatMap(
+          inlineFormulas,
+        ),
+        ...lesson.modules.flatMap(moduleFormulas),
+        ...lesson.workedProblems.flatMap(problemFormulas),
+      ]),
+    ).toEqual([])
+  })
 })

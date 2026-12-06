@@ -528,6 +528,59 @@ function Hatch({
   )
 }
 
+type PlotArrowProps = {
+  readonly x1: number
+  readonly y1: number
+  readonly x2: number
+  readonly y2: number
+  /** Stroke class of the shaft and fill class of the head: one color. */
+  readonly stroke: string
+  readonly fill: string
+  readonly width?: number
+  /** Length of the head, in viewBox units. */
+  readonly head: number
+}
+
+/**
+ * An arrow from one point of a plot to another, its tip exactly on the
+ * second. Nothing is drawn for an arrow too short to have a direction.
+ */
+function PlotArrow({
+  x1,
+  y1,
+  x2,
+  y2,
+  stroke,
+  fill,
+  width = 2,
+  head,
+}: PlotArrowProps) {
+  const length = Math.hypot(x2 - x1, y2 - y1)
+  if (length < 0.5) {
+    return null
+  }
+  const ux = (x2 - x1) / length
+  const uy = (y2 - y1) / length
+  const tip = Math.min(head, length)
+  const half = tip * 0.5
+  return (
+    <g>
+      <line
+        x1={x1}
+        y1={y1}
+        x2={x2 - ux * tip * 0.7}
+        y2={y2 - uy * tip * 0.7}
+        className={stroke}
+        strokeWidth={width}
+      />
+      <path
+        d={`M ${x2.toFixed(1)} ${y2.toFixed(1)} L ${(x2 - ux * tip - uy * half).toFixed(1)} ${(y2 - uy * tip + ux * half).toFixed(1)} L ${(x2 - ux * tip + uy * half).toFixed(1)} ${(y2 - uy * tip - ux * half).toFixed(1)} Z`}
+        className={fill}
+      />
+    </g>
+  )
+}
+
 export type { LegendItem }
 
 export {
@@ -538,6 +591,7 @@ export {
   Hatch,
   Legend,
   Plot,
+  PlotArrow,
   ReadoutNote,
   ReadoutRow,
   Sym,

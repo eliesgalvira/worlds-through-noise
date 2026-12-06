@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { Menu, X } from 'lucide-react'
 import { Logo } from '@/components/Logo.tsx'
+import { MathText } from '@/components/MathText.tsx'
 import { currentCourse } from '@/course/current-course.ts'
 import { siteRoutes } from '@/lib/routes.ts'
 import { cn } from '@/lib/utils.ts'
@@ -106,7 +107,7 @@ function SiteHeader() {
                   <span className="flex flex-col">
                     <span>{route.label}</span>
                     <span className="text-xs font-normal text-muted-foreground">
-                      {route.tagline}
+                      <MathText text={route.tagline} />
                     </span>
                   </span>
                   {route.status === 'coming-soon' ? <SoonTag /> : null}

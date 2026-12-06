@@ -293,7 +293,7 @@ export const wienerLesson: LessonRecord = {
             },
             {
               title: 'Check the clean-reference case',
-              body: 'With $\\alpha = 0$ the second microphone hears only the jackhammer, and $h_{opt} = 1$ subtracts it exactly. What remains is the unit-power music, $P_z^{\\min} = (1 - 0)^2 + (1 - 1)^2 = 1$. The noise cancellation is total.',
+              body: 'With $\\alpha = 0$ the second microphone hears only the jackhammer, and $h_{opt} = 1$ subtracts it exactly. What remains is the unit-power music, $P_z^{\\min} = \\allowbreak {(1 - 0)^2} + {(1 - 1)^2} = 1$. The noise cancellation is total.',
             },
           ],
           answer: {

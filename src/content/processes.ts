@@ -5,31 +5,29 @@ export const processesLesson: LessonRecord = {
   ordinal: '01',
   title: 'Random processes',
   thesis:
-    'A random signal is not a wiggly line. It is a machine that deals wiggly lines, and everything in this course is a question about the machine.',
+    'A random signal is not a wiggly line. It is a machine that deals wiggly lines, and every later question is a question about the machine.',
   intro: [
-    'Every later topic — detection, estimation, Wiener filtering, LMS — manipulates the same three objects: the ensemble behind one trace, the autocorrelation $r_x(m)$, and the correlation matrix $\\mathbf{R}_x$. This lesson makes those three objects physical before anyone asks you to compute with them.',
-    'If you can slice an ensemble, slide a copy of a signal past itself, and walk on a power terrain, Topic 1 stops being definitions and becomes furniture. P4 then moves the same objects to complex signals, which is where the later topics live.',
+    'You are handed one noisy trace and asked for its mean, its power and its memory. None of them belongs to the trace. They belong to the machine that dealt it, and the trace is one draw. Detection, estimation, Wiener filtering and adaptive filters all work with three objects of that machine: the ensemble behind one trace, the autocorrelation $r_x(m)$ and the correlation matrix $\\mathbf{R}_x$.',
+    'This lesson makes the three physical before anyone asks you to compute with them. You will cut a library of books at one page, slide a copy of a signal past itself, and walk a circle on a terrain of output power. The last module moves the same objects to complex signals, which is where the later topics live.',
   ],
   modules: [
     {
       id: 'P1',
       title: 'One trace hides an ensemble',
       question: 'What exactly is random about a random process?',
-      trap: 'The notation $x(n)$ looks like one signal — a single wiggle — so “stationary” sounds like a property of the wiggle you see. It cannot be: the notation is hiding a second argument. The full name of the object is $x(n, S)$, and until you ask what $S$ is, nothing about it is random at all.',
+      trap: 'The notation $x(n)$ looks like one signal, a single wiggle, so “stationary” sounds like a property of the wiggle you see. It cannot be one, because the notation hides a second argument. The full name of the object is $x(n, S)$, and until you ask what $S$ is, nothing about it is random at all.',
       object:
-        'So here is a picture that gives $S$ a body: an infinite library and a rule. $S$ is the outcome of a chance experiment — you walk in blindfolded and pull one book off the shelf. The draw $S_1$ might be Don Quixote and $S_2$ Moby-Dick. $n$ is a page number. The rule $x(n, S)$ returns a number: “count how many times the letter e appears on page $n$ of book $S$.” The random process is the library plus the rule. The trace on your screen is one book’s worth of answers — chance acted exactly once, at the moment the book was pulled.',
-      action:
-        'With that picture, the figure below becomes an instrument with two dials, and the whole module is learning to turn one dial at a time. Fix the book: read it page after page and you get $x(n, S_1)$ — a fixed list of numbers, called a realization. Nothing about it is random anymore. Fix the page instead, say $n_0 = 30$: each book gives its own answer, so “the count on page 30 of a randomly pulled book” is a scalar random variable $x(30, S)$, and the histogram in the figure is its distribution, built from the actual values. Then run the test that defines this module: take the histogram at page 30, take it again at page 60, and compare. Stationary (in the wide sense the course uses) means every page gives the same center and the same width, and the link between two pages depends only on how far apart they are. The burst process fails this visibly: its middle pages are loud and its edges quiet, so the two histograms disagree, and no single book read alone could have told you.',
+        'Give $S$ a body: a library and a rule. $S$ is the outcome of a chance experiment. You walk in blindfolded and pull one book off the shelf. $n$ is a page number, and the rule $x(n, S)$ returns a number for page $n$ of book $S$, say how many times the letter e appears on it. The random process is the library together with the rule. The trace on your screen is one book’s worth of answers, and chance acted exactly once, when the book was pulled. Reading along one book gives a row of numbers. Cutting every book at the same page gives a column.',
       payoff:
-        'Once you have turned both dials yourself, the definitions have nothing left to hide. One rule gives four objects, chosen by which dials you fix: both → a plain number. Only $S$ → a realization. Only $n$ → a random variable. Neither → the process itself. $E\\{x(n_0)\\}$ and $\\sigma^2(n_0)$ stop being formulas: they are the center and the width of the page-$n_0$ histogram — one pair of numbers per page. Stationarity ($m_x(n) = m_x$, $r_x(n{+}m, n) = r_x(m)$) is the statement that these numbers are the same for every page, so one page is as good as another. Ergodicity is a separate and stronger claim: reading ONE book cover to cover gives the same averages as polling the whole library at one page — and it is the only reason we can measure anything from a single recording.',
+        'The figure has two dials, and each definition is a way of fixing them. Fix the book and the page and you hold a plain number, the black dot. Fix only the book and you hold a realization, the ink line. Fix only the page and you hold a random variable, a column of dots, whose mean $E\\{x(n_0)\\}$ and spread $\\sigma(n_0)$ are the centre and the half-width of that column. Fix neither and you hold the process. Stationary, in the wide sense used from here on, says that the green lines of the law stay level: every page has the same mean, and the link between two pages depends only on how far apart they are. The first step adds a caution. A column of 28 books only estimates its law, so two columns of one and the same law rarely agree, and a difference counts once it leaves the band that chance allows. The burst fails the test with a mean that never moved. The third step separates a further claim, ergodicity: that the average along one long book equals the average down a column. Books that each keep a level of their own are stationary and not ergodic. Ergodicity is what is assumed whenever a single recording is all there is.',
       equations: [
         {
           sentence:
-            'Every object of the course is one of four readings of the same two-input rule.',
+            'One rule with two inputs gives four objects, depending on which inputs are fixed.',
           latex:
             '\\begin{array}{ll} x(n_0, S_k) & \\text{both fixed: a number} \\\\ x(n, S_k) & S \\text{ fixed: a realization} \\\\ x(n_0, S) & n \\text{ fixed: a random variable} \\\\ \\{x(n, S)\\} & \\text{neither: the process} \\end{array}',
           caption:
-            '“Realización” and “variable aleatoria” in the slides are dial positions, not new concepts.',
+            'In the figure these are the black dot, the ink line, a column of dots and the whole library. “Realización” and “variable aleatoria” in the slides are dial positions, not new concepts.',
         },
         {
           sentence:
@@ -37,7 +35,7 @@ export const processesLesson: LessonRecord = {
           latex:
             'm_X(n) = m_X, \\qquad r_X(n+m,\\,n) = E\\{x(n+m)\\,x^*(n)\\} = r_X(m)',
           caption:
-            'The course says “PAE” for these processes. Everything from Topic 4 onward assumes them.',
+            'The slides write “PAE” for these processes. Everything from Topic 4 onward assumes them.',
         },
         {
           sentence:
@@ -45,17 +43,21 @@ export const processesLesson: LessonRecord = {
           latex:
             '\\lim_{N\\to\\infty} \\frac{1}{2N+1} \\sum_{n=-N}^{N} x(n) = m_X',
           caption:
-            'Assumed in practice whenever only one realization was ever recorded.',
+            'The dashed ink line of the third step is this average along one book. Assumed in practice whenever only one realization was ever recorded.',
         },
       ],
       prediction: {
         question:
-          'The amplitude-burst process has a flat-looking mean. Is it stationary?',
+          'The burst has the same mean on every page, zero. Is it a stationary process?',
+        options: [
+          { label: 'Yes, its mean never moves', correct: false },
+          { label: 'No, its spread depends on the page', correct: true },
+        ],
         answer:
-          'No. Slide the slice into the burst: the histogram widens, so $\\sigma^2(n)$ depends on $n$. Stationarity is about the slices, not about the mean alone.',
+          'A process is stationary when the law of a page does not depend on the page, its mean and its spread alike. Here the mean is zero everywhere, but the spread swells with the page, so $\\sigma^2(n)$ depends on $n$. Stationarity is a statement about the columns, and one book read alone could not have settled it.',
       },
       transfer:
-        'Record a hundred speakers saying the same word. Fixing the speaker gives one waveform — a realization. Fixing sample $n_0 = 500$ (mid-vowel) and drawing speakers at random gives the scalar random variable $x(n_0, S)$. Speech is processed in short frames: say precisely which assumption fails on whole sentences and is rescued frame by frame.',
+        'Record a hundred speakers saying the same word. Fixing the speaker gives one waveform, a realization. Fixing sample $n_0 = 500$ (mid-vowel) and drawing speakers at random gives the scalar random variable $x(n_0, S)$. Speech is processed in short frames: say precisely which assumption fails on whole sentences and is rescued frame by frame.',
       examRefs: [
         'Topic 1 slides: /f/→/u/ phoneme transition as a non-stationary power profile',
       ],
@@ -64,33 +66,48 @@ export const processesLesson: LessonRecord = {
       id: 'P2',
       title: 'Autocorrelation is self-resemblance under a shift',
       question: 'What does $r_x(m)$ actually measure?',
-      trap: 'The autocorrelation is defined as $r_x(m) = E\\{x(n{+}m)\\,x^*(n)\\}$: an average of the signal multiplied by its own value from $m$ samples earlier (the star is a complex conjugate. For real signals ignore it). Read as a formula, it feels like bookkeeping — two time indices to keep straight and a symmetry to recite. What it measures is far simpler than what it says.',
+      trap: 'The autocorrelation is defined as $r_x(m) = E\\{x(n{+}m)\\,x^*(n)\\}$: an average of the signal multiplied by its own value from $m$ samples earlier. The star is a complex conjugate, and for real signals you can ignore it. Read as a formula it feels like bookkeeping, two time indices to keep straight and a symmetry to recite. What it measures is far simpler than what it says.',
       object:
-        'Picture the signal and a transparent copy of it on a slider. Slide the copy $m$ samples to the side, lay it over the original, multiply the samples that overlap, and average the products. That average is one number, and it is the autocorrelation at lag $m$. It comes out large when the signal still resembles itself after the shift, and near zero when the shift has destroyed all resemblance. In one word: $r_x(m)$ measures memory.',
-      action:
-        'The figure below performs exactly this multiplication and averaging on a real generated signal. Drag the lag $m$, with the slider or on the lower-left plot, and watch the amber copy slide. The average of the overlap products is one number, $\\hat{r}_x(m)$, the highlighted stem among the lags plotted underneath. Then try all three signals and watch memory die at three different speeds: for white noise all resemblance is gone at the first shift. For filtered noise it fades over a few lags. For the tone in noise it never dies: it oscillates forever.',
+        'Picture the record and a transparent copy of it on a slider. Slide the copy $m$ samples to one side, lay it over the original, multiply the samples that face each other, and average the products. That average is one number, the autocorrelation at lag $m$. It comes out large when the signal still resembles itself after the shift and near zero when the shift has destroyed the resemblance. In one word, $r_x(m)$ measures memory. A real record is finite, so the copy sticks out at both ends and fewer pairs face each other as the shift grows.',
       payoff:
-        'After a few drags, the properties you were asked to memorize become things you have seen. $r_x(0)$ is the power, because at zero shift a signal overlaps itself perfectly. No lag can beat $r_x(0)$, because nothing overlaps better than no shift. And the power spectral density is the same information asked in the language of frequency: a wide, slowly-fading $r_x$ means a narrow spectrum, a spiky $r_x$ means a flat one. The Fourier pair is a change of language, not new content.',
+        'Each stem of the lag plot is a sum of products divided by the length $N$ of the record. At shift 0 every sample faces itself, so that stem is the power of the record, and no other stem can be taller. The stems are the same on both sides of zero, because sliding the copy the other way pairs the same couples. Dividing by $N$ shrinks every lag by $(N - |m|)/N$, the dashed lines of the second step. Dividing by the number of pairs, the rings, removes that shrinkage, and the third step shows what it costs: only the stems divided by $N$ add up, frequency by frequency, to a curve that never goes below zero. That amber curve is the power spectral density of the record, the same information as the stems asked by frequency. Its area is the stem at shift 0, the power. A memory that fades slowly gives a narrow spectrum, and a memory that dies at once gives a flat one.',
       equations: [
         {
           sentence:
-            'Power spectral density: the autocorrelation, re-expressed by frequency. The area under it is the power.',
+            'From one record of $N$ samples, a lag is estimated by adding the products of the pairs and dividing by $N$.',
+          latex:
+            '\\hat{r}_x(m) = \\frac{1}{N}\\sum_{n=0}^{N-1-|m|} x(n+|m|)\\,x(n), \\qquad E\\{\\hat{r}_x(m)\\} = \\frac{N-|m|}{N}\\,r_x(m)',
+          caption:
+            'These are the stems of the figure, for a real record. Dividing by $N - |m|$ instead gives the rings: the factor $(N-|m|)/N$ is gone, and so is the guarantee of a spectrum above zero.',
+        },
+        {
+          sentence:
+            'Power spectral density: the autocorrelation, read by frequency. The area under it is the power.',
           latex:
             'S_X(f) = \\sum_{k=-\\infty}^{+\\infty} r_X(k)\\, e^{-j2\\pi f k}, \\qquad P_X = r_X(0) = \\int_{-1/2}^{1/2} S_X(f)\\,df',
+          caption:
+            'For a real signal each pair of lags $\\pm k$ adds $2\\,r_X(k)\\cos(2\\pi f k)$, the rose cosine laid over the stems in the third step. The amber curve is this sum made from the stems of one record.',
         },
         {
           sentence:
             'Filtering a stationary process reshapes its spectrum with the filter magnitude as a mask.',
           latex: 'S_Y(f) = |H(f)|^2\\, S_X(f), \\qquad m_y = m_x H(0)',
           caption:
-            'The output stays stationary. Each frequency’s power is multiplied by $|H(f)|^2$, so the total power can change too.',
+            'The output stays stationary. The power at each frequency is multiplied by $|H(f)|^2$, so the total power can change too. The filtered noise of the last step is white noise through such a mask.',
         },
       ],
       prediction: {
         question:
-          'For a pure complex tone $A e^{j\\varphi} e^{j2\\pi f_0 n}$ with random phase, what does $r_x(m)$ look like?',
+          'At shift 4 the copy is back in step with the tone, exactly as at shift 0. Is the stem at 4 as tall as the stem at 0?',
+        options: [
+          { label: 'Yes, the tone repeats exactly', correct: false },
+          {
+            label: 'No, half as tall: 4 pairs, still divided by 8',
+            correct: true,
+          },
+        ],
         answer:
-          '$r_x(m) = |A|^2 e^{j2\\pi f_0 m}$: constant magnitude forever. A tone never forgets itself. Its spectrum is a single spike at $f_0$.',
+          'The tone has forgotten nothing. At shift 4 only four pairs face each other, their products add up to 4, and that sum is still divided by the 8 samples of the record. Dividing by the number of pairs instead gives $4/4 = 1$ and brings back the memory of the tone, which never fades. The estimate that divides by $N$ shrinks every lag by $(N - |m|)/N$. The one that divides by the pairs is exact here, but it leans on fewer and fewer products as the shift grows, and the next step shows what that costs.',
       },
       transfer:
         'A prediction filter can only exploit memory. Read from an autocorrelation plot how many lags of memory are available, and say what happens to predictability when $r_x(m) = P_x\\,\\delta(m)$.',
@@ -102,14 +119,12 @@ export const processesLesson: LessonRecord = {
       id: 'P3',
       title: 'The correlation matrix is a terrain',
       question:
-        'Why do eigenvectors of $\\mathbf{R}_x$ keep deciding the answer to design problems?',
-      trap: 'Stack a few consecutive samples of the process into a vector $\\mathbf{x}$ and average the outer product: $\\mathbf{R}_x = E\\{\\mathbf{x}\\mathbf{x}^H\\}$ is the correlation matrix (the $H$ means conjugate transpose). On paper it is a table of numbers, and the instruction “find the eigenvector of the covariance,” which exam after exam turns out to need, looks like a trick someone pulls out of a hat. The table is the wrong picture.',
+        'A filter of fixed length listens to a tone in noise. Which weights make its output loudest, and what in the matrix $\\mathbf{R}_x$ decides it?',
+      trap: 'Stack a few consecutive samples of the process into a vector $\\mathbf{x}$ and average the outer product: $\\mathbf{R}_x = E\\{\\mathbf{x}\\mathbf{x}^H\\}$ is the correlation matrix, where the $H$ means conjugate transpose. On paper it is a table of numbers, and the instruction “find the eigenvector of the covariance”, which exam after exam turns out to need, looks like a trick pulled out of a hat. The table is the wrong picture.',
       object:
-        'Here is the right one: a landscape. Take a filter with two taps, $\\mathbf{h} = [h_0, h_1]^T$, feed it the process, and measure the output power. The result, $P_y = \\mathbf{h}^H\\mathbf{R}_x\\mathbf{h}$, assigns a height to every point of the $(h_0, h_1)$ plane. The curves of equal power are ellipses. The eigenvectors of $\\mathbf{R}_x$ are the axes of those ellipses, and each eigenvalue is how steeply the power grows along its axis. $\\mathbf{R}_x$ is not a table — it is this terrain, and every design problem in the course is a walk on it.',
-      action:
-        'Walk it in the figure. Untick the constraint box, drag $\\mathbf{h}$ across the plane and read the honestly computed power. Then tick the box again to stay on the unit circle $\\|\\mathbf{h}\\| = 1$ and go around it. Two arrows now leave $\\mathbf{h}$. One is $\\nabla f$, the gradient of the power, normal to the ellipse through $\\mathbf{h}$. The other is $\\nabla g$, the gradient of the constraint, normal to the circle. While they point in different directions the ellipse crosses the circle, so a small step along the tangent still changes the power. They line up only at $\\pm\\mathbf{u}_{\\max}$ and $\\pm\\mathbf{u}_{\\min}$, where the ellipse just touches the circle. Notice what you just did: you solved the constrained optimization “maximize $\\mathbf{h}^H\\mathbf{R}_x\\mathbf{h}$ subject to $\\|\\mathbf{h}\\| = 1$” with your hands. The answer is the principal eigenvector, and the height there is the largest eigenvalue, $\\lambda_{\\max}$. Then switch to the colored-noise codeword and look for the best direction again.',
+        'Here is a better one, a landscape. Take a filter with two weights, $\\mathbf{h} = [h_0, h_1]^T$, feed it the process and measure the power of its output. Every point of the $(h_0, h_1)$ plane gets a height, the output power of the filter that stands there. $\\mathbf{R}_x$ is that terrain, and a design problem is a walk on it in search of the highest ground or the lowest.',
       payoff:
-        'Once you have found the loudest direction by walking, the exam classic — design the filter that maximizes SNR for a tone in white noise — stops being a Lagrange-multiplier ritual. A tone $A e^{j\\phi} e^{j2\\pi f_0 n}$ with random phase $\\phi$, whose $Q$ phase-free samples $e^{j2\\pi f_0 n}$ form the vector $\\mathbf{s}$, plus white noise of power $\\sigma^2$, gives $\\mathbf{R}_x = |A|^2\\mathbf{s}\\mathbf{s}^H + \\sigma^2\\mathbf{I}$: a terrain whose steepest direction IS $\\mathbf{s}$. So the best unit-norm filter is $\\mathbf{s}/\\sqrt{Q}$, the tone’s own shape, and every other eigen-direction sits at the flat noise floor $\\sigma^2$. The codeword problem is the same walk on the terrain of $\\mathbf{C}^{-1}$, where loud and quiet trade places: the detector sees $\\mathbf{a}$ best along the eigenvector of $\\mathbf{C}$ with the least noise. Keep this terrain: it returns as the error bowl of Topic 4 and the convergence landscape of Topic 5.',
+        'The height is the quadratic form $P_y = \\mathbf{h}^H\\mathbf{R}_x\\mathbf{h}$, and its rings of equal power are ellipses. The first step shows why a design problem needs a constraint: doubling $\\mathbf{h}$ multiplies the height by 4 in every direction, so the length is fixed at $\\|\\mathbf{h}\\| = 1$ and only the direction is left to choose. On the circle the rose arrow is what one step along it would gain. It vanishes where the slope of the power, $\\nabla f = 2\\mathbf{R}_x\\mathbf{h}$, is parallel to the slope of the constraint, $\\nabla g = 2\\mathbf{h}$, and that is the eigenvector equation $\\mathbf{R}_x\\mathbf{h} = \\gamma\\mathbf{h}$. The green lines are the eigenvectors of $\\mathbf{R}_x$, the axes of the ellipses, and the height on each of them is its eigenvalue. So the unit filter of largest output power is $\\mathbf{u}_{\\max}$, its power is $\\lambda_{\\max}$, and the multiplier of the Lagrangian is that power. For a tone in white noise, $\\mathbf{R}_x = |A|^2\\mathbf{s}\\mathbf{s}^H + \\sigma^2\\mathbf{I}$, where $\\mathbf{s}$ holds the $Q$ samples $e^{j2\\pi f_0 n}$ of the tone: the loudest direction is the shape of the tone itself, $\\mathbf{s}/\\sqrt{Q}$, and every direction across it sits on the flat noise floor $\\sigma^2$. The third step runs the same walk on the terrain of $\\mathbf{C}^{-1}$, where loud and quiet trade places: two codewords stand furthest apart along the eigenvector of $\\mathbf{C}$ with the least noise. Keep this terrain. It returns as the error bowl of Topic 4 and as the surface an adaptive filter descends in Topic 5.',
       equations: [
         {
           sentence:
@@ -125,7 +140,7 @@ export const processesLesson: LessonRecord = {
           latex:
             'L(\\mathbf{h};\\gamma) = \\mathbf{h}^H\\mathbf{R}_x\\mathbf{h} - \\gamma\\,(\\mathbf{h}^H\\mathbf{h} - 1), \\qquad \\nabla_{\\mathbf{h}^*} L = \\mathbf{R}_x\\mathbf{h} - \\gamma\\mathbf{h} = \\mathbf{0} \\;\\Longrightarrow\\; \\mathbf{R}_x\\mathbf{h} = \\gamma\\mathbf{h}',
           caption:
-            'Multiplying by $\\mathbf{h}^H$ gives $\\gamma = \\mathbf{h}^H\\mathbf{R}_x\\mathbf{h}$: the multiplier is the output power itself, so the maximum takes the largest eigenvalue. The slides write $+\\gamma$, which only changes its sign. P4 explains the derivative with respect to $\\mathbf{h}^*$.',
+            'In the figure the blue arrow is $\\nabla f$ and the grey one $\\nabla g$, drawn for real weights, where both carry a factor 2. Multiplying by $\\mathbf{h}^H$ gives $\\gamma = \\mathbf{h}^H\\mathbf{R}_x\\mathbf{h}$: the multiplier is the output power itself, so the maximum takes the largest eigenvalue. The slides write $+\\gamma$, which only changes its sign. P4 explains the derivative with respect to $\\mathbf{h}^*$.',
         },
         {
           sentence:
@@ -144,12 +159,16 @@ export const processesLesson: LessonRecord = {
       ],
       prediction: {
         question:
-          'For white noise, $\\mathbf{R}_x = \\sigma^2\\mathbf{I}$. What does the terrain look like, and which unit filter is best?',
+          'Walk the whole circle. Is the loudest direction the only place where a small step along the circle changes nothing?',
+        options: [
+          { label: 'Yes, only at the top', correct: false },
+          { label: 'No, the quietest direction does it too', correct: true },
+        ],
         answer:
-          'A perfectly round bowl: circles instead of ellipses. Every unit filter gives the same power $\\sigma^2$ — there is no preferred direction to exploit.',
+          'A step along the circle changes nothing wherever the slope $\\nabla f = 2\\mathbf{R}_x\\mathbf{h}$ has no part along the circle, which means it is parallel to $\\nabla g = 2\\mathbf{h}$: $\\mathbf{R}_x\\mathbf{h} = \\gamma\\mathbf{h}$. That is the eigenvector equation, and it holds at the bottom of the walk as well as at the top. The condition finds every stationary direction. Which of them is the maximum is settled by comparing heights, and the height there is the multiplier itself, $\\gamma = \\mathbf{h}^T\\mathbf{R}_x\\mathbf{h}$.',
       },
       transfer:
-        'Pulse design (Topic 2, radar): to maximize detection SNR in colored noise, the pulse must be the eigenvector of $\\mathbf{C}_w$ with the smallest eigenvalue. Restate that as a fact about walking this terrain for $\\mathbf{C}_w$ instead of $\\mathbf{R}_x$.',
+        'Pulse design (Topic 2, radar): to maximize detection SNR in colored noise, the pulse must be the eigenvector of $\\mathbf{C}_w$ with the smallest eigenvalue. Restate that as a walk on the terrain of $\\mathbf{C}_w^{-1}$, as in the third step of the figure.',
       examRefs: [
         'Midterm Oct 2025, Ex. 1(g–h): Lagrangian for the codeword in colored noise, $\\mathbf{u}_{\\min}(\\mathbf{C})$',
         'Slides T1, pp. 76–78: optimization with constraints, tangency and the Lagrangian',
@@ -158,16 +177,14 @@ export const processesLesson: LessonRecord = {
     },
     {
       id: 'P4',
-      title: 'Complex noise has no preferred angle',
+      title: 'A complex variable is a cloud you can turn',
       question:
         'What does $\\mathcal{CN}$ promise about a complex variable, and why are costs differentiated with respect to $\\mathbf{a}^*$?',
-      trap: 'Receivers and radars hand you complex samples $z = u + jv$, and two habits from real numbers break. The first is to describe zero-mean noise by its power $\\sigma_z^2 = E\\{|z|^2\\}$ alone, as if that fixed the distribution: two Gaussian clouds with the same power can behave differently as soon as an unknown phase turns them. The second is to minimize a cost such as $|z|^2$ by taking its ordinary derivative. It has none: the ratio $\\Delta z^*/\\Delta z$ is $+1$ for a step along the real axis and $-1$ for a step along the imaginary one.',
+      trap: 'Receivers and radars hand you complex samples $z = u + jv$, and two habits from real numbers break. The first is to describe zero-mean noise by its power $\\sigma_z^2 = E\\{|z|^2\\}$ alone, as if one number said all there is to say. The second is to minimize a real cost such as $|z - c|^2$ the way one minimizes a function of a real variable, by setting its derivative to zero.',
       object:
-        'A complex random variable is a cloud of points in the plane, and its real part is the shadow of that cloud on the horizontal axis. Multiplying by $e^{j\\phi}$ turns the cloud rigidly. If the cloud is elongated, the shadow widens and narrows as it turns. If it is round, the shadow never changes. Round means two things at once: the real and the imaginary part have the same variance, $\\sigma_z^2/2$ each, and they are uncorrelated. One number checks both, the pseudo-variance $E\\{z^2\\} = (\\sigma_u^2 - \\sigma_v^2) + j\\,2\\rho_{uv}\\sigma_u\\sigma_v$, with no conjugate inside. A zero-mean Gaussian $z$ has circular symmetry when $E\\{z^2\\} = 0$.',
-      action:
-        'In the figure, turn the elongated cloud with $\\phi$ and watch the histogram of the real part and its variance go up and down, while the total power stays at 1. Now press the circular button and turn it again: the variance of the real part is $1/2$ at every angle. Then break the symmetry one condition at a time. Keep equal variances but add correlation, and the shadow changes with the angle again.',
+        'A complex random variable is a cloud of points in the plane, one point per draw, and its real part is the shadow of that cloud on the horizontal axis. Multiplying by $e^{j\\phi}$ turns the whole cloud rigidly by the angle $\\phi$. An unknown phase in a receiver does exactly that to the noise, so the question is what a turn does to the shadow.',
       payoff:
-        'This is what the symbol $\\mathcal{CN}(m, \\sigma^2)$ promises, and it explains two things you will meet later. The real part of circular noise carries exactly half of the power, which is where the 2 in the $\\mathrm{SNR}_y$ of D3 comes from. And an unknown phase does not change the noise at all, so a detector that does not know the phase loses nothing on the noise side. The same plane settles the derivative. A cost is a real height over the plane, so its slope is two real numbers, $\\partial f/\\partial u$ and $\\partial f/\\partial v$. The derivative with respect to $z^*$ packs them into one complex number that points uphill and is zero exactly when both are zero. In practice, treat $\\mathbf{a}$ and $\\mathbf{a}^*$ as independent variables and set the derivative with respect to $\\mathbf{a}^*$ to zero. Applied to the Lagrangian of P3 it gives $\\mathbf{R}_x\\mathbf{h} = \\gamma\\mathbf{h}$. Applied to the error power of W1 it gives the normal equations $\\mathbf{R}_x\\mathbf{h} = \\mathbf{r}_{xd}$.',
+        'The power of the real part of $e^{j\\phi}z$ is the blue curve of the figure. For a zero-mean $z$ it swings around one half of the power, twice per turn, by half the size of the pseudo-variance $E\\{z^2\\} = (\\sigma_u^2 - \\sigma_v^2) + j\\,2\\rho_{uv}\\sigma_u\\sigma_v$, which has no conjugate inside. The curve is flat only when that number is zero, and that takes two things at once: real and imaginary part with the same variance, $\\sigma_z^2/2$ each, and uncorrelated. A zero-mean Gaussian with $E\\{z^2\\} = 0$ has circular symmetry, and that is what the symbol $\\mathcal{CN}(m, \\sigma^2)$ promises. It explains two things you will meet later. The real part of circular noise carries exactly half of the power, which is where the 2 in the $\\mathrm{SNR}_y$ of D3 comes from. And an unknown phase does not change the noise at all, so a detector that does not know the phase loses nothing on the noise side. The last step settles the derivative on the same plane. A real cost is a height over the plane, so its slope has two parts, the blue leg $\\partial f/\\partial u$ and the amber leg $\\partial f/\\partial v$. The derivative with respect to $z^*$ packs them into one complex number, the green arrow, which points uphill and is zero exactly when both are zero. In practice, treat $\\mathbf{a}$ and $\\mathbf{a}^*$ as independent variables and set the derivative with respect to $\\mathbf{a}^*$ to zero. Applied to the Lagrangian of P3 it gives $\\mathbf{R}_x\\mathbf{h} = \\gamma\\mathbf{h}$. Applied to the error power of W1 it gives the normal equations $\\mathbf{R}_x\\mathbf{h} = \\mathbf{r}_{xd}$.',
       equations: [
         {
           sentence:
@@ -175,7 +192,7 @@ export const processesLesson: LessonRecord = {
           latex:
             '\\mathbf{x} \\sim \\mathcal{CN}(\\mathbf{m}, \\mathbf{C}): \\quad f_X(\\mathbf{x}) = \\frac{1}{\\pi^N \\det(\\mathbf{C})}\\, \\exp\\!\\left(-(\\mathbf{x}-\\mathbf{m})^H\\mathbf{C}^{-1}(\\mathbf{x}-\\mathbf{m})\\right)',
           caption:
-            'The real density is $\\frac{1}{\\sqrt{(2\\pi)^N \\det(\\mathbf{C})}} \\exp\\!\\left(-\\tfrac{1}{2}(\\mathbf{x}-\\mathbf{m})^T\\mathbf{C}^{-1}(\\mathbf{x}-\\mathbf{m})\\right)$. For one variable, multiply two real Gaussians of variance $\\sigma^2/2$: the $\\tfrac{1}{2}$ of each exponent cancels against the 2 in $\\sigma^2/2$.',
+            'The real density is $\\frac{1}{\\sqrt{(2\\pi)^N \\det(\\mathbf{C})}} \\allowbreak \\exp\\!\\left(-\\tfrac{1}{2}(\\mathbf{x}-\\mathbf{m})^T\\mathbf{C}^{-1}(\\mathbf{x}-\\mathbf{m})\\right)$. For one variable, multiply two real Gaussians of variance $\\sigma^2/2$: the $\\tfrac{1}{2}$ of each exponent cancels against the 2 in $\\sigma^2/2$.',
         },
         {
           sentence:
@@ -183,7 +200,7 @@ export const processesLesson: LessonRecord = {
           latex:
             'z \\sim \\mathcal{CN}(m, \\sigma^2) \\;\\Longrightarrow\\; \\mathrm{Re}\\{z\\} \\sim \\mathcal{N}\\!\\left(\\mathrm{Re}\\{m\\},\\ \\tfrac{\\sigma^2}{2}\\right), \\qquad e^{j\\phi}z \\sim \\mathcal{CN}(e^{j\\phi}m, \\sigma^2)',
           caption:
-            'Without circular symmetry, $\\mathrm{Var}(\\mathrm{Re}\\{e^{j\\phi}z\\}) = \\tfrac{1}{2}\\sigma_z^2 + \\tfrac{1}{2}\\mathrm{Re}\\{e^{j2\\phi}E\\{z^2\\}\\}$ for zero-mean $z$: the curve in the figure, which oscillates twice per turn.',
+            'Without circular symmetry, $\\mathrm{Var}(\\mathrm{Re}\\{e^{j\\phi}z\\}) = \\tfrac{1}{2}\\sigma_z^2 + \\tfrac{1}{2}\\mathrm{Re}\\{e^{j2\\phi}E\\{z^2\\}\\}$ for zero-mean $z$: the blue curve of the figure, which oscillates twice per turn.',
         },
         {
           sentence:
@@ -191,14 +208,22 @@ export const processesLesson: LessonRecord = {
           latex:
             '\\frac{\\partial f}{\\partial z^*} = \\frac{1}{2}\\left(\\frac{\\partial f}{\\partial u} + j\\,\\frac{\\partial f}{\\partial v}\\right), \\qquad \\frac{\\partial(\\mathbf{a}^H\\mathbf{x})}{\\partial\\mathbf{a}^*} = \\mathbf{x}, \\qquad \\frac{\\partial(\\mathbf{x}^H\\mathbf{a})}{\\partial\\mathbf{a}^*} = \\mathbf{0}, \\qquad \\frac{\\partial(\\mathbf{a}^H\\mathbf{R}\\mathbf{a})}{\\partial\\mathbf{a}^*} = \\mathbf{R}\\mathbf{a}, \\qquad \\frac{\\partial(\\mathbf{a}^H\\mathbf{a})}{\\partial\\mathbf{a}^*} = \\mathbf{a}',
           caption:
-            'These are the rules printed on page 2 of the exam formula sheet. With real vectors the last two become $2\\mathbf{R}\\mathbf{a}$ (for symmetric $\\mathbf{R}$) and $2\\mathbf{a}$, because there $\\mathbf{a}$ appears twice. Differentiating with respect to $\\mathbf{a}$ finds the same points, but leaves everything conjugated.',
+            'The first rule is the green arrow of the last step, built from the blue and the amber leg. The others are the rules printed on page 2 of the exam formula sheet. With real vectors the last two become $2\\mathbf{R}\\mathbf{a}$ (for symmetric $\\mathbf{R}$) and $2\\mathbf{a}$, because there $\\mathbf{a}$ appears twice. Differentiating with respect to $\\mathbf{a}$ finds the same points, but leaves everything conjugated.',
         },
       ],
       prediction: {
         question:
-          'Two zero-mean Gaussian variables have power 1. One is circular, and the other is purely real ($v = 0$). You multiply both by $e^{j90°}$. What is the variance of each real part now?',
+          'Now the cloud is round: both parts have the same power and are uncorrelated. You turn it. What happens to the power of the real part?',
+        options: [
+          {
+            label: 'It rises and falls, as for the real cloud',
+            correct: false,
+          },
+          { label: 'It stays at one half at every angle', correct: true },
+          { label: 'It drops to zero after a quarter turn', correct: false },
+        ],
         answer:
-          'Still $1/2$ for the circular one: it has no preferred angle. For the purely real one it drops from $1$ to $0$, because all its power has turned into the imaginary part.',
+          'A round cloud looks the same from every angle, so its shadow on the real axis never changes: the real part keeps half of the power, $\\sigma_z^2/2$, whatever the phase. This is what the symbol $\\mathcal{CN}(0, \\sigma^2)$ promises, and it is why an unknown phase costs nothing on the noise side. The measured value wobbles a little around one half because it comes from 260 draws.',
       },
       transfer:
         'Slides T1, p. 26: for $X \\sim \\mathcal{CN}(m_X, \\sigma_X^2)$, find the distributions of $Y = \\mathrm{Re}[X]$ and $Z = X + X^*$. Picture the shadow first, then note that $Z = 2Y$ doubles the mean and multiplies the variance by 4, which gives $\\mathcal{N}(2\\,\\mathrm{Re}\\{m_X\\}, 2\\sigma_X^2)$.',
@@ -215,7 +240,7 @@ export const processesLesson: LessonRecord = {
       id: 'wp-sinusoid-predictor',
       source: 'Exercise collection, Topics 4 and 5 (Feb 2026), Ex. 4.8',
       title: 'A sinusoid that predicts itself',
-      why: 'Topic 1 never gets its own exam problem — its moves open the others. This exercise runs both P1 and P2: an ensemble average over the random phase gives the exact $r_x(m)$, then a single recorded realization has to reproduce it by time averages, and you watch the biased estimator fall short.',
+      why: 'Topic 1 never gets an exam problem of its own. Its moves open the others. This exercise runs both P1 and P2: an ensemble average over the random phase gives the exact $r_x(m)$, then a single recorded realization has to reproduce it by time averages, and you watch the estimate that divides by $N$ fall short.',
       statement: [
         {
           kind: 'text',
@@ -242,12 +267,12 @@ export const processesLesson: LessonRecord = {
               title: 'Average over the phase, not over time',
               body: 'The only random thing here is $\\varphi$, so the expectation is an average over the phase deck. Expand the product of cosines. The term carrying $2\\varphi$ averages to zero over a full uniform circle.',
               latex:
-                '\\begin{aligned} r_x(m) &= E\\{x(n+m)\\,x(n)\\} = \\cos\\!\\left(\\tfrac{\\pi}{2}m\\right) + \\underbrace{E\\left\\{\\cos\\!\\left(\\tfrac{\\pi}{2}(2n+m) + 2\\varphi\\right)\\right\\}}_{=\\,0} \\\\[2pt] &= \\cos\\!\\left(\\tfrac{\\pi}{2}m\\right) \\end{aligned}',
-              note: 'No $n$ survives — the phase average makes the process stationary, exactly the P1 move.',
+                '\\begin{aligned} r_x(m) &= E\\{x(n+m)\\,x(n)\\} \\\\[2pt] &= \\cos\\!\\left(\\tfrac{\\pi}{2}m\\right) + \\underbrace{E\\left\\{\\cos\\!\\left(\\tfrac{\\pi}{2}(2n+m) + 2\\varphi\\right)\\right\\}}_{=\\,0} \\\\[2pt] &= \\cos\\!\\left(\\tfrac{\\pi}{2}m\\right) \\end{aligned}',
+              note: 'No $n$ survives: the phase average makes the process stationary, exactly the P1 move.',
             },
             {
               title: 'Impose orthogonality of the error to the data',
-              body: 'The order-2 predictor is $\\hat{x}(n) = a_1 x(n-1) + a_2 x(n-2)$. The optimal error $e(n) = x(n) - \\hat{x}(n)$ must be orthogonal to every sample the predictor is allowed to use.',
+              body: 'The order-2 predictor is $\\hat{x}(n) = \\allowbreak {a_1 x(n-1)} + {a_2 x(n-2)}$. The optimal error $e(n) = x(n) - \\hat{x}(n)$ must be orthogonal to every sample the predictor is allowed to use.',
               latex:
                 'E\\{e(n)\\,x(n-k)\\} = 0,\\; k=1,2 \\;\\Longrightarrow\\; \\begin{bmatrix} r_x(0) & r_x(1) \\\\ r_x(1) & r_x(0) \\end{bmatrix} \\begin{bmatrix} a_1 \\\\ a_2 \\end{bmatrix} = \\begin{bmatrix} r_x(1) \\\\ r_x(2) \\end{bmatrix}',
             },
@@ -268,6 +293,7 @@ export const processesLesson: LessonRecord = {
           label: 'b',
           prompt:
             'Now take the realization of the process with phase $\\varphi = 0$. With $N = 8$, sketch $x(n)$ for $n = 0, \\dots, N-1$ and use the picture to explain the coefficient values found in part (a).',
+          after: ['a'],
           steps: [
             {
               title: 'List the eight samples',
@@ -289,6 +315,7 @@ export const processesLesson: LessonRecord = {
           label: 'c',
           prompt:
             'Determine the predictor coefficients using the biased estimator of the autocorrelation on this realization. Compare the results for $N = 8$ and $N = 4$ against part (a). What happens as $N \\to \\infty$, and why?',
+          after: ['a'],
           steps: [
             {
               title: 'Estimate the lags with the biased formula',
@@ -304,7 +331,7 @@ export const processesLesson: LessonRecord = {
             },
             {
               title: 'Let the record grow',
-              body: 'At lag $m$ the biased estimator misses exactly $m$ products but still divides by $N$, so it multiplies the true lag by $(N-m)/N$. As $N \\to \\infty$ that triangular taper flattens out and $a_2 \\to -1$: the time average converges to the ensemble answer of part (a) — ergodicity at work.',
+              body: 'At lag $m$ the biased estimator misses exactly $m$ products but still divides by $N$, so it multiplies the true lag by $(N-m)/N$. As $N \\to \\infty$ that triangular taper flattens out and $a_2 \\to -1$: the time average converges to the ensemble answer of part (a), which is ergodicity at work.',
             },
           ],
           answer: {
@@ -317,17 +344,25 @@ export const processesLesson: LessonRecord = {
         {
           label: 'd',
           prompt:
-            'Repeat part (c) with $N = 8$ for the unbiased estimator. Compare the resulting coefficients. Why does the biased estimator do worse here?',
+            'Repeat the previous part with $N = 8$ for the unbiased estimator, deriving the corresponding equations and stating clearly the expression of the error power that is minimized. Compare the resulting coefficients. Why does the biased estimator do worse?',
+          after: ['a', 'c'],
           steps: [
             {
               title: 'Divide by the number of products actually summed',
-              body: 'The unbiased estimator divides each lag by $N - m$ instead of $N$, removing the triangular taper.',
+              body: 'The unbiased estimator divides each lag by $N - m$ instead of $N$, which removes the triangular taper.',
               latex:
                 '\\hat{r}_x^{u}(m) = \\frac{1}{N-m} \\sum_{n=0}^{N-1-m} x(n)\\,x(n+m): \\qquad \\hat{r}_x^{u}(0) = 1, \\quad \\hat{r}_x^{u}(1) = 0, \\quad \\hat{r}_x^{u}(2) = -\\tfrac{6}{6} = -1',
             },
             {
+              title: 'Write the error power that is minimized',
+              body: 'With the true lags replaced by their estimates, the power of the prediction error $e(n) = x(n) - \\hat{x}(n)$ becomes a quadratic function of the two coefficients $a_1$ and $a_2$. Setting its two partial derivatives to zero gives the same normal equations as in part (a), now with the estimated lags.',
+              latex:
+                '\\hat{\\xi}(a_1, a_2) = \\hat{r}_x^{u}(0)\\,{(1 + a_1^2 + a_2^2)} - 2a_1\\,\\hat{r}_x^{u}(1)\\,{(1 - a_2)} - 2a_2\\,\\hat{r}_x^{u}(2) \\;\\Longrightarrow\\; \\begin{bmatrix} \\hat{r}_x^{u}(0) & \\hat{r}_x^{u}(1) \\\\ \\hat{r}_x^{u}(1) & \\hat{r}_x^{u}(0) \\end{bmatrix} \\begin{bmatrix} a_1 \\\\ a_2 \\end{bmatrix} = \\begin{bmatrix} \\hat{r}_x^{u}(1) \\\\ \\hat{r}_x^{u}(2) \\end{bmatrix}',
+              note: 'With the three estimates above it reads $\\hat{\\xi} = 1 + a_1^2 + a_2^2 + 2a_2 = a_1^2 + (1 + a_2)^2$, which is zero at $a_1 = 0$, $a_2 = -1$.',
+            },
+            {
               title: 'Solve and compare',
-              body: 'The normal equations now reproduce the exact lags of part (a), so the coefficients come out exact: $a_1 = 0$, $a_2 = -1$. The biased estimator does worse on this signal because its taper $(N-m)/N$ systematically underestimates long-lag memory, pulling the predictor toward doing nothing.',
+              body: 'The normal equations now reproduce the exact lags of part (a), so the coefficients come out exact: $a_1 = 0$, $a_2 = -1$. The biased estimator does worse on this signal because its taper $(N-m)/N$ systematically underestimates the memory at long lags, which pulls the predictor toward doing nothing.',
             },
           ],
           answer: {
@@ -379,10 +414,11 @@ export const processesLesson: LessonRecord = {
           label: 'b',
           prompt:
             'Determine the coefficients of the optimal order-2 predictor as functions of $\\omega_1$ and $\\sigma_w^2$.',
+          after: ['a'],
           steps: [
             {
               title: 'Fill the normal equations with the lags',
-              body: 'The predictor $\\hat{x}(n) = h_0 x(n-1) + h_1 x(n-2)$ needs $r_x(0) = P + \\sigma_w^2$, $r_x(1) = P\\cos\\omega_1$, $r_x(2) = P\\cos 2\\omega_1$.',
+              body: 'The predictor $\\hat{x}(n) = \\allowbreak {h_0 x(n-1)} + {h_1 x(n-2)}$ needs $r_x(0) = P + \\sigma_w^2$, $r_x(1) = P\\cos\\omega_1$, $r_x(2) = P\\cos 2\\omega_1$.',
               latex:
                 '\\begin{bmatrix} P + \\sigma_w^2 & P\\cos\\omega_1 \\\\ P\\cos\\omega_1 & P + \\sigma_w^2 \\end{bmatrix} \\begin{bmatrix} h_0 \\\\ h_1 \\end{bmatrix} = \\begin{bmatrix} P\\cos\\omega_1 \\\\ P\\cos 2\\omega_1 \\end{bmatrix}',
             },
@@ -403,6 +439,7 @@ export const processesLesson: LessonRecord = {
           label: 'c',
           prompt:
             'Assuming no noise, determine the coefficient values and the prediction error power.',
+          after: ['a', 'b'],
           steps: [
             {
               title: 'Set the noise to zero and simplify',
@@ -417,7 +454,7 @@ export const processesLesson: LessonRecord = {
           ],
           answer: {
             sentence:
-              'A noiseless sinusoid is perfectly predictable from two past samples — all its randomness was in the phase, and two samples pin the phase down.',
+              'A noiseless sinusoid is perfectly predictable from two past samples. All its randomness was in the phase, and two samples pin the phase down.',
             latex:
               'h_0 = 2\\cos\\omega_1, \\qquad h_1 = -1, \\qquad E_{\\min} = 0',
           },
@@ -426,6 +463,7 @@ export const processesLesson: LessonRecord = {
           label: 'd',
           prompt:
             'Show that the noise power $\\sigma_w^2$ is the smallest eigenvalue of the correlation matrix of size $M \\geq 3$.',
+          after: ['a'],
           steps: [
             {
               title: 'Split the matrix into tone plus noise floor',
@@ -443,7 +481,7 @@ export const processesLesson: LessonRecord = {
           ],
           answer: {
             sentence:
-              'For $M \\geq 3$ the smallest eigenvalue of $\\mathbf{R}_x$ equals the noise power, with eigenvectors spanning every direction the tone does not occupy — the fact the eigen-design exam questions cash in.',
+              'For $M \\geq 3$ the smallest eigenvalue of $\\mathbf{R}_x$ equals the noise power, with eigenvectors spanning every direction the tone does not occupy. The exam questions on eigen-design build on this fact.',
             latex: '\\lambda_{\\min}(\\mathbf{R}_x) = \\sigma_w^2',
           },
         },

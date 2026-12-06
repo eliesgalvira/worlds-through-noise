@@ -1,4 +1,4 @@
-import type { LessonRecord, LessonRoute } from '@/domain/types.ts'
+import type { LessonRecord } from '@/domain/types.ts'
 
 export type RouteStatus = 'available' | 'coming-soon'
 
@@ -6,6 +6,8 @@ export type CourseLessonEntry = {
   readonly lesson: LessonRecord
   readonly navLabel: string
   readonly tagline: string
+  /** What the lesson asks about the scene of the home page. */
+  readonly question: string
   readonly status: RouteStatus
 }
 
@@ -14,16 +16,6 @@ export type SiteRoute = {
   readonly label: string
   readonly tagline: string
   readonly status: RouteStatus
-}
-
-export type CourseLink = {
-  readonly route: LessonRoute
-  readonly label: string
-}
-
-export type StudyStep = {
-  readonly lead: string
-  readonly body: string
 }
 
 export type CourseRecord = {
@@ -45,12 +37,13 @@ export type CourseRecord = {
     readonly nextPrefix: string
   }
   readonly home: {
-    readonly intro: string
+    /** The question the scene of the home page lets the visitor try. */
+    readonly question: string
+    /** How to act on the scene, in one line. */
+    readonly hint: string
     readonly unifyingSentence: string
-    readonly primaryCta: CourseLink
-    readonly secondaryCta: CourseLink
-    readonly studyTitle: string
-    readonly studySteps: ReadonlyArray<StudyStep>
+    /** What closes every lesson, in one line. */
+    readonly workbookNote: string
   }
   readonly footer: {
     readonly description: string

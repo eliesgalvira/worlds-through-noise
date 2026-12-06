@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
+  approximatePercent,
   clamp,
+  formatPercentValue,
   linePath,
+  minusSign,
   niceTicks,
+  percentInMath,
 } from '@/components/figures/figure-utils.ts'
 
 describe('niceTicks', () => {
@@ -38,5 +42,37 @@ describe('linePath', () => {
 
   it('is empty without points', () => {
     expect(linePath([])).toBe('')
+  })
+})
+
+describe('numbers as they are printed', () => {
+  it('writes a share as a percentage, and a tiny one as a bound', () => {
+    expect(formatPercentValue(0.2335)).toBe('23.4%')
+    expect(formatPercentValue(0.0004)).toBe('<0.1%')
+    expect(formatPercentValue(0)).toBe('0.0%')
+  })
+
+  it('never rounds a share that is not all of it up to 100%', () => {
+    expect(formatPercentValue(0.99986)).toBe('>99.9%')
+    expect(formatPercentValue(0.9989)).toBe('99.9%')
+    expect(formatPercentValue(1)).toBe('100.0%')
+    // The two bounds mirror each other.
+    expect(formatPercentValue(1 - 0.0004)).toBe('>99.9%')
+  })
+
+  it('marks an approximate share with ≈ unless it prints as a bound', () => {
+    expect(approximatePercent(0.2335)).toBe('≈23.4%')
+    expect(approximatePercent(0.0004)).toBe('<0.1%')
+    expect(approximatePercent(0.99986)).toBe('>99.9%')
+  })
+
+  it('escapes the percent sign for a formula', () => {
+    expect(percentInMath(0.2335)).toBe('23.4\\%')
+    expect(percentInMath(0.0004)).toBe('<0.1\\%')
+  })
+
+  it('uses a true minus sign', () => {
+    expect(minusSign('-0.75')).toBe('−0.75')
+    expect(minusSign('0.75')).toBe('0.75')
   })
 })

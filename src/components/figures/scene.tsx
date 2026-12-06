@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import type { KeyboardEvent } from 'react'
-import { Check, RotateCcw, X } from 'lucide-react'
+import { ArrowRight, Check, RotateCcw, X } from 'lucide-react'
 import { MathText } from '@/components/MathText.tsx'
 import { Button } from '@/components/ui/button.tsx'
 import { scenePanelId, sceneTabId } from '@/components/figures/use-scene.ts'
@@ -240,4 +240,45 @@ function PredictionResult({
   )
 }
 
-export { CompareButton, PredictionQuestion, PredictionResult, SceneSteps }
+type NextStepButtonProps<Id extends string> = {
+  /** Base id of the figure, the one its step tabs derive theirs from. */
+  readonly figureId: string
+  readonly scene: Id
+  readonly label: string
+  readonly onGo: (scene: Id) => void
+}
+
+/**
+ * Moves on to another step of the figure and hands the focus to its tab,
+ * so a keyboard keeps its place in the steps.
+ */
+function NextStepButton<Id extends string>({
+  figureId,
+  scene,
+  label,
+  onGo,
+}: NextStepButtonProps<Id>) {
+  return (
+    <Button
+      type="button"
+      size="sm"
+      variant="outline"
+      className="col-span-full"
+      onClick={() => {
+        onGo(scene)
+        document.getElementById(sceneTabId(figureId, scene))?.focus()
+      }}
+    >
+      {label}
+      <ArrowRight className="size-4" aria-hidden="true" />
+    </Button>
+  )
+}
+
+export {
+  CompareButton,
+  NextStepButton,
+  PredictionQuestion,
+  PredictionResult,
+  SceneSteps,
+}

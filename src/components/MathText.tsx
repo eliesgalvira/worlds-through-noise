@@ -20,6 +20,17 @@ type MathTextProps = {
  */
 const NOWRAP_MAX_CHARS = 48
 
+/**
+ * A formula can be short in characters and still wider than the column of
+ * a worked step on a small phone. One that names where it may break, with
+ * `\allowbreak`, is not held on one line: it breaks there and after its
+ * relations and operators, the way KaTeX breaks inline math. Braces keep
+ * together what must not part, as in `{(1 - \alpha)}`.
+ */
+function staysOnOneLine(latex: string): boolean {
+  return latex.length <= NOWRAP_MAX_CHARS && !latex.includes('\\allowbreak')
+}
+
 /** Renders prose whose $…$ spans become inline KaTeX. */
 function MathText({ text, className }: MathTextProps) {
   const segments = parseInlineMath(text)
@@ -30,7 +41,7 @@ function MathText({ text, className }: MathTextProps) {
           <span
             key={`${String(index)}-${segment.content}`}
             className={cn(
-              segment.content.length <= NOWRAP_MAX_CHARS && 'whitespace-nowrap',
+              staysOnOneLine(segment.content) && 'whitespace-nowrap',
             )}
             dangerouslySetInnerHTML={{
               __html: renderInlineMath(segment.content),

@@ -1,15 +1,22 @@
 import { describe, expect, it } from 'vitest'
 import {
+  LARGEST_UNIT,
   around,
+  ascent,
   awayFrom,
+  descent,
   dotBox,
   firm,
+  flankingNames,
   hits,
   inside,
   labelMetrics,
+  padded,
   pickSpot,
   segmentBoxes,
+  spotCost,
   textBox,
+  widestLabelMetrics,
 } from '@/components/figures/label-layout.ts'
 import type { Box, Spot } from '@/components/figures/label-layout.ts'
 
@@ -21,6 +28,25 @@ describe('labelMetrics', () => {
   it('grows with the viewBox units one pixel spans', () => {
     expect(labelMetrics(10, 1)).toEqual({ charWidth: 6, height: 12.5 })
     expect(labelMetrics(10, 1.3).charWidth).toBeCloseTo(7.8, 12)
+  })
+})
+
+describe('widestLabelMetrics', () => {
+  it('counts whole pixels per character where the face rounds up', () => {
+    expect(widestLabelMetrics(11, 1).charWidth).toBe(7)
+    expect(widestLabelMetrics(10, 1).charWidth).toBe(6)
+    expect(widestLabelMetrics(11, 1.2).charWidth).toBeCloseTo(8.4, 12)
+  })
+
+  it('is never narrower than the plain estimate', () => {
+    for (const size of [9, 10, 11, 12, 13]) {
+      expect(widestLabelMetrics(size, 1).charWidth).toBeGreaterThanOrEqual(
+        labelMetrics(size, 1).charWidth,
+      )
+      expect(widestLabelMetrics(size, 1).height).toBe(
+        labelMetrics(size, 1).height,
+      )
+    }
   })
 })
 
@@ -52,6 +78,14 @@ describe('hits and inside', () => {
     expect(inside(dotBox(10, 10, 5), frame)).toBe(true)
     expect(inside(dotBox(2, 10, 5), frame)).toBe(false)
     expect(inside(dotBox(100, 98, 5), frame)).toBe(false)
+  })
+})
+
+describe('padded', () => {
+  it('grows a box by its margin on every side and keeps its weight', () => {
+    const box = padded(firm(dotBox(10, 10, 5)), 3)
+    expect(box).toMatchObject({ left: 2, top: 2, right: 18, bottom: 18 })
+    expect(box.weight).toBe(firm(dotBox(0, 0, 1)).weight)
   })
 })
 
@@ -157,5 +191,128 @@ describe('pickSpot', () => {
 
   it('returns the fallback only when there is nowhere to try', () => {
     expect(pickSpot([], 4, [], frame, metrics, fallback)).toEqual(fallback)
+  })
+})
+
+describe('flankingNames', () => {
+  const rows = [16, 30] as const
+  const plot = { left: 2, right: 338 }
+  const before = ['← call it anemia', '← anemia'] as const
+  const after = ['call it healthy →', 'healthy →'] as const
+  /** Left and right edge of a placed name, with its character of slack. */
+  const span = (
+    name: { readonly text: string; readonly spot: Spot },
+    charWidth: number,
+  ) => {
+    const width = (name.text.length + 1) * charWidth
+    return name.spot.anchor === 'end'
+      ? { left: name.spot.x - width, right: name.spot.x }
+      : { left: name.spot.x, right: name.spot.x + width }
+  }
+
+  it('sets both names on the first row, one on each side of the cutoff', () => {
+    const text = widestLabelMetrics(11, 1)
+    const names = flankingNames(170, rows, 8, plot, text, before, after)
+    expect(names.before).toEqual({
+      text: before[0],
+      spot: { x: 162, y: 16, anchor: 'end' },
+    })
+    expect(names.after).toEqual({
+      text: after[0],
+      spot: { x: 178, y: 16, anchor: 'start' },
+    })
+  })
+
+  it('drops a name with no room to the second row on the other side', () => {
+    const text = widestLabelMetrics(11, 1)
+    const low = flankingNames(40, rows, 8, plot, text, before, after)
+    expect(low.before.spot).toEqual({ x: 48, y: 30, anchor: 'start' })
+    expect(low.after.spot).toEqual({ x: 48, y: 16, anchor: 'start' })
+    const high = flankingNames(310, rows, 8, plot, text, before, after)
+    expect(high.after.spot).toEqual({ x: 302, y: 30, anchor: 'end' })
+    expect(high.before.spot).toEqual({ x: 302, y: 16, anchor: 'end' })
+  })
+
+  it('keeps one form of the names along the whole axis', () => {
+    // On a phone the long names fit, on a plot a quarter smaller they do not.
+    for (const [unit, form] of [
+      [1.04, 0],
+      [1.34, 1],
+    ] as const) {
+      const text = widestLabelMetrics(11, unit)
+      for (let x = 10; x <= 330; x += 4) {
+        const names = flankingNames(
+          x,
+          rows,
+          8 * unit,
+          plot,
+          text,
+          before,
+          after,
+        )
+        expect(names.before.text).toBe(before[form])
+        expect(names.after.text).toBe(after[form])
+      }
+    }
+  })
+
+  it('keeps every name inside the plot and off the other one', () => {
+    for (const unit of [0.6, 1, 1.04, 1.2, 1.34, 1.6]) {
+      const text = widestLabelMetrics(11, unit)
+      for (let x = 2; x <= 338; x += 2) {
+        const names = flankingNames(
+          x,
+          rows,
+          8 * unit,
+          plot,
+          text,
+          before,
+          after,
+        )
+        const a = span(names.before, text.charWidth)
+        const b = span(names.after, text.charWidth)
+        expect(a.left).toBeGreaterThanOrEqual(plot.left - 1e-9)
+        expect(b.right).toBeLessThanOrEqual(plot.right + 1e-9)
+        expect(a.right).toBeLessThanOrEqual(plot.right + 1e-9)
+        expect(b.left).toBeGreaterThanOrEqual(plot.left - 1e-9)
+        if (names.before.spot.y === names.after.spot.y) {
+          expect(a.right).toBeLessThanOrEqual(b.left)
+        }
+      }
+    }
+  })
+})
+
+describe('the smallest size a compact layout is drawn at', () => {
+  it('is a plot 340 units wide on a phone 320 px wide', () => {
+    // 320 px less the gutters of the page and the padding of the figure.
+    const drawn = 320 - 2 * 16 - 2 * 16 - 2
+    expect(340 / drawn).toBeLessThanOrEqual(LARGEST_UNIT)
+    expect(340 / drawn).toBeGreaterThan(LARGEST_UNIT - 0.01)
+  })
+
+  it('gives a label the room its line takes around the baseline', () => {
+    expect(ascent(10, 1) + descent(10, 1)).toBeCloseTo(13, 12)
+    expect(descent(10, LARGEST_UNIT)).toBeCloseTo(4.02, 12)
+  })
+})
+
+describe('spotCost', () => {
+  const spot: Spot = { x: 50, y: 40, anchor: 'start' }
+
+  it('is nothing where nothing is covered', () => {
+    expect(spotCost(spot, 4, [dotBox(150, 80, 4)], frame, metrics)).toBe(0)
+  })
+
+  it('counts one for each piece of a line a label crosses', () => {
+    const line = [dotBox(52, 36, 2), dotBox(60, 36, 2), dotBox(68, 36, 2)]
+    expect(spotCost(spot, 4, line, frame, metrics)).toBe(3)
+  })
+
+  it('counts a mark far above any line, and the frame above any mark', () => {
+    const onMark = spotCost(spot, 4, [firm(dotBox(55, 36, 4))], frame, metrics)
+    const outside: Spot = { x: 190, y: 40, anchor: 'start' }
+    expect(onMark).toBeGreaterThan(50)
+    expect(spotCost(outside, 4, [], frame, metrics)).toBeGreaterThan(onMark)
   })
 })

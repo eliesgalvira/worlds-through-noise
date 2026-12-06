@@ -50,6 +50,35 @@ export function labelMetrics(fontPx: number, unit: number): LabelMetrics {
   return { charWidth: 0.6 * fontPx * unit, height: 1.25 * fontPx * unit }
 }
 
+/**
+ * The same label at its widest. At one device pixel per CSS pixel a browser
+ * may round every advance to a whole pixel, 7 px instead of 6.6 at 11 px. A
+ * label that must stay inside the plot is measured with this one.
+ */
+export function widestLabelMetrics(fontPx: number, unit: number): LabelMetrics {
+  const advance = Math.max(0.6 * fontPx, Math.round(0.6 * fontPx))
+  return { charWidth: advance * unit, height: 1.25 * fontPx * unit }
+}
+
+/**
+ * The most viewBox units one CSS pixel spans in a compact layout: a plot
+ * 340 units wide drawn 254 px wide on a phone 320 px wide, or held at the
+ * least height its grid allows in a short window. Labels keep their
+ * apparent size, so this is where they take the most room, and a compact
+ * layout must still hold them there.
+ */
+export const LARGEST_UNIT = 1.34
+
+/** How far a label of `fontPx` apparent pixels reaches under its baseline. */
+export function descent(fontPx: number, unit: number): number {
+  return 0.3 * fontPx * unit
+}
+
+/** How far it reaches above its baseline. */
+export function ascent(fontPx: number, unit: number): number {
+  return fontPx * unit
+}
+
 /** The room a label of `chars` characters takes when anchored at `spot`. */
 export function textBox(spot: Spot, chars: number, metrics: LabelMetrics): Box {
   const width = chars * metrics.charWidth
@@ -64,6 +93,21 @@ export function textBox(spot: Spot, chars: number, metrics: LabelMetrics): Box {
     top: spot.y - 0.8 * metrics.height,
     right: left + width,
     bottom: spot.y + 0.2 * metrics.height,
+  }
+}
+
+/**
+ * A box grown by a margin on every side: for a placed name, so the next one
+ * keeps a little air, and so a glyph the mono face lacks (∇, σ) may run
+ * wider than its estimate.
+ */
+export function padded(box: Box, margin: number): Box {
+  return {
+    ...box,
+    left: box.left - margin,
+    top: box.top - margin,
+    right: box.right + margin,
+    bottom: box.bottom + margin,
   }
 }
 
@@ -127,6 +171,63 @@ export function around(
   ]
 }
 
+export type SideName = { readonly text: string; readonly spot: Spot }
+
+/**
+ * The names of the two sides of a cutoff that stands at `x`, flanking it on
+ * the first of two rows. Each name comes in a long and a short form. The
+ * long pair is used wherever the plot is wide enough to hold both side by
+ * side, whatever `x` is, so a name never changes as the cutoff moves. A
+ * name with no room on its own side drops to the second row on the other
+ * side, which only happens close to an end of the axis.
+ */
+export function flankingNames(
+  x: number,
+  rows: readonly [number, number],
+  gap: number,
+  frame: { readonly left: number; readonly right: number },
+  metrics: LabelMetrics,
+  before: readonly [string, string],
+  after: readonly [string, string],
+): { readonly before: SideName; readonly after: SideName } {
+  // One character of slack each: an arrow runs wider than a mono advance.
+  const room = (name: string) => (name.length + 1) * metrics.charWidth
+  const long =
+    room(before[0]) + room(after[0]) + 2 * gap <= frame.right - frame.left
+  const names = { before: before[long ? 0 : 1], after: after[long ? 0 : 1] }
+  const beforeFits = x - gap - room(names.before) >= frame.left
+  const afterFits = x + gap + room(names.after) <= frame.right
+  // Each name on its own side, or on the other side when it has no room.
+  const toLeft = (name: string, row: number): Spot => ({
+    x: Math.max(x - gap, frame.left + room(name)),
+    y: row,
+    anchor: 'end',
+  })
+  const toRight = (name: string, row: number): Spot => ({
+    x: Math.min(x + gap, frame.right - room(name)),
+    y: row,
+    anchor: 'start',
+  })
+  return {
+    before: {
+      text: names.before,
+      spot:
+        beforeFits || !afterFits
+          ? toLeft(names.before, rows[0])
+          : toRight(names.before, rows[1]),
+    },
+    after: {
+      text: names.after,
+      spot: afterFits
+        ? toRight(names.after, rows[0])
+        : beforeFits
+          ? toLeft(names.after, rows[1])
+          : // A plot too small for either: one row each, kept inside.
+            toRight(names.after, rows[1]),
+    },
+  }
+}
+
 /** Candidates ordered so the ones farthest from a point come first. */
 export function awayFrom(
   spots: ReadonlyArray<Spot>,
@@ -135,6 +236,29 @@ export function awayFrom(
 ): Array<Spot> {
   const distance = (spot: Spot) => Math.hypot(spot.x - px, spot.y - py)
   return [...spots].sort((a, b) => distance(b) - distance(a))
+}
+
+/**
+ * What a label loses at a spot: the weight of everything it covers, and
+ * far more than any of them when it leaves the frame. It is 0 only where
+ * the label touches nothing, so a figure with a shorter name to offer can
+ * tell when the long one has no clear place.
+ */
+export function spotCost(
+  spot: Spot,
+  chars: number,
+  taken: ReadonlyArray<Box>,
+  frame: Box,
+  metrics: LabelMetrics,
+): number {
+  const box = textBox(spot, chars, metrics)
+  return (
+    taken.reduce(
+      (total, other) =>
+        hits(box, other) ? total + (other.weight ?? 1) : total,
+      0,
+    ) + (inside(box, frame) ? 0 : OUTSIDE)
+  )
 }
 
 /**
@@ -154,13 +278,7 @@ export function pickSpot(
   let best = fallback
   let bestCost = Number.POSITIVE_INFINITY
   for (const spot of candidates) {
-    const box = textBox(spot, chars, metrics)
-    const cost =
-      taken.reduce(
-        (total, other) =>
-          hits(box, other) ? total + (other.weight ?? 1) : total,
-        0,
-      ) + (inside(box, frame) ? 0 : OUTSIDE)
+    const cost = spotCost(spot, chars, taken, frame, metrics)
     if (cost < bestCost) {
       best = spot
       bestCost = cost

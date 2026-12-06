@@ -1,334 +1,657 @@
-import { useMemo, useState } from 'react'
-import { Button } from '@/components/ui/button.tsx'
+import { useId, useMemo, useState } from 'react'
 import { SliderControl } from '@/components/SliderControl.tsx'
-import { MathText } from '@/components/MathText.tsx'
 import {
-  FigureShell,
-  Legend,
-  Plot,
-  ReadoutRow,
-  AxisTicks,
-  Sym,
-} from '@/components/figures/shared.tsx'
-import {
+  CONTEXT_OPACITY,
   formatNumber,
   formatPercentValue,
+  linePath,
+  percentInMath,
 } from '@/components/figures/figure-utils.ts'
-import { linspace, normalCdf, normalPdf } from '@/domain/math/distributions.ts'
-import { gaussianVector, makeRng } from '@/domain/math/kernel.ts'
+import {
+  flankingNames,
+  widestLabelMetrics,
+} from '@/components/figures/label-layout.ts'
+import { PatientMark } from '@/components/figures/patient-marks.tsx'
+import {
+  CompareButton,
+  NextStepButton,
+  PredictionQuestion,
+  PredictionResult,
+} from '@/components/figures/scene.tsx'
+import { FigureShell, Plot, ReadoutRow } from '@/components/figures/shared.tsx'
+import {
+  CUTOFF_RANGE,
+  DAYS_MAX,
+  PILES_NARROW,
+  PILES_RANGE,
+  PILES_WIDE,
+  pilesCutoff,
+  pilesX,
+  pilesY,
+  rowOffset,
+} from '@/components/figures/two-worlds-layout.ts'
+import type { PilesLayout } from '@/components/figures/two-worlds-layout.ts'
+import {
+  useCompactPlot,
+  useSceneProgress,
+} from '@/components/figures/use-scene.ts'
+import { linspace, normalPdf } from '@/domain/math/distributions.ts'
+import {
+  SCREEN,
+  countMistakes,
+  drawPatients,
+  patientAverage,
+  screeningLikelihoodRatio,
+  screeningRates,
+} from '@/domain/math/screening.ts'
+import type { PredictionRecord } from '@/domain/types.ts'
 
-const W = 470
-const H = 260
-const X_MIN = 12
-const X_MAX = 88
-const GAMMA_MIN = 25
-const GAMMA_MAX = 75
-// Ferritin screen: the SICK world has the LOWER mean.
-const M0 = 58
-const M1 = 42
-const SIGMA = 11
+type Scene = 'one' | 'average' | 'outside'
 
-type Draw = {
-  readonly world: 'H0' | 'H1'
-  readonly mean: number
-  readonly revealed: boolean
+const SCENES: ReadonlyArray<{ readonly id: Scene; readonly label: string }> = [
+  { id: 'one', label: 'One reading' },
+  { id: 'average', label: 'Average N days' },
+  { id: 'outside', label: 'A cutoff out of place' },
+]
+
+/** Forty fixed patients, twenty of each group, with nine days of readings. */
+const PATIENT_SEED = 126
+const EACH = 20
+/** Where the cutoff of the last step opens: below both means. */
+const OUT_OF_PLACE = 30
+
+const TITLE = 'Two piles of readings and one cutoff'
+
+/** What each step says as it opens, before the learner compares. */
+const OPENING: Readonly<Record<Scene, string>> = {
+  one: 'Blood ferritin, one reading per patient. Anemic patients read around 42 and healthy ones around 58, with the same spread, so the two piles overlap. The test calls anemia below the cutoff. The dots under the axis are 40 patients whose diagnosis you are not told. Drag the cutoff.',
+  average:
+    'Now each decision uses the average of $N$ daily readings of the same patient. Raise $N$ and watch the two piles, and the 40 patients under them.',
+  outside:
+    'One thing changes: the cutoff of this step opens at 30, below both means. Averaging is as good as before. Raise $N$ again.',
 }
 
-function TwoWorldsFigure() {
-  const [samples, setSamples] = useState(1)
-  const [threshold, setThreshold] = useState(50)
-  const [draw, setDraw] = useState<Draw | null>(null)
-  const [seed, setSeed] = useState(40)
+const ONE_COMPARED =
+  'The red area is the share of healthy patients that fall below the cutoff and are alarmed. The amber area is the share of anemic patients that fall above it and are missed. Drag the cutoff and watch one area grow as the other shrinks. The dots now show who was who.'
 
-  const sd = SIGMA / Math.sqrt(samples)
-  // Decide H1 (anemia) when the average is BELOW the threshold.
-  const pFalseAlarm = normalCdf(threshold, M0, sd)
-  const pDetection = normalCdf(threshold, M1, sd)
-  const pMiss = 1 - pDetection
+/** What the piles of an average look like, with one day and with more. */
+const PILES_OF_ONE =
+  'With $N = 1$ these are still the piles of a single reading. Raise $N$: the average of $N$ readings has a spread of $11/\\sqrt{N}$, so each pile narrows around its own mean and grows taller, its area still 1.'
+const PILES_OF_MANY =
+  'The faint curves are the piles of a single reading. The average of $N$ readings has a spread of $11/\\sqrt{N}$, so each pile narrows around its own mean and grows taller, its area still 1.'
 
-  const xs = useMemo(() => linspace(X_MIN, X_MAX, 200), [])
-  const xOf = (v: number) => 10 + ((v - X_MIN) / (X_MAX - X_MIN)) * (W - 20)
-  const peak = normalPdf(0, 0, Math.max(sd, 1.2))
-  const yOf = (p: number) => H - 34 - (p / peak) * (H - 62)
+/** Where a cutoff stands with respect to the two means. */
+type Place = 'below' | 'on-anemic' | 'between' | 'on-healthy' | 'above'
 
-  const densityPath = (mean: number) =>
-    xs
-      .map(
-        (v, i) =>
-          `${i === 0 ? 'M' : 'L'} ${xOf(v).toFixed(1)} ${yOf(normalPdf(v, mean, sd)).toFixed(1)}`,
-      )
-      .join(' ')
+function placeOf(cutoff: number): Place {
+  return cutoff < SCREEN.anemicMean
+    ? 'below'
+    : cutoff === SCREEN.anemicMean
+      ? 'on-anemic'
+      : cutoff < SCREEN.healthyMean
+        ? 'between'
+        : cutoff === SCREEN.healthyMean
+          ? 'on-healthy'
+          : 'above'
+}
 
-  const areaPath = (mean: number, from: number, to: number) => {
-    const grid = linspace(from, to, 80)
-    const inner = grid
-      .map(
-        (v, i) =>
-          `${i === 0 ? 'M' : 'L'} ${xOf(v).toFixed(1)} ${yOf(normalPdf(v, mean, sd)).toFixed(1)}`,
-      )
-      .join(' ')
-    return `${inner} L ${xOf(to).toFixed(1)} ${H - 34} L ${xOf(from).toFixed(1)} ${H - 34} Z`
+/**
+ * What narrower piles do to the mistakes of a cutoff in each place. Only a
+ * cutoff between the two means gains on both sides.
+ */
+const NARROWED: Readonly<Record<Place, string>> = {
+  below:
+    'The anemic mean, 42, lies on the healthy side of this cutoff, so the narrower the anemic pile, the more of it is missed. Drag the cutoff back between the two means and the misses collapse.',
+  'on-anemic':
+    'This cutoff stands on the anemic mean, so half of the anemic pile is missed however much it narrows.',
+  between:
+    'This cutoff stands between the two means, so less of each pile is left on the wrong side of it.',
+  'on-healthy':
+    'This cutoff stands on the healthy mean, so half of the healthy pile is alarmed however much it narrows.',
+  above:
+    'The healthy mean, 58, lies on the anemic side of this cutoff, so the narrower the healthy pile, the more of it is alarmed. Drag the cutoff back between the two means and the false alarms collapse.',
+}
+
+/** What a comparison shows, said for the settings it is read at. */
+function comparedPrompt(scene: Scene, days: number, cutoff: number): string {
+  return scene === 'one'
+    ? ONE_COMPARED
+    : `${days === 1 ? PILES_OF_ONE : PILES_OF_MANY} ${NARROWED[placeOf(cutoff)]}`
+}
+
+const AVERAGE_PREDICTION: PredictionRecord = {
+  question:
+    'Each patient is judged on the average of several days, with the cutoff between the two means. What happens to the two mistakes as the days add up?',
+  options: [
+    { label: 'Both shrink', correct: true },
+    { label: 'Misses shrink and false alarms grow', correct: false },
+    { label: 'Neither changes, a reading is as noisy as ever', correct: false },
+  ],
+  answer:
+    'No single reading got cleaner: each one still has a spread of 11. But the average of $N$ readings has a spread of $11/\\sqrt{N}$, so both piles narrow around their own means, and less of each one crosses a cutoff that stands between them.',
+}
+
+const OUTSIDE_PREDICTION: PredictionRecord = {
+  question:
+    'The cutoff now stands at 30, below both means. You average more days. What happens to the misses?',
+  options: [
+    { label: 'They shrink, as before', correct: false },
+    { label: 'They grow toward 100%', correct: true },
+    { label: 'They stay where they were', correct: false },
+  ],
+  answer:
+    'Averaging narrows each pile around its own mean, and the anemic mean, 42, is on the healthy side of a cutoff at 30. The narrower the pile, the more of it lies there. More data only helps a rule that cuts between the two means. A rule that cuts outside them only grows more certain of the wrong call.',
+}
+
+const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {
+  one: { scene: 'average', label: 'Next: average several days' },
+  average: { scene: 'outside', label: 'Next: move the cutoff out of place' },
+  outside: null,
+}
+
+/** A ratio as a readout: plain near 1, with a power of ten far from it. */
+function ratioText(ratio: number): string {
+  return ratio >= 1000 || ratio < 0.01
+    ? ratio.toExponential(1).replace('e+', 'e').replace('-', '−')
+    : formatNumber(ratio, 2)
+}
+
+/** The two sides of the cutoff, and a short form for a small plot. */
+const SIDE_ANEMIC = ['← call it anemia', '← anemia'] as const
+const SIDE_HEALTHY = ['call it healthy →', 'healthy →'] as const
+const TICKS = [20, 30, 42, 50, 58, 70, 80]
+
+type PilesPlotProps = {
+  readonly layout: PilesLayout
+  readonly days: number
+  readonly cutoff: number
+  /** The patients' averages over `days` days. */
+  readonly readings: ReadonlyArray<{
+    readonly anemic: boolean
+    readonly value: number
+  }>
+  readonly comparing: boolean
+  /** Keep the piles of one reading in view, dimmed. */
+  readonly ghost: boolean
+  readonly onCutoff: (cutoff: number) => void
+}
+
+/** The two piles, the cutoff, and the patients it sorts. */
+function PilesPlot({
+  layout,
+  days,
+  cutoff,
+  readings,
+  comparing,
+  ghost,
+  onCutoff,
+}: PilesPlotProps) {
+  const [unit, setUnit] = useState(1)
+  const text = widestLabelMetrics(11, unit)
+  const { left, right, axis } = layout
+  const x = (value: number) => pilesX(layout, value)
+  const y = (density: number) => pilesY(layout, density)
+  const sd = SCREEN.sigma / Math.sqrt(days)
+  const grid = useMemo(
+    () => linspace(PILES_RANGE.min, PILES_RANGE.max, 241),
+    [],
+  )
+  const pile = (mean: number, spread: number) =>
+    linePath(grid.map((v) => [x(v), y(normalPdf(v, mean, spread))]))
+  const area = (mean: number, from: number, to: number) => {
+    const inner = linspace(from, to, 90)
+    return `${linePath(inner.map((v) => [x(v), y(normalPdf(v, mean, sd))]))} L ${x(to).toFixed(1)} ${String(axis)} L ${x(from).toFixed(1)} ${String(axis)} Z`
   }
+  const rates = screeningRates(cutoff, days)
+  const counts = countMistakes(readings, cutoff)
+  const cx = x(cutoff)
 
-  // The decision labels sit on either side of the threshold. Near an edge,
-  // the one without room drops to a second row on the other side, its arrow
-  // still pointing at its region.
-  const leftRoom = xOf(threshold) > 100
-  const rightRoom = xOf(threshold) < W - 100
-  // Each hypothesis is named on the outer foot of its own curve, clear of the
-  // threshold row at the top and of the other curve.
-  const footOf = (mean: number, side: number) =>
-    Math.min(X_MAX - 3, Math.max(X_MIN + 3, mean + side * 2 * sd))
+  // The names of the two sides flank the cutoff. Near an end of the axis the
+  // one without room drops to a second row on the other side.
+  const sideGap = 8 * unit
+  const secondRow = layout.sides + 1.15 * text.height
+  const sides = flankingNames(
+    cx,
+    [layout.sides, secondRow],
+    sideGap,
+    { left: 2, right: layout.width - 2 },
+    text,
+    SIDE_ANEMIC,
+    SIDE_HEALTHY,
+  )
 
-  const drawPatient = () => {
-    const rng = makeRng(seed)
-    const world = rng() < 0.5 ? 'H0' : 'H1'
-    const values = gaussianVector(rng, samples).map(
-      (g) => (world === 'H0' ? M0 : M1) + SIGMA * g,
-    )
-    const mean = values.reduce((acc, v) => acc + v, 0) / values.length
-    setSeed((s) => s + 1)
-    setDraw({ world, mean, revealed: false })
-  }
+  // Each pile is named over its own top, on the side away from the other.
+  const peak = y(normalPdf(0, 0, sd))
+  const nameY = Math.max(peak - 7 * unit, secondRow + 1.25 * text.height)
 
-  const verdict =
-    draw === null
-      ? null
-      : draw.mean < threshold
-        ? 'H1 (anemic)'
-        : 'H0 (healthy)'
+  // The two shares sit beside the cutoff, low in their areas, and change
+  // side when the plot ends too close.
+  const alarmed = `alarmed ${formatPercentValue(rates.falseAlarm)}`
+  const missed = `missed ${formatPercentValue(rates.miss)}`
+  const alarmedLeft = cx - sideGap - alarmed.length * text.charWidth >= 2
+  const missedRight =
+    cx + sideGap + missed.length * text.charWidth <= layout.width - 2
+  const shareY = axis - 8 * unit
+  const shareSecond = shareY - 1.2 * text.height
+
+  const anemicHeight = y(normalPdf(cutoff, SCREEN.anemicMean, sd))
+  const healthyHeight = y(normalPdf(cutoff, SCREEN.healthyMean, sd))
+
+  return (
+    <Plot
+      viewW={layout.width}
+      viewH={layout.height}
+      ariaLabel={`The piles of readings of anemic and of healthy patients, averaged over ${String(days)} ${days === 1 ? 'day' : 'days'}, with a cutoff at ${formatNumber(cutoff, 1)}. Readings below the cutoff are called anemia.`}
+      dragArea={{
+        x: 0,
+        y: layout.top - 20,
+        width: layout.width,
+        height: axis + 24 - (layout.top - 20),
+      }}
+      onDragPoint={(px) => {
+        onCutoff(pilesCutoff(layout, px))
+      }}
+      handle={{
+        x: cx,
+        y: axis,
+        label: 'The cutoff on the ferritin level. Arrow keys move it.',
+        valueText: `cutoff ${formatNumber(cutoff, 1)}`,
+        value: cutoff,
+        min: CUTOFF_RANGE.min,
+        max: CUTOFF_RANGE.max,
+        onNudge: (dx, dy) => {
+          onCutoff(
+            Math.min(
+              CUTOFF_RANGE.max,
+              Math.max(CUTOFF_RANGE.min, cutoff + (dx + dy) * 0.5),
+            ),
+          )
+        },
+      }}
+      onUnit={setUnit}
+    >
+      {comparing ? (
+        <g data-layer="comparison">
+          <path
+            d={area(SCREEN.healthyMean, PILES_RANGE.min, cutoff)}
+            className="fill-false-alarm"
+            opacity={0.3}
+          />
+          <path
+            d={area(SCREEN.anemicMean, cutoff, PILES_RANGE.max)}
+            className="fill-h1"
+            opacity={0.26}
+          />
+        </g>
+      ) : null}
+      {ghost && days > 1 ? (
+        <g opacity={CONTEXT_OPACITY + 0.08}>
+          <path
+            d={pile(SCREEN.anemicMean, SCREEN.sigma)}
+            fill="none"
+            className="stroke-h1"
+            strokeWidth={1.4}
+          />
+          <path
+            d={pile(SCREEN.healthyMean, SCREEN.sigma)}
+            fill="none"
+            className="stroke-h0"
+            strokeWidth={1.4}
+          />
+        </g>
+      ) : null}
+      <path
+        d={pile(SCREEN.anemicMean, sd)}
+        fill="none"
+        className="stroke-h1"
+        strokeWidth={2}
+      />
+      <path
+        d={pile(SCREEN.healthyMean, sd)}
+        fill="none"
+        className="stroke-h0"
+        strokeWidth={2}
+      />
+      <line
+        x1={left}
+        y1={axis}
+        x2={right}
+        y2={axis}
+        className="stroke-muted-foreground"
+        strokeWidth={1}
+      />
+      {/* The numbers sit a little lower than usual: the knob rests on the axis. */}
+      <g className="fill-muted-foreground stroke-muted-foreground">
+        {TICKS.map((tick) => (
+          <g key={tick}>
+            <line
+              x1={x(tick)}
+              y1={axis}
+              x2={x(tick)}
+              y2={axis + 4}
+              strokeWidth={1}
+            />
+            <text
+              x={x(tick)}
+              y={axis + 12 + 9 * unit}
+              textAnchor="middle"
+              stroke="none"
+              className="font-mono plot-text-xs"
+            >
+              {String(tick)}
+            </text>
+          </g>
+        ))}
+      </g>
+      <text
+        x={x(SCREEN.anemicMean) + 12 * unit}
+        y={nameY}
+        textAnchor="end"
+        className="plot-halo fill-h1-ink font-mono plot-text-sm"
+      >
+        anemic, mean {String(SCREEN.anemicMean)}
+      </text>
+      <text
+        x={x(SCREEN.healthyMean) - 12 * unit}
+        y={nameY}
+        className="plot-halo fill-h0 font-mono plot-text-sm"
+      >
+        healthy, mean {String(SCREEN.healthyMean)}
+      </text>
+
+      <line
+        x1={cx}
+        y1={layout.sides + 6}
+        x2={cx}
+        y2={axis}
+        className="stroke-threshold"
+        strokeWidth={2}
+        strokeDasharray="5 3"
+      />
+      {[sides.before, sides.after].map((side) => (
+        <text
+          key={side.text}
+          x={side.spot.x}
+          y={side.spot.y}
+          textAnchor={side.spot.anchor}
+          className="fill-foreground font-mono plot-text-sm"
+        >
+          {side.text}
+        </text>
+      ))}
+
+      {comparing ? (
+        <g data-layer="comparison">
+          {/* How well each group explains a reading at the cutoff. */}
+          <circle
+            cx={cx}
+            cy={anemicHeight}
+            r={3.4}
+            className="fill-h1 stroke-card [r:calc(3.4px*var(--plot-px,1))]"
+            strokeWidth={1}
+          />
+          <circle
+            cx={cx}
+            cy={healthyHeight}
+            r={3.4}
+            className="fill-h0 stroke-card [r:calc(3.4px*var(--plot-px,1))]"
+            strokeWidth={1}
+          />
+          <text
+            x={alarmedLeft ? cx - sideGap : cx + sideGap}
+            y={alarmedLeft ? shareY : shareSecond}
+            textAnchor={alarmedLeft ? 'end' : 'start'}
+            className="plot-halo fill-false-alarm font-mono plot-text-sm"
+          >
+            {alarmed}
+          </text>
+          <text
+            x={missedRight ? cx + sideGap : cx - sideGap}
+            y={missedRight ? shareY : shareSecond}
+            textAnchor={missedRight ? 'start' : 'end'}
+            className="plot-halo fill-h1-ink font-mono plot-text-sm"
+          >
+            {missed}
+          </text>
+        </g>
+      ) : null}
+
+      {/* The patients: unnamed dots, then sorted into their two groups. */}
+      {comparing ? (
+        <g data-layer="comparison">
+          {readings.map((reading, index) => (
+            <PatientMark
+              key={index}
+              x={x(reading.value)}
+              y={reading.anemic ? layout.rowAnemic : layout.rowHealthy}
+              size={layout.mark}
+              anemic={reading.anemic}
+              mistaken={
+                reading.anemic ? reading.value > cutoff : reading.value < cutoff
+              }
+            />
+          ))}
+          <text
+            x={left}
+            y={layout.counts}
+            className="fill-h1-ink font-mono plot-text-sm"
+          >
+            anemic: {String(counts.misses)} of {String(counts.anemic)} missed
+          </text>
+          <text
+            x={layout.countsSecond === null ? right : left}
+            y={layout.countsSecond ?? layout.counts}
+            textAnchor={layout.countsSecond === null ? 'end' : 'start'}
+            className="fill-false-alarm font-mono plot-text-sm"
+          >
+            healthy: {String(counts.alarms)} of {String(counts.healthy)} alarmed
+          </text>
+        </g>
+      ) : (
+        <>
+          {readings.map((reading, index) => (
+            <circle
+              key={index}
+              cx={x(reading.value)}
+              cy={layout.rowTogether + rowOffset(index) * 7}
+              r={layout.mark * 0.72}
+              className="fill-muted-foreground"
+              opacity={0.6}
+            />
+          ))}
+          <text
+            x={left}
+            y={layout.counts}
+            className="fill-muted-foreground font-mono plot-text-sm"
+          >
+            {String(readings.length)} patients,{' '}
+            {days === 1
+              ? 'one reading each'
+              : `each the average of ${String(days)} days`}
+          </text>
+        </>
+      )}
+      <circle
+        data-mark="cutoff"
+        cx={cx}
+        cy={axis}
+        r={7}
+        className="fill-cursor stroke-card [r:calc(7px*var(--plot-px,1))]"
+        strokeWidth={1.5}
+      />
+    </Plot>
+  )
+}
+
+type TwoWorldsFigureProps = {
+  /** The module's prediction, staged in the first step. */
+  readonly prediction: PredictionRecord
+}
+
+function TwoWorldsFigure({ prediction }: TwoWorldsFigureProps) {
+  const figureId = useId()
+  const compact = useCompactPlot()
+  const { scene, setScene, stage, choice, choose, compare, retry } =
+    useSceneProgress<Scene>('one')
+  const [between, setBetween] = useState(50)
+  const [outside, setOutside] = useState(OUT_OF_PLACE)
+  const [daysSet, setDaysSet] = useState(1)
+  const comparing = stage === 'compare'
+
+  // Each step changes one condition: the days averaged, then the cutoff.
+  const days = scene === 'one' ? 1 : daysSet
+  const cutoff = scene === 'outside' ? outside : between
+  const setCutoff = scene === 'outside' ? setOutside : setBetween
+  const patients = useMemo(() => drawPatients(PATIENT_SEED, EACH, DAYS_MAX), [])
+  const readings = patients.map((patient) => ({
+    anemic: patient.anemic,
+    value: patientAverage(patient, days),
+  }))
+  const rates = screeningRates(cutoff, days)
+  const single = screeningRates(cutoff, 1)
+  const counts = countMistakes(readings, cutoff)
+  // Five units up, or down where the cutoff has no room left above it.
+  const up = cutoff + 5 <= CUTOFF_RANGE.max
+  const afterMove = screeningRates(cutoff + (up ? 5 : -5), days)
+  const pct = percentInMath
+
+  const gate =
+    scene === 'one'
+      ? prediction
+      : scene === 'average'
+        ? AVERAGE_PREDICTION
+        : OUTSIDE_PREDICTION
+  const options = gate.options ?? []
+  const tally = `Of the ${String(readings.length)} patients drawn here, this cutoff alarms $${String(counts.alarms)}$ of the ${String(counts.healthy)} healthy and misses $${String(counts.misses)}$ of the ${String(counts.anemic)} anemic.`
+  // With one day there is nothing yet to set a single reading against.
+  const againstOne =
+    days === 1
+      ? 'Raise $N$ and compare again.'
+      : scene === 'average'
+        ? `With one day it gives $${pct(single.falseAlarm)}$ and $${pct(single.miss)}$.`
+        : `With one day it is $${pct(single.miss)}$ and $${pct(single.falseAlarm)}$.`
+  const measured =
+    scene === 'one'
+      ? `At a cutoff of $${formatNumber(cutoff, 1)}$, $${pct(rates.falseAlarm)}$ of healthy patients fall below it and $${pct(rates.miss)}$ of anemic patients above it. ${tally} Five units ${up ? 'higher' : 'lower'}, the misses would be $${pct(afterMove.miss)}$ and the false alarms $${pct(afterMove.falseAlarm)}$.`
+      : scene === 'average'
+        ? `With $N = ${String(days)}$ and the cutoff at $${formatNumber(cutoff, 1)}$, the law gives $${pct(rates.falseAlarm)}$ alarmed and $${pct(rates.miss)}$ missed. ${againstOne} ${tally}`
+        : `With the cutoff at $${formatNumber(cutoff, 1)}$ and $N = ${String(days)}$, $${pct(rates.miss)}$ of anemic patients are missed and $${pct(rates.falseAlarm)}$ of healthy ones alarmed. ${againstOne} ${tally}`
+  const next = NEXT[scene]
 
   return (
     <FigureShell
-      title="Two Gaussian hypotheses, one threshold on the sample mean"
-      instruction="Under $\mathcal{H}_1$ (anemia) the sample mean of ferritin is centered at $m_1 = 42$, below the healthy $m_0 = 58$, so the detector decides $\mathcal{H}_1$ below $\gamma$. One measurement has standard deviation $\sigma = 11$. Draw a patient and judge it, then raise $N$: both densities narrow as $\sigma/\sqrt{N}$ and both error areas shrink."
+      title={TITLE}
+      instruction={
+        comparing ? comparedPrompt(scene, days, cutoff) : OPENING[scene]
+      }
+      scenes={{
+        id: figureId,
+        steps: SCENES,
+        current: scene,
+        onChange: setScene,
+      }}
       controls={
         <>
           <SliderControl
-            label="Samples averaged"
-            variable="N"
-            value={samples}
-            min={1}
-            max={25}
-            step={1}
-            meaning="Days of measurements averaged before deciding."
-            onValueChange={(v) => {
-              setSamples(v)
-              setDraw(null)
-            }}
-            format={(v) => `N = ${v.toFixed(0)}`}
+            label="Cutoff"
+            variable="γ"
+            value={cutoff}
+            min={CUTOFF_RANGE.min}
+            max={CUTOFF_RANGE.max}
+            step={0.5}
+            meaning="Readings below it are called anemia. Or drag it on the plot."
+            onValueChange={setCutoff}
+            format={(value) => value.toFixed(1)}
           />
           <SliderControl
-            label="Threshold"
-            variable="γ"
-            value={threshold}
-            min={GAMMA_MIN}
-            max={GAMMA_MAX}
-            step={0.5}
-            meaning="Below $\gamma$ you declare anemia."
-            onValueChange={setThreshold}
-            format={(v) => `γ = ${v.toFixed(1)}`}
+            label="Days averaged"
+            variable="N"
+            value={days}
+            min={1}
+            max={DAYS_MAX}
+            step={1}
+            disabled={scene === 'one'}
+            meaning={
+              scene === 'one'
+                ? 'In this step every decision uses one reading.'
+                : 'Daily readings of the same patient, averaged before deciding.'
+            }
+            onValueChange={setDaysSet}
+            format={(value) => `N = ${value.toFixed(0)}`}
           />
-          <div className="flex flex-wrap gap-2">
-            <Button type="button" size="sm" onClick={drawPatient}>
-              Draw a patient
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={draw === null || draw.revealed}
-              onClick={() => {
-                setDraw((d) => (d === null ? null : { ...d, revealed: true }))
-              }}
-            >
-              Show the true diagnosis
-            </Button>
+          <div className="flex w-full flex-wrap items-center gap-2 lg:justify-end">
+            <CompareButton stage={stage} onCompare={compare} onRetry={retry} />
           </div>
+          <PredictionResult
+            stage={stage}
+            options={options}
+            choice={choice}
+            measured={measured}
+            answer={gate.answer}
+          />
+          {comparing && next !== null ? (
+            <NextStepButton
+              figureId={figureId}
+              scene={next.scene}
+              label={next.label}
+              onGo={setScene}
+            />
+          ) : null}
         </>
       }
       readout={
         <>
           <ReadoutRow
-            label="$P_{FA}$ (healthy called anemic)"
-            value={formatPercentValue(pFalseAlarm)}
-            tone="bad"
+            label="Spread of what is judged, $\sigma/\sqrt{N}$"
+            value={formatNumber(SCREEN.sigma / Math.sqrt(days), 2)}
           />
-          <ReadoutRow
-            label="$P_D$ (anemia caught)"
-            value={formatPercentValue(pDetection)}
-            tone="good"
-          />
-          <ReadoutRow
-            label="$P_M = 1 - P_D$"
-            value={formatPercentValue(pMiss)}
-            tone="h1"
-          />
-          {draw !== null ? (
-            <p className="pt-1 text-xs leading-5 text-foreground">
-              Patient average: {formatNumber(draw.mean, 1)} → verdict {verdict}.{' '}
-              {draw.revealed
-                ? `Truth: ${draw.world === 'H1' ? 'anemic' : 'healthy'} — ${
-                    draw.mean < threshold === (draw.world === 'H1')
-                      ? 'correct.'
-                      : 'wrong.'
-                  }`
-                : 'Guess before revealing.'}
-            </p>
-          ) : null}
+          {comparing ? (
+            <>
+              <ReadoutRow
+                label="Healthy called anemic, $P_{FA}$"
+                value={formatPercentValue(rates.falseAlarm)}
+                tone="bad"
+              />
+              <ReadoutRow
+                label="Anemic missed, $P_M = 1 - P_D$"
+                value={formatPercentValue(rates.miss)}
+                tone="h1"
+              />
+              <ReadoutRow
+                label="Likelihood ratio at the cutoff"
+                value={ratioText(screeningLikelihoodRatio(cutoff, days))}
+              />
+            </>
+          ) : (
+            <ReadoutRow
+              label="Cutoff on the reading"
+              value={formatNumber(cutoff, 1)}
+              tone="cursor"
+            />
+          )}
         </>
       }
     >
-      <Legend
-        items={[
-          {
-            label: '$\\mathcal{H}_1$: anemic ($m_1 = 42$)',
-            swatchClass: 'stroke-h1',
-          },
-          {
-            label: '$\\mathcal{H}_0$: healthy ($m_0 = 58$)',
-            swatchClass: 'stroke-h0',
-          },
-          {
-            label: 'threshold $\\gamma$',
-            swatchClass: 'stroke-threshold',
-            dash: true,
-          },
-        ]}
+      <PredictionQuestion
+        question={gate.question}
+        options={options}
+        choice={choice}
+        settled={comparing}
+        onChoose={choose}
       />
-      <Plot
-        viewW={W}
-        viewH={H}
-        ariaLabel="Densities of the sample mean under both hypotheses with a movable threshold"
-        onDragPoint={(x) => {
-          const v = X_MIN + ((x - 10) / (W - 20)) * (X_MAX - X_MIN)
-          setThreshold(Math.min(GAMMA_MAX, Math.max(GAMMA_MIN, v)))
-        }}
-      >
-        <line
-          x1={10}
-          y1={H - 34}
-          x2={W - 10}
-          y2={H - 34}
-          className="stroke-muted-foreground"
-          strokeWidth={1}
+      {/* A short window never shrinks the plot under the size its compact
+          layout is drawn for. */}
+      <div className="[--plot-max-h:max(55svh,17rem)]">
+        <PilesPlot
+          layout={compact ? PILES_NARROW : PILES_WIDE}
+          days={days}
+          cutoff={cutoff}
+          readings={readings}
+          comparing={comparing}
+          ghost={comparing && scene !== 'one'}
+          onCutoff={setCutoff}
         />
-        <path
-          d={areaPath(M0, X_MIN, threshold)}
-          className="fill-false-alarm"
-          opacity={0.28}
-        />
-        <path
-          d={areaPath(M1, threshold, X_MAX)}
-          className="fill-h1"
-          opacity={0.18}
-        />
-        <path
-          d={densityPath(M0)}
-          fill="none"
-          className="stroke-h0"
-          strokeWidth={2}
-        />
-        <path
-          d={densityPath(M1)}
-          fill="none"
-          className="stroke-h1"
-          strokeWidth={2}
-        />
-        <line
-          x1={xOf(threshold)}
-          y1={12}
-          x2={xOf(threshold)}
-          y2={H - 30}
-          className="stroke-threshold"
-          strokeWidth={2}
-          strokeDasharray="5 3"
-        />
-        <text
-          x={xOf(threshold) + (leftRoom ? -6 : 6)}
-          y={leftRoom ? 22 : 38}
-          textAnchor={leftRoom ? 'end' : 'start'}
-          className="fill-h1-ink font-mono plot-text-sm"
-        >
-          ← decide H1
-        </text>
-        <text
-          x={xOf(threshold) + (rightRoom ? 6 : -6)}
-          y={rightRoom ? 22 : 38}
-          textAnchor={rightRoom ? 'start' : 'end'}
-          className="fill-h0 font-mono plot-text-sm"
-        >
-          decide H0 →
-        </text>
-        <text
-          x={xOf(threshold) - 6}
-          y={H - 42}
-          textAnchor="end"
-          className="fill-false-alarm plot-halo font-mono plot-text-sm"
-        >
-          <Sym base="P" sub="FA" /> {formatPercentValue(pFalseAlarm)}
-        </text>
-        <text
-          x={xOf(threshold) + 6}
-          y={H - 42}
-          className="fill-h1-ink plot-halo font-mono plot-text-sm"
-        >
-          <Sym base="P" sub="M" /> {formatPercentValue(pMiss)}
-        </text>
-        <AxisTicks
-          y={H - 34}
-          ticks={[20, 30, 42, 50, 58, 70, 80].map((v) => ({
-            x: xOf(v),
-            label: String(v),
-          }))}
-        />
-        {draw !== null ? (
-          <g>
-            <line
-              x1={xOf(draw.mean)}
-              y1={H - 52}
-              x2={xOf(draw.mean)}
-              y2={H - 34}
-              className="stroke-truth"
-              strokeWidth={2}
-            />
-            <circle
-              cx={xOf(draw.mean)}
-              cy={H - 34}
-              r={4.5}
-              className="fill-truth stroke-card"
-              strokeWidth={1.5}
-            />
-          </g>
-        ) : null}
-        <text
-          x={W / 2}
-          y={H - 4}
-          textAnchor="middle"
-          className="fill-muted-foreground font-mono plot-text-sm"
-        >
-          sample mean of ferritin (drag to move γ)
-        </text>
-        <text
-          x={xOf(footOf(M1, -1)) - 4}
-          y={Math.min(yOf(normalPdf(footOf(M1, -1), M1, sd)) - 6, H - 52)}
-          textAnchor="end"
-          className="fill-h1-ink font-mono plot-text"
-        >
-          H1
-        </text>
-        <text
-          x={xOf(footOf(M0, +1)) + 4}
-          y={Math.min(yOf(normalPdf(footOf(M0, +1), M0, sd)) - 6, H - 52)}
-          textAnchor="start"
-          className="fill-h0 font-mono plot-text"
-        >
-          H0
-        </text>
-      </Plot>
-      <p className="mt-2 text-center text-xs text-muted-foreground">
-        <MathText text="Red: healthy patients called anemic, $P_{FA}$. Amber: anemic patients missed, $P_M$. Both are computed from $\mathcal{N}(m, \sigma^2/N)$. Every curve has area 1. The plot rescales its height so both fit." />
-      </p>
+      </div>
     </FigureShell>
   )
 }

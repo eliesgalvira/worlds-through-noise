@@ -196,9 +196,21 @@ function LmsFigure() {
       readout={
         <>
           <ReadoutRow
-            label="Theory: $\mathcal{M} = \frac{\mu}{2}P_y$"
+            label="Small-step theory: $\mathcal{M} \approx \frac{\mu}{2}P_y$"
             value={formatNumber(misadjustment, 3)}
             tone="good"
+          />
+          <ReadoutRow
+            label="Exact stationary Gaussian $\mathcal M = \mu P_y/(2-3\mu P_y)$"
+            value={
+              mu >= MEAN_SQUARE_LIMIT
+                ? 'unbounded'
+                : formatNumber(
+                    (mu * CANCELLER_REFERENCE_POWER) /
+                      (2 - 3 * mu * CANCELLER_REFERENCE_POWER),
+                    3,
+                  )
+            }
           />
           <ReadoutRow
             label="Measured $\mathcal{M}$, last 30% of 25 runs"
@@ -243,7 +255,7 @@ function LmsFigure() {
                 mu >= MEAN_SQUARE_LIMIT
                   ? 'The mean still converges for $\\mu < 2/P_y = 2$, but with Gaussian data the variance of $h(n)$ grows without limit from $\\mu = 2/(3P_y) \\approx 0.67$ on.'
                   : world === 'still'
-                    ? 'The formulas assume a small step. From $\\mu \\approx 0.2$ on, the measured $\\mathcal{M}$ is clearly larger than $\\mu P_y/2$.'
+                    ? 'The formulas assume a small step. As the step shrinks, the exact stationary misadjustment approaches $\\mu P_y/2$.'
                     : 'The formulas describe the still world. Here the measured values also contain the lag behind $h_{opt}(n)$.'
               }
             />

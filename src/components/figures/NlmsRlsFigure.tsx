@@ -18,7 +18,8 @@ import { formatNumber } from '@/components/figures/figure-utils.ts'
 import {
   BENCHMARK_ORDER,
   BENCHMARK_XI_MIN,
-  ar1EigenvalueSpread,
+  ar1Correlation,
+  symmetricEigenvalues,
   benchmarkCurve,
   blockMeans,
   makeBenchmarkData,
@@ -299,7 +300,11 @@ function NlmsRlsFigure() {
     () => benchmarkCurve(data, { kind: 'rls', lambda, delta: 0.01 }),
     [data, lambda],
   )
-  const spread = ar1EigenvalueSpread(pole, BENCHMARK_ORDER)
+  const eigenvalues = symmetricEigenvalues(
+    ar1Correlation(pole, BENCHMARK_ORDER),
+  )
+  const largest = eigenvalues[0] ?? 1
+  const spread = largest / (eigenvalues[BENCHMARK_ORDER - 1] ?? 1)
 
   const choose = (next: ScenarioKind) => {
     const preset = SCENARIOS[next]
@@ -407,6 +412,14 @@ function NlmsRlsFigure() {
             label="Floor $\xi_{\min} = P_v$"
             value={`${formatNumber(powerToDb(BENCHMARK_XI_MIN), 1)} dB`}
           />
+          {kind === 'power' && (
+            <ReadoutRow
+              label="After jump: mean bound $2/\lambda_{\max}$ and trace bound $2/\operatorname{tr}(\mathbf R_x)$"
+              value={[2 / (4 * largest), 2 / (4 * BENCHMARK_ORDER)]
+                .map((bound) => formatNumber(bound, 3))
+                .join(', ')}
+            />
+          )}
           <ReadoutRow
             label="Eigenvalue spread $\lambda_{\max}/\lambda_{\min}$"
             value={formatNumber(spread, 1)}
@@ -418,13 +431,13 @@ function NlmsRlsFigure() {
               .join(', ')}
           />
           <ReadoutRow
-            label="Products per sample: LMS, NLMS, RLS"
+            label="Products and divisions per sample: LMS, NLMS, RLS"
             value={STYLES.map((style) =>
               String(operationsPerSample(style.kind, BENCHMARK_ORDER)),
             ).join(', ')}
           />
           <ReadoutNote>
-            <MathText text="Products and divisions as this figure computes them: $2Q+1$, $3Q+2$ and $3Q^2+4Q$ with $Q = 4$. With $Q = 100$ taps that is 201, 302 and 30,400." />
+            <MathText text="Products and divisions in the textbook recursions: $2Q+1$, $3Q+2$ and $3Q^2+4Q$ with $Q = 4$. With $Q = 100$ taps that is 201, 302 and 30,400." />
           </ReadoutNote>
         </>
       }

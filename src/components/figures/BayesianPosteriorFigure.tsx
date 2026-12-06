@@ -252,7 +252,7 @@ function BayesianPosteriorFigure() {
 
   const note =
     kind === 'bernoulli'
-      ? together
+      ? alpha + ones === beta + trials - ones
         ? `The posterior is $\\text{Beta}(${String(alpha + ones)}, ${String(beta + trials - ones)})$, symmetric: its peak and its balance point coincide.`
         : `The posterior is $\\text{Beta}(\\alpha_0 + k, \\beta_0 + N - k) = \\text{Beta}(${String(alpha + ones)}, ${String(beta + trials - ones)})$. Its longer tail pulls the balance point away from the peak.`
       : kind === 'bounded'

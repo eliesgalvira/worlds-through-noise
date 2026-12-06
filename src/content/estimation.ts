@@ -230,7 +230,7 @@ export const estimationLesson: LessonRecord = {
           latex:
             'f_\\theta(\\theta) \\propto \\theta^{\\alpha_0-1}(1-\\theta)^{\\beta_0-1} \\;\\Longrightarrow\\; \\hat\\theta_{MAP} = \\frac{k + \\alpha_0 - 1}{N + \\alpha_0 + \\beta_0 - 2}, \\qquad \\hat\\theta_{MMSE} = \\frac{k + \\alpha_0}{N + \\alpha_0 + \\beta_0}, \\qquad \\hat\\theta_{ML} = \\frac{k}{N}',
           caption:
-            '$k = \\mathbf{1}^T\\mathbf{x}$ is the number of ones, and the posterior is $\\text{Beta}(\\alpha_0 + k, \\beta_0 + N - k)$. The Nov 2021 midterm uses the prior $(L+1)(1-p)^L$, which is $\\text{Beta}(1, L+1)$, so $\\hat{p}_{MAP} = \\mathbf{1}^T\\mathbf{x}/(N+L)$: the prior counts as $L$ extra people who stayed healthy.',
+            '$k = \\mathbf{1}^T\\mathbf{x}$ is the number of ones, and the posterior is $\\text{Beta}(\\alpha_0 + k, \\beta_0 + N - k)$. The MAP fraction gives an interior peak when both posterior shapes exceed one. For a monotone density the mode lies at an endpoint, for a U-shaped density both endpoints are modes, and for a flat density every point is a mode. The Nov 2021 midterm uses the prior $(L+1)(1-p)^L$, which is $\\text{Beta}(1, L+1)$, so $\\hat{p}_{MAP} = \\mathbf{1}^T\\mathbf{x}/(N+L)$: the prior counts as $L$ extra people who stayed healthy.',
         },
       ],
       prediction: {

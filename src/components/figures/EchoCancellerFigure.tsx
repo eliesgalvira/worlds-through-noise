@@ -153,7 +153,7 @@ function EchoCancellerFigure() {
 
   return (
     <FigureShell
-      title="Take your own echo out of the call"
+      title="Take the echo out of the call"
       instruction="The loudspeaker plays the far-end voice $x(n)$. The room returns it as an echo, and the microphone hears $d(n) = \mathbf{c}^T\mathbf{x}(n) + v(n)$. The six-tap filter learns $\mathbf{c}$ while the call runs and sends $e(n)$. Change the room mid-call, and drag along the call to move the close-up."
       controls={
         <>
@@ -291,7 +291,7 @@ function EchoCancellerFigure() {
             tone={diverged ? 'bad' : 'default'}
           />
           <ReadoutRow
-            label="Voice power $P_v = \xi_{\min}$"
+            label="Nominal voice power $P_v = \xi_{\min}$"
             value={formatNumber(run.voicePower, 4)}
           />
           <ReadoutNote>

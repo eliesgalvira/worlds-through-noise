@@ -326,8 +326,8 @@ export function lmsMisadjustment(mu: number, trace: number): number {
 }
 
 /**
- * Multiplications and divisions per sample, as `runAdaptiveFilter` spends
- * them: filter + step·error + update, plus ‖x‖² and its division in NLMS,
+ * Multiplications and divisions per sample, in the textbook recursions:
+ * filter + step·error + update, plus ‖x‖² and its division in NLMS,
  * plus P·x, xᵀu, the gain and the two Q² passes over P in RLS.
  */
 export function operationsPerSample(

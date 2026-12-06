@@ -102,7 +102,7 @@ function BudgetRocFigure() {
             min={0.05}
             max={0.95}
             step={0.05}
-            meaning="$p = P(\mathcal{H}_1)$ weighs the two mistakes in $P_e$. It moves neither the threshold nor the ROC."
+            meaning="$p = \Pr\{\mathcal{H}_1\}$ weighs the two mistakes in $P_e$. It moves neither the threshold nor the ROC."
             onValueChange={setPriorH1}
             format={(v) => v.toFixed(2)}
           />

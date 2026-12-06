@@ -44,7 +44,7 @@ export const adaptiveLesson: LessonRecord = {
           latex:
             'N_{it} \\ge \\frac{-\\ln\\epsilon}{2\\beta}\\,\\frac{\\lambda_{\\max}+\\alpha}{\\lambda_{\\min}+\\alpha}, \\qquad \\mu = \\beta\\,\\frac{2}{\\lambda_{\\max}+\\alpha}',
           caption:
-            'For a small fraction $\\beta$ of the limit, so that $\\ln(1 - \\mu\\lambda_{\\min}) \\approx -\\mu\\lambda_{\\min}$.',
+            'For a small fraction $\\beta$ of the limit, so that $\\ln(1 - \\mu(\\lambda_{\\min}+\\alpha)) \\approx -\\mu(\\lambda_{\\min}+\\alpha)$.',
         },
       ],
       prediction: {
@@ -71,7 +71,7 @@ export const adaptiveLesson: LessonRecord = {
       action:
         'The figure runs LMS on the two-microphone canceller from Topic 4 with $\\alpha = 0$: one coefficient, music and jackhammer of power 1, so $\\xi_{\\min} = P_s = 1$. The error of a single run is too ragged to show a floor, so the figure also averages 25 independent runs, and that curve flattens above $\\xi_{\\min}$. Compare its measured excess with $\\mathcal{M} = \\frac{\\mu}{2}P_y$, then turn $\\mu$ down and watch the gap close while convergence stretches out. Now let the optimum drift. At $\\mu = 0.004$ the coefficient lags far behind, at $\\mu = 0.2$ it follows but jitters, and the tracking error is smallest in between, near $\\mu = 0.02$. Finally push $\\mu$ to the right end until the run blows up.',
       payoff:
-        '$\\mu$ is a contract with three clauses. Convergence time scales like $1/(\\mu\\lambda)$, the permanent noise penalty scales like $\\mu$, and tracking a moving world asks for the large $\\mu$ that steady-state cleanliness forbids. The June 2026 final prices it exactly: coefficient jitter $\\sigma_h^2 = \\frac{\\mu}{2}\\xi_{\\min}$ for the scalar canceller, hence an output SNR of $2/\\mu$. Halve the step, double the SNR, wait twice as long. One warning the figure makes visible: $\\mu < 2/\\lambda_{\\max}$ only guarantees that the mean of $\\mathbf{h}(n)$ converges. The variance misbehaves much earlier, and with this Gaussian reference it has no finite limit from $\\mu = 2/(3P_y)$ on. Practical steps stay far below the bound.',
+        '$\\mu$ is a contract with three clauses. Convergence time scales like $1/(\\mu\\lambda)$, the permanent noise penalty scales like $\\mu$, and tracking a moving world asks for the large $\\mu$ that steady-state cleanliness forbids. The June 2026 final uses the small-step approximation: coefficient jitter $\\sigma_h^2 = \\frac{\\mu}{2}\\xi_{\\min}$ for the scalar canceller, hence an output SNR of $2/\\mu$. Halve the step, double the SNR, wait twice as long. One warning the figure makes visible: $\\mu < 2/\\lambda_{\\max}$ only guarantees that the mean of $\\mathbf{h}(n)$ converges. The variance misbehaves much earlier, and with this Gaussian reference it has no finite limit from $\\mu = 2/(3P_y)$ on. Practical steps stay far below the bound.',
       equations: [
         {
           sentence:
@@ -108,7 +108,7 @@ export const adaptiveLesson: LessonRecord = {
       title: 'Three pairs of eyes',
       question:
         'When the input changes power, or stretches the bowl, which algorithm survives and what does it cost?',
-      trap: 'A step size for LMS is chosen for one input power and one bowl. The bound is $2/\\lambda_{\\max}$, and the eigenvalues belong to the input, not to you. If a speaker gets louder, every eigenvalue grows and the step that was safe yesterday diverges. If the input is strongly correlated, the bowl stretches and the shallow direction crawls. Normalized LMS (NLMS) and recursive least squares (RLS) are usually listed as two more recursions to memorize. But each was built to repair one of these two failures.',
+      trap: 'A step size for LMS is chosen for one input power and one bowl. The mean-convergence bound is $2/\\lambda_{\\max}$, and the eigenvalues belong to the input, not to you. If a speaker gets louder, every eigenvalue grows and a previously stable step can produce growing coefficient variance. If the input is strongly correlated, the bowl stretches and the shallow direction crawls. Normalized LMS (NLMS) and recursive least squares (RLS) are usually listed as two more recursions to memorize. But each was built to repair one of these two failures.',
       object:
         'Give the walker in the fog better equipment. NLMS carries a power meter: it divides its step by $\\|\\mathbf{x}(n)\\|^2$, the energy now in the filter, so a louder input shortens the step by itself. RLS carries a map: it keeps a running estimate $\\hat{\\mathbf{R}}_x(n)$ of the whole bowl, with older samples fading by a factor $\\lambda$ each step, and it jumps straight to the bottom of that estimated bowl. Multiplying the gradient by $\\hat{\\mathbf{R}}_x^{-1}$ makes every stretched bowl look round. (This $\\lambda$ without subscript is the forgetting factor, not an eigenvalue.)',
       action:
@@ -145,7 +145,7 @@ export const adaptiveLesson: LessonRecord = {
         question:
           'LMS and NLMS have both converged when the input power jumps by 4. The channel stays the same. What does each one do?',
         answer:
-          'Every eigenvalue is multiplied by 4, so the LMS limit $2/\\lambda_{\\max}$ falls to a quarter: a step that was comfortable can now diverge. In NLMS the energy $\\|\\mathbf{x}(n)\\|^2$ also grows by 4 and divides the step, so nothing changes.',
+          'Every eigenvalue is multiplied by 4, so the LMS mean bound $2/\\lambda_{\\max}$ falls to a quarter: the preset step of 0.1 still lies below this bound. Individual runs can blow up because mean convergence does not guarantee bounded coefficient variance. In NLMS the energy $\\|\\mathbf{x}(n)\\|^2$ also grows by 4 and divides the step, so nothing changes.',
       },
       transfer:
         'Collection, Ex. 5.7(7): only the far-end speaker talks and their power drops. Argue from $\\mathbf{R}_x \\to a\\,\\mathbf{R}_x$ with $a < 1$ what happens to $\\mathbf{h}_{opt}$, to the spread, to the admissible $\\mu$, to the speed of LMS and to its misadjustment. Then say which of these NLMS restores.',
@@ -159,7 +159,7 @@ export const adaptiveLesson: LessonRecord = {
       id: 'A4',
       title: 'The echo in the room',
       question:
-        'How does a hands-free phone remove your own voice from what it sends back, while the room changes and the other person talks?',
+        'How does a hands-free phone keep the far-end talker from hearing their own echo, while the room changes and the other person talks?',
       trap: 'An echo canceller seems to need silence. The microphone hears the loudspeaker’s echo and the near-end speaker at once, the filter is told to minimize its error, and the error contains a person talking. Why does it not cancel the person too? And when the error never goes to zero, is the filter failing?',
       object:
         'Two sounds reach the microphone. One is the far-end voice $x(n)$ after the room: a copy of something the phone already has, filtered by the echo path $\\mathbf{c}$. The other is the near-end voice $v(n)$, which the phone has never seen. The adaptive filter can only build combinations of $x(n)$, so it can only imitate the echo. This is A2’s canceller with six taps: $x(n)$ plays the jackhammer and $v(n)$ plays the music. The error the filter cannot remove is exactly the voice you want to send.',
@@ -492,7 +492,7 @@ export const adaptiveLesson: LessonRecord = {
             },
             {
               title: 'Insert the LMS covariance and the trace bound',
-              body: 'With $\\mathbf{C}_h = \\frac{\\mu}{2}\\xi_{\\min}\\mathbf{I} = \\frac{\\alpha\\mu_{\\max}}{2}\\sigma^2\\mathbf{I}$ and $\\mu_{\\max} = 2/\\operatorname{tr}(\\mathbf{R}_x)$, the trace cancels itself.',
+              body: 'With $\\mathbf{C}_h = \\frac{\\mu}{2}\\xi_{\\min}\\mathbf{I} = \\frac{\\alpha\\mu_{\\max}}{2}\\sigma^2\\mathbf{I}$ and $\\mu_{\\max} = 2/\\operatorname{tr}(\\mathbf{R}_x)$, the trace cancels itself. The printed solution uses the alternative trace bound from part (h) here.',
               latex:
                 '\\Delta\\xi = \\frac{\\alpha\\mu_{\\max}}{2}\\,\\sigma^2\\operatorname{tr}(\\mathbf{R}_x) = \\frac{\\alpha}{\\operatorname{tr}(\\mathbf{R}_x)}\\,\\sigma^2\\operatorname{tr}(\\mathbf{R}_x) = \\alpha\\,\\sigma^2',
             },

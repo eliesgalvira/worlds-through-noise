@@ -5,8 +5,7 @@ calculation, but finding the representation in which the calculation becomes
 natural.
 
 The framing comes from David Bessis's _Mathematica_, especially chapters 1-3,
-5-6, and 9-12, plus the 3Blue1Brown transcript corpus downloaded under
-`/home/bigweld/Sandbox/3b1b_transcripts`.
+5-6, and 9-12, plus the 3Blue1Brown transcript corpus of published lessons.
 
 The working thesis:
 

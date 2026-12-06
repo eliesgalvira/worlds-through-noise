@@ -28,7 +28,7 @@ export type LessonModuleRecord = {
   }
   /** Exam-style transfer prompt. */
   readonly transfer: string
-  /** Where this move appears in real PSAVC exams. */
+  /** Where this move appears in real signal processing exams. */
   readonly examRefs: ReadonlyArray<string>
 }
 

@@ -68,6 +68,7 @@ function SliderControl({
         max={max}
         step={step}
         aria-label={label}
+        aria-valuetext={display}
         disabled={disabled}
         onValueChange={(values) => {
           const next = values[0]

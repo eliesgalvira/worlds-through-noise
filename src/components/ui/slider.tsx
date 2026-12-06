@@ -3,6 +3,7 @@ import type { ComponentProps } from 'react'
 import { cn } from '@/lib/utils.ts'
 
 function Slider({
+  'aria-valuetext': valueText,
   className,
   ...props
 }: ComponentProps<typeof SliderPrimitive.Root>) {
@@ -18,7 +19,10 @@ function Slider({
       <SliderPrimitive.Track className="relative h-2 w-full grow overflow-hidden rounded-full border border-border/70 bg-muted/70">
         <SliderPrimitive.Range className="absolute h-full bg-foreground" />
       </SliderPrimitive.Track>
-      <SliderPrimitive.Thumb className="block size-5 rounded-full border-2 border-foreground bg-card shadow-[0_0_0_3px_var(--card)] transition-[box-shadow,transform] hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none" />
+      <SliderPrimitive.Thumb
+        aria-valuetext={valueText}
+        className="block size-5 rounded-full border-2 border-foreground bg-card shadow-[0_0_0_3px_var(--card)] transition-[box-shadow,transform] hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 disabled:pointer-events-none"
+      />
     </SliderPrimitive.Root>
   )
 }

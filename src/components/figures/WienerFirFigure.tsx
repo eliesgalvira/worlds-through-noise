@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import type { ReactNode } from 'react'
 import { Check } from 'lucide-react'
 import { Button } from '@/components/ui/button.tsx'
 import { MathText } from '@/components/MathText.tsx'
@@ -40,12 +39,12 @@ import {
 const W = 640
 const H = 396
 const LEFT = 40
-const RIGHT = W - 12
+const RIGHT = W - 28
 /** Waveform strip on top. */
 const WAVE_Y = 78
 const WAVE_HALF = 62
 /** The two panels under it share one baseline. */
-const PANEL_TOP = 196
+const PANEL_TOP = 220
 const PANEL_BOTTOM = 372
 /** Tap stems on the left, a curve on the right. */
 const STEMS_RIGHT = 300
@@ -163,7 +162,6 @@ function WaveAxes({
 type ViewProps<State> = {
   readonly state: State
   readonly onChange: (next: State) => void
-  readonly modeToggle: ReactNode
 }
 
 /* ───────────────────────── AR(1) denoiser ───────────────────────── */
@@ -185,11 +183,7 @@ function denPath(values: ReadonlyArray<number>): string {
     .join(' ')
 }
 
-function DenoiserView({
-  state,
-  onChange,
-  modeToggle,
-}: ViewProps<DenoiserState>) {
+function DenoiserView({ state, onChange }: ViewProps<DenoiserState>) {
   const { taps, pole, noisePower, seed } = state
   const spec = { pole, signalPower: SIGNAL_POWER, noisePower }
 
@@ -230,7 +224,6 @@ function DenoiserView({
       instruction="The clean signal $s(n)$ remembers itself through its pole $a$; the noise $w(n)$ does not. The Wiener filter $\hat{s}(n) = \mathbf{h}_{opt}^T\mathbf{x}(n)$ averages along that memory. This opens on Exercise 4.1: read its two taps and its error off the figure. Then add taps and see how little each new one buys, and set $a = 0$ to meet taps with nothing to average."
       controls={
         <>
-          {modeToggle}
           <SliderControl
             label="Filter length"
             variable="M"
@@ -310,7 +303,7 @@ function DenoiserView({
             tone="estimate"
           />
           <ReadoutRow
-            label="SNR gain $10\log_{10}(\sigma_w^2/\xi_{\min})$"
+            label="Error reduction $10\log_{10}(\sigma_w^2/\xi_{\min})$"
             value={`${formatNumber(10 * Math.log10(noisePower / solution.xiMin), 2)} dB`}
             tone="good"
           />
@@ -361,6 +354,12 @@ function DenoiserView({
         viewW={W}
         viewH={H}
         ariaLabel="Clean, noisy and Wiener-filtered signal, the optimal taps, and the minimum error against the filter length"
+        dragArea={{
+          x: CURVE_LEFT - 20,
+          y: PANEL_TOP - 16,
+          width: RIGHT - CURVE_LEFT + 32,
+          height: H - PANEL_TOP + 16,
+        }}
         onDragPoint={(x, y) => {
           if (y < PANEL_TOP - 16 || x < CURVE_LEFT - 20) {
             return
@@ -404,7 +403,7 @@ function DenoiserView({
         {/* Optimal taps */}
         <text
           x={12}
-          y={PANEL_TOP - 14}
+          y={PANEL_TOP - 27}
           className="fill-muted-foreground font-mono plot-text-xs"
         >
           optimal taps <Sym base="h" sub="k" />, on x(n−k)
@@ -453,7 +452,7 @@ function DenoiserView({
         {/* Minimum error against the length */}
         <text
           x={CURVE_LEFT - 30}
-          y={PANEL_TOP - 14}
+          y={PANEL_TOP - 27}
           className="fill-muted-foreground font-mono plot-text-xs"
         >
           <Sym base="ξ" sub="min" /> against M (drag)
@@ -561,11 +560,7 @@ function unit(h: ReadonlyArray<number>): Array<number> {
   return h.map((value) => (length > 0 ? value / length : 0))
 }
 
-function EqualizerView({
-  state,
-  onChange,
-  modeToggle,
-}: ViewProps<EqualizerState>) {
+function EqualizerView({ state, onChange }: ViewProps<EqualizerState>) {
   const { snrDb, echo, taps, seed } = state
   const snr = 10 ** (snrDb / 10)
   const channel = useMemo(() => [1, echo], [echo])
@@ -615,7 +610,6 @@ function EqualizerView({
       instruction="A channel smears each symbol into the next, $x(n) = s(n) + c_1 s(n-1) + w(n)$, and the equalizer has to give $s(n-1)$ back. Slide the SNR from low to high and watch the taps travel from the matched filter, which only collects the symbol's energy, to the zero-forcer, which inverts the channel and amplifies the noise where the channel is weak."
       controls={
         <>
-          {modeToggle}
           <SliderControl
             label="Channel SNR"
             variable="SNR"
@@ -687,8 +681,10 @@ function EqualizerView({
             value={formatNumber(parts.noise, 4)}
           />
           <ReadoutRow
-            label="Zero-forcer at this SNR: its $\xi$"
-            value={formatNumber(zfParts.isi + zfParts.noise, 4)}
+            label="Zero-forcer: residual ISI + noise"
+            value={[zfParts.isi, zfParts.noise]
+              .map((v) => formatNumber(v, 4))
+              .join(' + ')}
             tone="good"
           />
           <ReadoutRow
@@ -792,7 +788,7 @@ function EqualizerView({
         {/* Shape of the equalizer */}
         <text
           x={12}
-          y={PANEL_TOP - 14}
+          y={PANEL_TOP - 27}
           className="fill-muted-foreground font-mono plot-text-xs"
         >
           taps <Sym base="h" sub="k" />, unit norm
@@ -857,7 +853,7 @@ function EqualizerView({
         {/* Frequency responses */}
         <text
           x={CURVE_LEFT - 30}
-          y={PANEL_TOP - 14}
+          y={PANEL_TOP - 27}
           className="fill-muted-foreground font-mono plot-text-xs"
         >
           power, dB, against f
@@ -921,7 +917,7 @@ function WienerFirFigure() {
   const [equalizer, setEqualizer] = useState<EqualizerState>({
     snrDb: 10,
     echo: 0.6,
-    taps: 2,
+    taps: 8,
     seed: 7,
   })
 
@@ -949,18 +945,15 @@ function WienerFirFigure() {
     </div>
   )
 
-  return mode === 'denoiser' ? (
-    <DenoiserView
-      state={denoiser}
-      onChange={setDenoiser}
-      modeToggle={modeToggle}
-    />
-  ) : (
-    <EqualizerView
-      state={equalizer}
-      onChange={setEqualizer}
-      modeToggle={modeToggle}
-    />
+  return (
+    <section aria-label="Wiener FIR filter" className="space-y-3">
+      {modeToggle}
+      {mode === 'denoiser' ? (
+        <DenoiserView state={denoiser} onChange={setDenoiser} />
+      ) : (
+        <EqualizerView state={equalizer} onChange={setEqualizer} />
+      )}
+    </section>
   )
 }
 

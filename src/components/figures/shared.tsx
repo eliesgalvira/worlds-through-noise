@@ -11,12 +11,7 @@ type FigureShellProps = {
   readonly readout?: ReactNode
 }
 
-/**
- * Frame for every interactive figure. The visual takes the full width, the
- * computed readouts sit right under it, next to what they measure, and the
- * controls follow, so figure, numbers and the hand that moves them share one
- * view.
- */
+/** Controls follow the plot so adjustments stay close to the data. */
 function FigureShell({
   title,
   instruction,
@@ -36,14 +31,14 @@ function FigureShell({
         <MathText text={instruction} />
       </p>
       <div className="mt-4 min-w-0">{children}</div>
+      <div className="mt-4 grid items-start justify-items-start gap-x-8 gap-y-5 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-3">
+        {controls}
+      </div>
       {readout !== undefined ? (
         <div className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3 border-t border-border pt-4 sm:grid-cols-3 lg:grid-cols-4">
           {readout}
         </div>
       ) : null}
-      <div className="mt-4 grid items-start justify-items-start gap-x-8 gap-y-5 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-3">
-        {controls}
-      </div>
     </section>
   )
 }
@@ -54,6 +49,7 @@ type PlotProps = {
   readonly ariaLabel: string
   readonly children: ReactNode
   readonly className?: string
+  readonly dragArea?: { x: number; y: number; width: number; height: number }
   readonly onDragPoint?: (x: number, y: number) => void
 }
 
@@ -69,6 +65,7 @@ function Plot({
   ariaLabel,
   children,
   className,
+  dragArea,
   onDragPoint,
 }: PlotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
@@ -112,11 +109,18 @@ function Plot({
       aria-label={ariaLabel}
       className={cn(
         'mx-auto block w-full max-w-[calc(var(--plot-max-h,55svh)*var(--plot-aspect))] select-none rounded-md border border-border bg-card',
-        onDragPoint !== undefined && 'cursor-crosshair touch-none',
+        onDragPoint !== undefined &&
+          dragArea === undefined &&
+          'cursor-crosshair touch-none',
         className,
       )}
       onPointerDown={(event) => {
-        if (onDragPoint !== undefined) {
+        if (
+          onDragPoint !== undefined &&
+          (dragArea === undefined ||
+            (event.target instanceof SVGRectElement &&
+              event.target.hasAttribute('data-drag-area')))
+        ) {
           event.currentTarget.setPointerCapture(event.pointerId)
           emit(event)
         }
@@ -131,6 +135,14 @@ function Plot({
       }}
     >
       {children}
+      {dragArea && (
+        <rect
+          {...dragArea}
+          data-drag-area=""
+          fill="transparent"
+          className="cursor-crosshair touch-none"
+        />
+      )}
     </svg>
   )
 }

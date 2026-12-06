@@ -256,6 +256,12 @@ function CancelKnobFigure() {
         viewW={W}
         viewH={H}
         ariaLabel="Microphone signal, cleaned output over the clean music, and the output power as a parabola in the gain"
+        dragArea={{
+          x: 0,
+          y: CURVE_TOP - 24,
+          width: W,
+          height: H - CURVE_TOP + 24,
+        }}
         onDragPoint={(px, py) => {
           if (py < CURVE_TOP - 24) {
             return
@@ -287,13 +293,6 @@ function CancelKnobFigure() {
             label: v < 0 ? `−${String(-v)}` : String(v),
           }))}
         />
-        <text
-          x={LEFT + 8}
-          y={MIC_Y - STRIP_HALF + 10}
-          className="plot-halo fill-h0 font-mono plot-text-xs"
-        >
-          mic 1: x(n) = s(n) + w(n)
-        </text>
         {/* Output over the clean music */}
         <line
           x1={LEFT}
@@ -353,13 +352,6 @@ function CancelKnobFigure() {
           className="fill-muted-foreground font-mono plot-text-xs"
         >
           sample n
-        </text>
-        <text
-          x={LEFT + 8}
-          y={OUT_Y - STRIP_HALF + 10}
-          className="plot-halo fill-h1-ink font-mono plot-text-xs"
-        >
-          output z(n) = x(n) − h·y(n), over the music s(n)
         </text>
 
         {/* The one-dimensional bowl */}
@@ -466,6 +458,9 @@ function CancelKnobFigure() {
           gain h
         </text>
       </Plot>
+      <p className="mt-2 text-sm">
+        <MathText text="Top: microphone input $x(n)$. Below: output $z(n)=x(n)-h y(n)$ over the clean music $s(n)$." />
+      </p>
     </FigureShell>
   )
 }

@@ -162,9 +162,9 @@ export const wienerLesson: LessonRecord = {
       object:
         'Two machines. The denoiser is handed a signal with memory, $s(n) = a\\,s(n-1) + v(n)$, buried in white noise, and must return $s(n)$. Its reference is $d(n) = s(n)$, so $\\mathbf{r}_{xd}$ is just $r_s(0), r_s(1), \\dots$ and $\\mathbf{R}_x$ is the same autocorrelation with $\\sigma_w^2$ added on the diagonal. The equalizer is handed symbols smeared by a channel, $x(n) = \\sum_k c_k^*\\,s(n-k) + w(n)$, and must return the symbol a little late: $d(n) = s(n - n_0)$.',
       action:
-        'In the figure, start on the denoiser, which opens on the numbers of Exercise 4.1, and read its two taps and its error straight off the plot. Add taps one at a time: the error curve drops, then lies down on a floor, because samples far in the past remember little of $s(n)$. Slide the memory $a$ to zero and every tap but the first dies. Then switch to the equalizer and sweep the SNR. At low SNR the taps copy the channel backwards: a matched filter, which only gathers the symbol’s energy. At high SNR they become the channel’s inverse, and the end-to-end response goes flat.',
+        'In the figure, start on the denoiser, which opens on the numbers of Exercise 4.1, and read its two taps and its error straight off the plot. Add taps one at a time: the error curve drops, then lies down on a floor, because samples far in the past remember little of $s(n)$. Slide the memory $a$ to zero and every tap but the first dies. Then switch to the equalizer and sweep the SNR. At low SNR the taps copy the channel backwards: a matched filter, which only gathers the symbol’s energy. At high SNR the eight taps approximate the channel’s inverse and the end-to-end response is nearly flat. Reduce the length to two taps and look for the dip that remains.',
       payoff:
-        'One sentence covers both machines: a Wiener filter spends its taps where the correlation is, and discounts everything by the noise. For the denoiser that gives $\\xi_{\\min} = \\sigma_w^2 h_0$: price the first tap and you have priced the whole filter. For the equalizer it puts $\\frac{1}{SNR}\\mathbf{I}$ inside the inverse. That term is why the optimum never fully inverts a weak channel: a zero-forcer removes all the interference and pays for it in amplified noise, and the bowl counts both.',
+        'One sentence covers both machines: a Wiener filter spends its taps where the correlation is, and discounts everything by the noise. For the denoiser that gives $\\xi_{\\min} = \\sigma_w^2 h_0$: price the first tap and you have priced the whole filter. For the equalizer it puts $\\frac{1}{SNR}\\mathbf{I}$ inside the inverse. That term is why the optimum never fully inverts a weak channel: the finite-length zero-forcer minimizes residual interference and can amplify noise, and the bowl counts both.',
       equations: [
         {
           sentence:
@@ -195,7 +195,7 @@ export const wienerLesson: LessonRecord = {
         question:
           'In Exercise 4.1 two taps leave $\\xi_{\\min} = 0.462$. How much lower does the error go with ten taps? With a hundred?',
         answer:
-          'Barely. Ten taps reach $0.434$ and a hundred reach the same $0.434$: a sample $m$ steps in the past remembers only $0.8^m$ of $s(n)$, so its tap is nearly zero. Of everything a causal filter can take off the raw error $\\sigma_w^2 = 1$, the first two taps already took $95\\%$.',
+          'Barely. Ten taps reach $0.434$ and a hundred reach the same $0.434$: the raw correlation decays as $0.8^m$, and recent samples already carry most of that information. The tenth sample therefore adds very little. Of everything a causal filter can take off the raw error $\\sigma_w^2 = 1$, the first two taps already took $95\\%$.',
       },
       transfer:
         'Do Exercise 4.1 by hand and check it against the figure. Then Slides Example 2: write $\\mathbf{C}^H$ for $L = Q = 2$ and $n_0 = 1$, take both limits of the SNR, and say which one amplifies noise and why.',

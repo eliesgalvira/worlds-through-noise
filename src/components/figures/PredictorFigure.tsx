@@ -11,7 +11,6 @@ import {
   Plot,
   ReadoutNote,
   ReadoutRow,
-  Sym,
 } from '@/components/figures/shared.tsx'
 import { formatNumber } from '@/components/figures/figure-utils.ts'
 import { gaussianVector, makeRng } from '@/domain/math/kernel.ts'
@@ -208,7 +207,7 @@ function PredictorFigure() {
           />
           <ReadoutRow
             label="Noise floor $\sigma_w^2$"
-            value={formatNumber(noisePower, 4)}
+            value={noisePower.toPrecision(3)}
           />
           <ReadoutRow
             label="Tone missed, $E\{(y-t)^2\}$, measured"
@@ -349,26 +348,7 @@ function PredictorFigure() {
         </text>
 
         {/* Prediction-error filter, two-sided so both lines of a real tone show */}
-        <text
-          x={12}
-          y={F_TOP - 10}
-          className="fill-muted-foreground font-mono plot-text-xs"
-        >
-          |<Sym base="H" sub="eq" />
-          (f)|², dB, against f
-        </text>
-        <text
-          x={RIGHT}
-          y={F_TOP - 10}
-          textAnchor="end"
-          className={
-            short > 0
-              ? 'fill-false-alarm font-mono plot-text-xs'
-              : 'fill-detection font-mono plot-text-xs'
-          }
-        >
-          {lines.length} lines, Q = {taps}: {verdict}
-        </text>
+
         {[0, -20, -40].map((db) => (
           <line
             key={db}
@@ -454,6 +434,10 @@ function PredictorFigure() {
           f
         </text>
       </Plot>
+      <p className="mt-2 text-sm">
+        Prediction-error response in dB. {lines.length} lines, Q = {taps}:{' '}
+        {verdict}.
+      </p>
     </FigureShell>
   )
 }

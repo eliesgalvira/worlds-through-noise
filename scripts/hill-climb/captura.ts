@@ -174,11 +174,25 @@ async function runStep(page: Page, scope: string, paso: Paso): Promise<void> {
   if ('deslizar' in paso) {
     await setSlider(page, scope, paso.deslizar, paso.valor)
   } else {
-    await page
+    const button = page
       .locator(`${scope} button`)
       .filter({ hasText: paso.pulsar })
       .first()
-      .click()
+    if (paso.pulsar === 'Channel equalizer') {
+      await button.focus()
+      await button.press('Enter')
+      const length = await sliderIn(page, scope, 'Equalizer length')
+      if (
+        !(await button.evaluate((el) => el === document.activeElement)) ||
+        (await length.getAttribute('aria-valuenow')) !== '8'
+      ) {
+        failures.push(
+          'Opening the equalizer must retain keyboard focus and start with eight taps',
+        )
+      }
+    } else {
+      await button.click()
+    }
   }
   await settle(page)
 }

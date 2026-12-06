@@ -330,7 +330,10 @@ function ErrorBowlFigure() {
               variant="outline"
               onClick={snapToOptimum}
             >
-              <MathText text="Snap to $\mathbf{h}_{opt}$" />
+              <MathText
+                className="pointer-events-none"
+                text="Snap to $\mathbf{h}_{opt}$"
+              />
             </Button>
           </div>
           <ControlRow>
@@ -366,7 +369,7 @@ function ErrorBowlFigure() {
             </div>
           </ControlRow>
           <ReadoutNote>
-            <MathText text="Scenario (identification): find the unknown system $\mathbf{c} = [0.8,\,-0.5]^T$ from $\mathbf{x} = \mathbf{s} + \mathbf{w}_x$ and $d = \mathbf{c}^T\mathbf{s} + w_d$, with a unit-power probe $s(n)$ and $\sigma_{w_d}^2 = 0.1225$. Each press of the step button moves $\mathbf{h}$ by $\mu\,E\{\mathbf{x}e\}$ with $\mu = 0.5$, to the tip of the arrow." />
+            <MathText text="Scenario (identification): find the unknown system $\mathbf{c} = [0.8,\,-0.5]^T$ from $\mathbf{x} = \mathbf{s} + \mathbf{w}_x$ and $d = \mathbf{c}^T\mathbf{s} + w_d$, with a unit-power probe $s(n)$ and $\sigma_{w_d}^2 = 0.1225$. Each press of the step button moves $\mathbf{h}$ by $\mu\,E\{\mathbf{x}e\}$ with $\mu = 0.5$, to the tip of the arrow. When a mode nearly reverses sign without shrinking, successive steps zigzag and the error falls slowly." />
           </ReadoutNote>
         </>
       }
@@ -451,6 +454,7 @@ function ErrorBowlFigure() {
         viewW={W}
         viewH={H}
         ariaLabel="Iso-error contours of the Wiener cost with a draggable filter, and a side view of the error leaning over the plane of the inputs"
+        dragArea={{ x: 0, y: 0, width: B_RIGHT + 10, height: H }}
         onDragPoint={(x, y) => {
           if (x > B_RIGHT + 10) {
             return
@@ -678,39 +682,6 @@ function ErrorBowlFigure() {
           className="stroke-border"
           strokeWidth={1}
         />
-        <text
-          x={S_LEFT}
-          y={22}
-          className="fill-muted-foreground font-mono plot-text-xs"
-        >
-          error e, side view
-        </text>
-        <text x={S_LEFT} y={48} className="fill-foreground font-mono plot-text">
-          angle = {formatNumber(angle, 1)}°
-        </text>
-        <text
-          x={S_LEFT}
-          y={72}
-          className="fill-muted-foreground font-mono plot-text-xs"
-        >
-          ξ ={' '}
-          <tspan className="fill-detection">
-            <Sym base="ξ" sub="min" />
-          </tspan>{' '}
-          + <tspan className="fill-false-alarm">Δξ</tspan>
-        </text>
-        <text
-          x={S_LEFT}
-          y={95}
-          className="fill-muted-foreground font-mono plot-text-xs"
-        >
-          {formatNumber(xi, 2)} ={' '}
-          <tspan className="fill-detection">
-            {formatNumber(solution.xiMin, 2)}
-          </tspan>{' '}
-          +{' '}
-          <tspan className="fill-false-alarm">{formatNumber(excess, 2)}</tspan>
-        </text>
         <line
           x1={S_LEFT - 4}
           y1={PLANE_Y}
@@ -822,6 +793,11 @@ function ErrorBowlFigure() {
           input plane
         </text>
       </Plot>
+      <p className="mt-2 text-sm">
+        Side view: error angle {formatNumber(angle, 1)}°. Total error{' '}
+        {formatNumber(xi, 2)} = minimum {formatNumber(solution.xiMin, 2)} +
+        excess {formatNumber(excess, 2)}.
+      </p>
     </FigureShell>
   )
 }

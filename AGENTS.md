@@ -2,7 +2,7 @@
 
 ## Project
 
-Worlds Through Noise is a Vite React TypeScript study companion for the PSAVC course (statistical signal processing: random processes, detection, estimation, Wiener filtering, adaptive filtering). Do not name the course on the website itself.
+Worlds Through Noise is a Vite React TypeScript study companion for a course (statistical signal processing: random processes, detection, estimation, Wiener filtering, adaptive filtering). Do not name the course on the website itself.
 
 Non-negotiable tenet: **teach by example**, as defined in `EXAMPLES.md`. Every lesson module names a trap, hands the learner a concrete object, and makes them perform the unseen action in an interactive figure whose readouts are genuinely computed — never fabricated. Prose that merely describes a concept is a regression, and so is a meter that displays an invented number.
 

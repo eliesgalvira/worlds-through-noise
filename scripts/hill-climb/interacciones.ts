@@ -109,6 +109,42 @@ export const INTERACCIONES: Readonly<Record<string, Interaccion>> = {
       [deslizar('Samples', 256), pulsar('Show the answer')],
     ],
   },
+  A1: {
+    antes: [],
+    pasos: [
+      [deslizar('Step size', 80)],
+      [deslizar('Step size', 105)],
+      [deslizar('Step size', 80), deslizar('Regularization', 1)],
+      [deslizar('Regularization', 0), pulsar('Round bowl')],
+    ],
+  },
+  A2: {
+    antes: [],
+    pasos: [
+      [deslizar('Step size', 20)],
+      [deslizar('Step size', 0), pulsar('Optimum drifts')],
+      [deslizar('Step size', 65)],
+      [deslizar('Step size', 100)],
+    ],
+  },
+  A3: {
+    antes: [],
+    pasos: [
+      [deslizar('Input correlation', 0)],
+      [pulsar('Input power jumps')],
+      [pulsar('Channel switches')],
+      [deslizar('RLS forgetting factor', 1)],
+    ],
+  },
+  A4: {
+    antes: [],
+    pasos: [
+      [pulsar('Room echo changes')],
+      [pulsar('RLS')],
+      [deslizar('RLS forgetting factor', 1)],
+      [pulsar('NLMS'), deslizar('Echo-to-voice ratio', 5)],
+    ],
+  },
 }
 
 /** One line per transition, for the reviewer's `interaccion-<figura>.txt`. */

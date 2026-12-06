@@ -5,12 +5,14 @@ import { BudgetRocFigure } from '@/components/figures/BudgetRocFigure.tsx'
 import { CancelKnobFigure } from '@/components/figures/CancelKnobFigure.tsx'
 import { CurvatureFigure } from '@/components/figures/CurvatureFigure.tsx'
 import { DescentFigure } from '@/components/figures/DescentFigure.tsx'
+import { EchoCancellerFigure } from '@/components/figures/EchoCancellerFigure.tsx'
 import { EnergyFigure } from '@/components/figures/EnergyFigure.tsx'
 import { EnsembleFigure } from '@/components/figures/EnsembleFigure.tsx'
 import { ErrorBowlFigure } from '@/components/figures/ErrorBowlFigure.tsx'
 import { EstimatorRaceFigure } from '@/components/figures/EstimatorRaceFigure.tsx'
 import { FusionSpringsFigure } from '@/components/figures/FusionSpringsFigure.tsx'
 import { LmsFigure } from '@/components/figures/LmsFigure.tsx'
+import { NlmsRlsFigure } from '@/components/figures/NlmsRlsFigure.tsx'
 import { PeriodogramFigure } from '@/components/figures/PeriodogramFigure.tsx'
 import { PowerTerrainFigure } from '@/components/figures/PowerTerrainFigure.tsx'
 import { PredictorFigure } from '@/components/figures/PredictorFigure.tsx'
@@ -38,6 +40,8 @@ const figureRegistry: Record<string, FigureFactory> = {
   W3: () => <PredictorFigure />,
   A1: () => <DescentFigure />,
   A2: () => <LmsFigure />,
+  A3: () => <NlmsRlsFigure />,
+  A4: () => <EchoCancellerFigure />,
 }
 
 type CourseFigureProps = {

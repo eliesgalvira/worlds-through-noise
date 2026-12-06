@@ -12,6 +12,7 @@ import {
   equalizerMseParts,
   equalizerProblem,
   errorPlaneAngleDeg,
+  errorTriangle,
   excessMse,
   firFilter,
   identificationProblem,
@@ -134,6 +135,40 @@ describe('the error bowl', () => {
     const blind = solveWiener({ ...generic, rxd: [0, 0, 0] })
     expect(blind.h).toEqual([0, 0, 0])
     expect(blind.xiMin).toBe(generic.pd)
+  })
+
+  it('splits the error into two perpendicular legs, at any filter', () => {
+    for (const h of [
+      [0, 0, 0],
+      [1, -1, 0.5],
+      [-0.4, 0.55, 2],
+    ]) {
+      const triangle = errorTriangle(generic, h, solution)
+      // Pythagoras in powers: ξ = Δξ + ξ_min.
+      expect(triangle.error ** 2).toBeCloseTo(wienerMse(generic, h), 12)
+      expect(triangle.inPlane ** 2).toBeCloseTo(
+        excessMse(generic, h, solution.h),
+        12,
+      )
+      // The orthogonal leg does not depend on the filter.
+      expect(triangle.orthogonal).toBe(Math.sqrt(solution.xiMin))
+    }
+    expect(errorTriangle(generic, solution.h, solution).inPlane).toBeCloseTo(
+      0,
+      7,
+    )
+  })
+
+  it('adds the output power to the reference when they share nothing', () => {
+    // r_xd = 0: E{e²} = E{d²} + E{y²} for every filter.
+    const blind: WienerProblem = { ...generic, rxd: [0, 0, 0] }
+    const h = [0.7, -0.2, 0.4]
+    const triangle = errorTriangle(blind, h)
+    expect(triangle.orthogonal ** 2).toBeCloseTo(generic.pd, 12)
+    expect(triangle.inPlane ** 2).toBeCloseTo(
+      wienerMse(blind, h) - generic.pd,
+      12,
+    )
   })
 })
 

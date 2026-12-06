@@ -7,6 +7,24 @@ export type EquationRecord = {
   readonly caption?: string
 }
 
+export type PredictionOption = {
+  readonly label: string
+  /** Whether the experiment in the figure bears this choice out. */
+  readonly correct: boolean
+}
+
+export type PredictionRecord = {
+  readonly question: string
+  /** Why the outcome is what it is, shown once the learner has compared. */
+  readonly answer: string
+  /**
+   * Choices for a prediction staged inside the figure. With options, the
+   * figure hosts the prompt: the learner commits, acts and compares there,
+   * and the page prints no separate prediction box.
+   */
+  readonly options?: ReadonlyArray<PredictionOption>
+}
+
 export type LessonModuleRecord = {
   readonly id: string
   readonly figureKey?: string
@@ -17,18 +35,18 @@ export type LessonModuleRecord = {
   readonly trap: string
   /** The better object: the concrete thing to hold in your mind. */
   readonly object: string
-  /** The unseen action: the mental motion the figure asks you to perform. */
-  readonly action: string
+  /**
+   * The unseen action: the mental motion the figure asks you to perform.
+   * Omitted when the figure walks the learner through it step by step.
+   */
+  readonly action?: string
   /** Why the result becomes obvious once the action is performed. */
   readonly payoff: string
   readonly equations: ReadonlyArray<EquationRecord>
-  readonly prediction: {
-    readonly question: string
-    readonly answer: string
-  }
+  readonly prediction: PredictionRecord
   /** Exam-style transfer prompt. */
   readonly transfer: string
-  /** Where this move appears in real signal processing exams. */
+  /** Where this move appears in real exams and in the slides. */
   readonly examRefs: ReadonlyArray<string>
 }
 
@@ -60,6 +78,15 @@ export type ProblemPartRecord = {
   readonly prompt: string
   /** Display math belonging to the prompt (a proposed estimator, a model). */
   readonly promptMath?: string
+  /**
+   * The literal pieces of the statement this part relies on, kept open beside
+   * the step being read. A number is a whole statement block, a string is a
+   * sentence copied letter for letter from one of its text blocks. Without
+   * it the whole statement is shown.
+   */
+  readonly uses?: ReadonlyArray<number | string>
+  /** Labels of the earlier parts whose results this part builds on. */
+  readonly after?: ReadonlyArray<string>
   readonly steps: ReadonlyArray<SolutionStepRecord>
   /** The final result, stated plainly. */
   readonly answer: {

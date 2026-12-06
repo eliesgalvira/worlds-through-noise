@@ -279,3 +279,32 @@ export function eigSym2(a: number, b: number, d: number): Eigen2 {
 export function quadForm2(m: Matrix2, x: number, y: number): number {
   return m.a * x * x + (m.b + m.c) * x * y + m.d * y * y
 }
+
+export type QuadraticContour = {
+  /** Half length along the eigenvector of the small eigenvalue. */
+  readonly major: number
+  /** Half length along the eigenvector of the large eigenvalue. */
+  readonly minor: number
+  /** Direction of the major axis, in radians from the first coordinate. */
+  readonly angle: number
+}
+
+/**
+ * The ellipse vᵀMv = level of a symmetric positive-definite 2x2 matrix
+ * M = [[a, b], [b, d]], centred on the origin: an iso-level curve of the
+ * bowl the matrix draws. Each half axis is √(level / λ) along its own
+ * eigenvector, so the flat direction of the bowl is the long one.
+ */
+export function quadraticContour(
+  a: number,
+  b: number,
+  d: number,
+  level: number,
+): QuadraticContour {
+  const eig = eigSym2(a, b, d)
+  return {
+    major: Math.sqrt(level / Math.max(eig.lambda2, 1e-12)),
+    minor: Math.sqrt(level / Math.max(eig.lambda1, 1e-12)),
+    angle: Math.atan2(eig.u2[1], eig.u2[0]),
+  }
+}

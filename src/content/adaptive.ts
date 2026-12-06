@@ -438,6 +438,9 @@ export const adaptiveLesson: LessonRecord = {
           label: 'h',
           prompt:
             'Give a bound $\\mu_{\\max}$ on the LMS step size guaranteeing convergence, in terms of $A_0$, $\\sigma^2$ and $Q$.',
+          uses: [
+            'The input correlation matrix is $\\mathbf{R}_x = |A_0|^2\\mathbf{s}^*\\mathbf{s}^T + \\sigma^2\\mathbf{I}$ with $SNR = |A_0|^2/\\sigma^2$.',
+          ],
           steps: [
             {
               title: 'Find the largest eigenvalue of the terrain',
@@ -457,6 +460,10 @@ export const adaptiveLesson: LessonRecord = {
           label: 'i',
           prompt:
             'With $\\mu = \\alpha\\,\\mu_{\\max}$, $\\alpha \\ll 1$, and knowing $\\lambda_{\\min}(\\mathbf{R}_x) = \\sigma^2$, find the number of iterations $N_{ite}$ for the coefficient error to decay to $\\epsilon$, in terms of $\\epsilon$, $\\alpha$, $Q$ and $SNR$.',
+          uses: [
+            'The input correlation matrix is $\\mathbf{R}_x = |A_0|^2\\mathbf{s}^*\\mathbf{s}^T + \\sigma^2\\mathbf{I}$ with $SNR = |A_0|^2/\\sigma^2$.',
+          ],
+          after: ['h'],
           steps: [
             {
               title: 'Track the slowest mode',
@@ -483,6 +490,12 @@ export const adaptiveLesson: LessonRecord = {
           label: 'j',
           prompt:
             'Obtain the excess output power $\\Delta\\xi(\\tilde{\\mathbf{h}})$ as a function of $\\alpha$ and $\\sigma^2$. (Use the circularity of the trace.)',
+          uses: [
+            'For the last parts, with $\\tilde{\\mathbf{h}} = \\mathbf{h}(n) - \\mathbf{h}_{opt}$ the coefficient error after convergence, the distortion it adds at the output defines',
+            1,
+            2,
+          ],
+          after: ['h'],
           steps: [
             {
               title: 'Turn the quadratic form into a trace',
@@ -507,6 +520,12 @@ export const adaptiveLesson: LessonRecord = {
           label: 'k',
           prompt:
             'Obtain the SNDR in terms of $SNR$, $\\alpha$ and $Q$, and reason how the number of coefficients and the step size affect the detector’s $P_d$.',
+          uses: [
+            'For the last parts, with $\\tilde{\\mathbf{h}} = \\mathbf{h}(n) - \\mathbf{h}_{opt}$ the coefficient error after convergence, the distortion it adds at the output defines',
+            1,
+            2,
+          ],
+          after: ['j'],
           steps: [
             {
               title: 'Assemble the three powers',

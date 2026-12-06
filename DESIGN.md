@@ -269,7 +269,8 @@ When changing the wordmark, edit it as a graphic:
 
 - UI primitives (`src/components/ui/`): `Button` + `button-variants`, `Card` set, `Badge` + `badge-variants`, `Slider`, `Separator`, `Label`.
 - Domain components (`src/components/`): `SliderControl` (label + variable + plain-English meaning), `EquationReveal` (sentence first, symbols on reveal), `PredictionPrompt`, `LessonModule` (trap/object/action/payoff + figure dispatch), `StickyLessonNav`, plus `Logo` / `LogoMark`.
-- Figures (`src/components/figures/`): `FigureShell`, `Plot`, `ReadoutRow`, `Legend` in `shared.tsx`; one figure component per lesson module, dispatched by module id in `LessonModule.tsx`. All readouts must be genuinely computed.
+- Figures (`src/components/figures/`): `FigureShell`, `Plot`, `ReadoutRow`, `Legend` in `shared.tsx`; one figure component per lesson module, dispatched by module id in `src/course/CourseFigure.tsx`. All readouts must be genuinely computed.
+- Scenes (`scene.tsx`, `use-scene.ts`): step tabs, the prediction staged over the drawing, the Compare and Try again control, and the measured outcome. A figure with two panels pairs them from `sm` up and stacks them on a phone, each panel its own `Plot` with a compact layout for small plots, so the drawing and its main control share one screen from 390 × 844 up. See "Scenes" in `AGENTS.md`.
 - Frame: `SiteLayout`, `SiteHeader`, `SiteFooter` (carries the "Made by Elies" credit).
 - Routes are declared once in `src/lib/routes.ts` as `siteRoutes`, each with `path`, `label`, `tagline`, and `status` (`available` | `coming-soon`). Drive nav and indexes from this list.
 

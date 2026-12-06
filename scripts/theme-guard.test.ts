@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { MIGRATED_SOURCES, copyReport } from '../src/content/copy-rules.ts'
 
 const SRC = new URL('../src/', import.meta.url).pathname
 
@@ -66,5 +67,22 @@ describe('KaTeX guard', () => {
           ),
       )
     expect(offenders).toEqual([])
+  })
+})
+
+describe('copy of the migrated figures', () => {
+  // Every quoted string of a migrated source that reads as a sentence.
+  const QUOTED = /'(?:[^'\\\n]|\\.)*'|"(?:[^"\\\n]|\\.)*"|`(?:[^`\\]|\\.)*`/g
+
+  it.each(MIGRATED_SOURCES)('%s holds no forbidden copy', (path) => {
+    const sentences = (
+      readFileSync(join(SRC, path), 'utf8').match(QUOTED) ?? []
+    )
+      .map((quoted) => quoted.slice(1, -1).replaceAll('\\\\', '\\'))
+      // Interpolations are code, and a string without a space is not copy.
+      .map((text) => text.replaceAll(/\$\{[^}]*\}/g, '0'))
+      .filter((text) => text.includes(' '))
+    expect(sentences.length).toBeGreaterThan(5)
+    expect(copyReport(sentences)).toEqual([])
   })
 })

@@ -186,6 +186,28 @@ export function errorPlaneAngleDeg(
   return (Math.atan2(orthogonal, inPlane) * 180) / Math.PI
 }
 
+/**
+ * The right triangle the error forms over the plane of the inputs, as RMS
+ * lengths with E{ab} as inner product. `inPlane` = √Δξ is the leg a better
+ * filter removes, `orthogonal` = √ξ_min the leg no filter reaches, and
+ * `error` = √ξ the hypotenuse, so error² = inPlane² + orthogonal².
+ */
+export type ErrorTriangle = {
+  readonly inPlane: number
+  readonly orthogonal: number
+  readonly error: number
+}
+
+export function errorTriangle(
+  problem: WienerProblem,
+  h: Vector,
+  solution: WienerSolution = solveWiener(problem),
+): ErrorTriangle {
+  const inPlane = Math.sqrt(Math.max(excessMse(problem, h, solution.h), 0))
+  const orthogonal = Math.sqrt(Math.max(solution.xiMin, 0))
+  return { inPlane, orthogonal, error: Math.hypot(inPlane, orthogonal) }
+}
+
 /* ───────────── Identification (slides, Example 1) ───────────── */
 
 export type IdentificationSpec = {

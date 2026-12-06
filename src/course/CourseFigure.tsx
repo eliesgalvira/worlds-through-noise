@@ -23,7 +23,8 @@ import { WhitenMatchFigure } from '@/components/figures/WhitenMatchFigure.tsx'
 import { WienerFirFigure } from '@/components/figures/WienerFirFigure.tsx'
 import type { LessonModuleRecord } from '@/domain/types.ts'
 
-type FigureFactory = () => ReactNode
+/** A figure may stage its module's prediction, so it is handed the module. */
+type FigureFactory = (module: LessonModuleRecord) => ReactNode
 
 const figureRegistry: Record<string, FigureFactory> = {
   P1: () => <EnsembleFigure />,
@@ -40,8 +41,8 @@ const figureRegistry: Record<string, FigureFactory> = {
   E3: () => <FusionSpringsFigure />,
   E4: () => <PeriodogramFigure />,
   E5: () => <BayesianPosteriorFigure />,
-  W1: () => <ErrorBowlFigure />,
-  W2: () => <CancelKnobFigure />,
+  W1: (module) => <ErrorBowlFigure prediction={module.prediction} />,
+  W2: (module) => <CancelKnobFigure prediction={module.prediction} />,
   W3: () => <PredictorFigure />,
   W4: () => <WienerFirFigure />,
   A1: () => <DescentFigure />,
@@ -57,7 +58,7 @@ type CourseFigureProps = {
 function CourseFigure({ module }: CourseFigureProps) {
   const key = module.figureKey ?? module.id
   const render = figureRegistry[key]
-  return render?.() ?? null
+  return render?.(module) ?? null
 }
 
 export { CourseFigure }

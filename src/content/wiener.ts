@@ -7,36 +7,36 @@ export const wienerLesson: LessonRecord = {
   thesis:
     'The Wiener filter is the bottom of a bowl. Everything else — normal equations, orthogonality, prediction, cancellation — is a way of describing where the bottom is.',
   intro: [
-    'Topic 4 asks one question in four costumes: given an observed process $x(n)$ and a desired process $d(n)$, what fixed linear filter makes $\\mathbf{h}^H\\mathbf{x}(n)$ resemble $d(n)$ best in mean square? Identification, equalization, prediction and interference cancellation only differ in which wire carries which signal.',
-    'The object to own is the error surface $\\xi(\\mathbf{h}) = P_d - 2\\operatorname{Re}\\{\\mathbf{h}^H\\mathbf{r}_{xd}\\} + \\mathbf{h}^H\\mathbf{R}_x\\mathbf{h}$: a bowl over filter space whose shape is set by $\\mathbf{R}_x$ and whose bottom is $\\mathbf{h}_{opt} = \\mathbf{R}_x^{-1}\\mathbf{r}_{xd}$. Topic 5 will roll a ball down this exact bowl, so time spent feeling its curvature pays twice.',
+    'Topic 4 asks one question in four costumes: given an observed process $x(n)$ and a desired process $d(n)$, which fixed linear filter makes its output resemble $d(n)$ best in mean square? Identification, equalization, prediction and interference cancellation only differ in which wire carries which signal.',
+    'What you need to own is the error surface: the power of what the filter misses, drawn as a height over all the filters you could choose. It is a bowl, and the best filter is its lowest point. Topic 5 will roll a ball down this exact bowl, so time spent feeling its shape pays twice.',
   ],
   modules: [
     {
       id: 'W1',
       title: 'The error bowl',
       question:
-        'Where do the normal equations come from, and what does “orthogonality” mean physically?',
-      trap: 'The Wiener filter’s defining result comes as two statements. The normal equations, $\\mathbf{R}_x\\mathbf{h}_{opt} = \\mathbf{r}_{xd}$ — where $\\mathbf{r}_{xd} = E\\{\\mathbf{x}(n)\\,d^*(n)\\}$ measures how the input correlates with the target — get memorized as “the formula.” And the orthogonality principle, $E\\{\\mathbf{x}(n)\\,e^*(n)\\} = \\mathbf{0}$, which says the optimal error $e(n)$ is uncorrelated with every input the filter can see, floats beside it as an unrelated slogan. They are one sentence said twice, and there is a place you can stand where that becomes plain.',
+        'A filter has two weights and one job, to copy a target. Which way should the weights move, and what is left when no move helps?',
+      trap: 'A filter listens to an input $x(n)$ and tries to copy a target $d(n)$ from the two latest samples, weighted and added: $y(n) = h_0\\,x(n) + h_1\\,x(n-1)$. What it misses is the error $e(n) = d(n) - y(n)$, and the score is the error power $\\xi = E\\{e^2(n)\\}$. A formula for the best weights exists. Memorized, it says nothing about why it is true.',
       object:
-        'That place is a bowl. Every 2-tap filter $\\mathbf{h}$ is a point on the floor, and the height above it is the honestly computed error power $\\xi(\\mathbf{h})$. The bowl is elliptical: its axes are the eigenvectors of $\\mathbf{R}_x$ — the same terrain from Topic 1 — and its steepness along each axis is the eigenvalue. Somewhere on the floor is a single lowest point.',
-      action:
-        'Find it by feel. In the figure, the red arrow anchored at your filter is $E\\{\\mathbf{x}e^*\\}$, the correlation between the input and the residual error. Away from the bottom it is not zero — meaning the error still contains material the filter could have predicted from its input but did not — and it points downhill. Follow it and watch the side view: the error $e$ is a vector leaning over the plane of the inputs, and it straightens as you descend. At the bottom the arrow has shrunk to nothing and $e$ stands at exactly $90^\\circ$. That is the orthogonality principle, felt: the optimum is the point where the error has nothing left in common with the data. Then add noise to the input and watch the bottom itself retreat toward the origin.',
+        'So hold the weights in your hand. Every pair $\\mathbf{h} = (h_0, h_1)$ is a point on a floor, with its own error power. Here the filter is learning an unknown system: the target is that system’s response to a probe signal, plus measurement noise. One instrument helps you, a red arrow whose two components are $E\\{x(n)\\,e(n)\\}$ and $E\\{x(n-1)\\,e(n)\\}$, what the error still has in common with each input.',
       payoff:
-        'Standing at the bottom, the two statements merge: the normal equations are literally “the gradient of the bowl is zero here,” and zero gradient IS zero input–error correlation — $\\mathbf{R}_x\\mathbf{h} = \\mathbf{r}_{xd}$ and $E\\{\\mathbf{x}e^*\\} = \\mathbf{0}$ are the same sentence in two notations. The depth of the bowl is the minimum error, $\\xi_{\\min} = P_d - \\mathbf{h}_{opt}^H\\mathbf{r}_{xd}$, and the penalty for standing off-center by $\\Delta\\mathbf{h}$ is the bowl’s own quadratic, $\\Delta\\xi = \\Delta\\mathbf{h}^H\\mathbf{R}_x\\Delta\\mathbf{h}$. One boundary case is worth keeping: if $\\mathbf{r}_{xd} = \\mathbf{0}$, the bottom sits at $\\mathbf{h} = \\mathbf{0}$ — a filter cannot manufacture resemblance where no correlation exists.',
+        'The arrow is $E\\{\\mathbf{x}e\\} = \\mathbf{r}_{xd} - \\mathbf{R}_x\\mathbf{h}$. Here $\\mathbf{r}_{xd} = E\\{\\mathbf{x}(n)\\,d(n)\\}$ is what the target shares with the inputs, and $\\mathbf{R}_x = E\\{\\mathbf{x}(n)\\,\\mathbf{x}^T(n)\\}$ is what the inputs share with each other. At the silent filter the arrow is $\\mathbf{r}_{xd}$ itself, which is why an unplugged system leaves it at zero and the descent never starts. Setting the arrow to zero gives the normal equations, $\\mathbf{R}_x\\mathbf{h}_{opt} = \\mathbf{r}_{xd}$, and says in the same breath that the best error is uncorrelated with every input, the orthogonality principle. They are one sentence in two notations. The side view adds Pythagoras: the error power is the floor $\\xi_{\\min}$ plus an excess that depends only on how far $\\mathbf{h}$ stands from the bottom.',
       equations: [
         {
           sentence:
-            'The error power is a quadratic bowl over filter space; its unique minimum satisfies the normal equations.',
+            'The error power is a quadratic bowl over the filter plane, and its lowest point solves the normal equations.',
           latex:
             '\\xi(\\mathbf{h}) = P_d - \\mathbf{r}_{xd}^H\\mathbf{h} - \\mathbf{h}^H\\mathbf{r}_{xd} + \\mathbf{h}^H\\mathbf{R}_x\\mathbf{h}, \\qquad \\mathbf{R}_x\\,\\mathbf{h}_{opt} = \\mathbf{r}_{xd}',
+          caption:
+            'In the figure the rings are level curves of $\\xi(\\mathbf{h})$, and the red arrow is $\\mathbf{r}_{xd} - \\mathbf{R}_x\\mathbf{h}$, minus half the slope of the bowl. For real signals the two middle terms merge into $-2\\,\\mathbf{h}^T\\mathbf{r}_{xd}$.',
         },
         {
           sentence:
-            'At the optimum the error is statistically orthogonal to every observation the filter can see.',
+            'At the bottom the error is statistically orthogonal to every observation the filter can see.',
           latex:
             'E\\{\\mathbf{x}(n)\\, e^*_{opt}(n)\\} = \\mathbf{0}, \\qquad \\xi_{min} = P_d - \\mathbf{h}_{opt}^H\\mathbf{r}_{xd}',
           caption:
-            'And off the optimum: $\\xi = \\xi_{\\min} + \\Delta\\mathbf{h}^H\\mathbf{R}_x\\Delta\\mathbf{h}$ — the excess is the bowl itself. It is Pythagoras: $\\xi_{\\min}$ is the part of $e$ orthogonal to the inputs, the excess is the part still lying in their plane.',
+            'Off the bottom, $\\xi = \\xi_{\\min} + \\Delta\\mathbf{h}^H\\mathbf{R}_x\\Delta\\mathbf{h}$ with $\\Delta\\mathbf{h} = \\mathbf{h} - \\mathbf{h}_{opt}$. It is the triangle of the side view: the green leg is $\\sqrt{\\xi_{\\min}}$, the red leg is the square root of the excess, and the error $e$ is the hypotenuse.',
         },
         {
           sentence:
@@ -44,17 +44,20 @@ export const wienerLesson: LessonRecord = {
           latex:
             '\\mathbf{h}_{opt} = \\frac{SNR}{SNR+1}\\,\\mathbf{c}, \\qquad \\xi_{min} = \\sigma_{w_d}^2 + \\frac{P_s\\,\\|\\mathbf{c}\\|^2}{SNR+1}, \\qquad SNR = \\frac{P_s}{\\sigma_{w_x}^2}',
           caption:
-            'Here $\\mathbf{x} = \\mathbf{s} + \\mathbf{w}_x$ and $d = \\mathbf{c}^H\\mathbf{s} + w_d$. Without input noise $\\mathbf{h}_{opt} = \\mathbf{c}$ whatever the color of $s(n)$; with a colored probe and input noise, the bottom also leaves the line through $\\mathbf{c}$.',
+            'Here $\\mathbf{x} = \\mathbf{s} + \\mathbf{w}_x$ and $d = \\mathbf{c}^H\\mathbf{s} + w_d$. Without input noise $\\mathbf{h}_{opt} = \\mathbf{c}$ whatever the color of $s(n)$. With a colored probe and input noise, the bottom also leaves the line through $\\mathbf{c}$.',
         },
       ],
       prediction: {
-        question:
-          'The input $x(n)$ is uncorrelated with $d(n)$. Where is the bottom of the bowl and how deep is it?',
+        question: 'When the arrow has vanished, is the error gone too?',
+        options: [
+          { label: 'Yes, the right weights remove all of it', correct: false },
+          { label: 'No, part of it stays out of reach', correct: true },
+        ],
         answer:
-          'At $\\mathbf{h} = \\mathbf{0}$, with depth $\\xi_{\\min} = P_d$. The best the filter can do is stay silent; filtering cannot create correlation.',
+          'What is left at the bottom is the part of $d(n)$ that shares nothing with $x(n)$ or $x(n-1)$, here the measurement noise on the target. It stands at $90^\\circ$ on the plane of the inputs, and no pair of weights can shorten it. The arrow vanishes exactly when the error has only that part left.',
       },
       transfer:
-        'System identification (exam staple): $\\mathbf{x} = \\mathbf{s} + \\mathbf{w}_x$, $d = \\mathbf{c}^H\\mathbf{s} + w_d$ with white $s(n)$ gives $\\mathbf{h}_{opt} = \\frac{SNR}{SNR+1}\\,\\mathbf{c}$. Locate that answer on the bowl: set the input correlation to zero, raise the input noise, and check that the bottom slides along the line to $\\mathbf{c}$ without turning. Then say what changes if $s(n)$ is not white.',
+        'System identification is an exam staple: $\\mathbf{x} = \\mathbf{s} + \\mathbf{w}_x$ and $d = \\mathbf{c}^H\\mathbf{s} + w_d$ with white $s(n)$ give $\\mathbf{h}_{opt} = \\frac{SNR}{SNR+1}\\,\\mathbf{c}$. Locate that answer in the third step of the figure: compare, choose the white probe, raise the input noise, and check that the bottom slides along the line to $\\mathbf{c}$ without turning. Then say what changes if $s(n)$ is not white.',
       examRefs: [
         'Slides T4 Example 1: identification, $\\mathbf{h}_{opt} = \\frac{SNR}{SNR+1}\\mathbf{c}$',
         'Slides T4, orthogonality principle: $E\\{\\mathbf{x}(n)e_{opt}^*(n)\\} = \\mathbf{0}$ and the error orthogonal to the signal plane',
@@ -64,39 +67,56 @@ export const wienerLesson: LessonRecord = {
       id: 'W2',
       title: 'One knob against the jackhammer',
       question:
-        'How does a reference microphone cancel noise it never measures cleanly?',
-      trap: 'A canceller with one coefficient — output $z(n) = x(n) - h\\,y(n)$, a single scalar gain $h$ — looks too small to be an exam problem. Yet the June 2026 final builds its entire filtering exercise on exactly this, because every Wiener idea already lives inside that one knob.',
+        'A second microphone hears the jackhammer. How much of it should you subtract, and is the quietest result the cleanest one?',
+      trap: 'A concert hall with roadwork outside. Microphone 1 records the music you want plus the jackhammer you do not: $x(n) = s(n) + w(n)$. Microphone 2 sits by the window and hears the jackhammer plus a leak of the music, $y(n) = \\alpha\\,s(n) + w(n)$, where the number $\\alpha$ between 0 and 1 says how much music leaks in. Music and jackhammer are uncorrelated, and each has power 1.',
       object:
-        'Give the signals a home: a concert hall with roadwork outside. Microphone 1 records the music you want plus the jackhammer you don’t: $x = s + w$. Microphone 2, placed near the window, hears mostly jackhammer plus a small leak of music, measured by a number $\\alpha$ between 0 and 1: $y = \\alpha s + w$. The knob $h$ decides how much of microphone 2 to subtract from microphone 1. Turn it too little and jackhammer survives; turn it too much and you begin subtracting the leaked copy of the music itself.',
-      action:
-        'Turn the knob in the figure and watch the residual power $P_z = (1-h\\alpha)^2 + (1-h)^2$ trace a parabola — a one-dimensional slice of the Wiener bowl. It is the sum of two smaller parabolas: the music that survives, $A^2 = (1-h\\alpha)^2$, and the jackhammer that survives, $B^2 = (1-h)^2$. Find the quietest point by hand, then check it against the formula $h_{opt} = \\frac{\\alpha+1}{\\alpha^2+1}$, and compare the cleaned trace with the clean music drawn behind it. Then move the microphone instead of the knob: slide $\\alpha$ toward 0 and cancellation becomes perfect ($h_{opt} = 1$: all jackhammer gone, music untouched); slide $\\alpha$ toward 1 and the two microphones hear the same thing — subtracting one from the other now removes music and noise alike.',
+        'The canceller is a single knob, a gain $h$: the output is microphone 1 minus $h$ times microphone 2, $z(n) = x(n) - h\\,y(n)$. The design rule is the rule of the bowl, choose the $h$ that makes the output power $E\\{z^2(n)\\}$ smallest. A recent final exam built its whole filtering exercise on this one knob.',
       payoff:
-        'The design rule falls out of the physics rather than the algebra: the reference sensor must hear the interference, not the signal — the cleaned SNR, $1/\\alpha^2$, explodes as $\\alpha \\to 0$ and falls back to the raw microphone’s 0 dB as $\\alpha \\to 1$. Keep this tiny system in mind for Topic 5: replace your knob-turning hand with a rule that senses the slope of the parabola and steps downhill, and you will have invented LMS.',
+        'Write the output as $z(n) = A\\,s(n) + B\\,w(n)$. The knob sets both gains at once, $A = 1 - h\\alpha$ and $B = 1 - h$. Music and jackhammer are uncorrelated, so their powers add: the grey band is $A^2$, the red band is $B^2$, and the curve on top is $P_z = A^2 + B^2$, a slice of the Wiener bowl in one dimension. Its bottom is where the two slopes cancel, not where the red band closes, and the two places coincide only when the reference is clean. That is the design rule the exam asks for: put the second microphone where it hears the jackhammer and not the music. Keep this small system in mind for Topic 5, where a rule that feels the slope of this parabola turns the knob by itself.',
       equations: [
         {
           sentence:
-            'One coefficient, one parabola: the canceller’s residual power and its minimizing gain.',
+            'One coefficient, one parabola: the output power and the gain that minimizes it.',
           latex:
             'P_z(h) = (1-h\\alpha)^2 + (1-h)^2, \\qquad h_{opt} = \\frac{\\alpha+1}{\\alpha^2+1}',
           caption:
-            'Unit-power music and noise, uncorrelated. $\\alpha = 0$ gives $h_{opt} = 1$ and total cancellation.',
+            'The first square is the grey band of the figure, the music left. The second is the red band, the jackhammer left. With $\\alpha = 0$ the minimum is at $h_{opt} = 1$ and the cancellation is total.',
         },
         {
           sentence:
-            'In general form: the scalar Wiener filter is a correlation divided by a power.',
+            'At the least-power gain the output keeps some of both sources, and their power ratio depends only on the leak.',
+          latex:
+            'A = \\frac{1-\\alpha}{\\alpha^2+1}, \\qquad B = \\frac{\\alpha(\\alpha-1)}{\\alpha^2+1}, \\qquad SNR_z = \\frac{A^2}{B^2} = \\frac{1}{\\alpha^2}',
+          caption:
+            'The third step of the figure measures these three numbers as the leak moves. At $\\alpha = 1$ both gains are zero: the quietest output is silence.',
+        },
+        {
+          sentence:
+            'In general form, the scalar Wiener filter is a correlation divided by a power.',
           latex:
             'h_{opt} = \\frac{r_{yx}}{P_y}, \\qquad \\xi_{min} = \\sigma_x^2\\,(1 - |\\rho_{xy}|^2)',
           caption:
-            'Here the filter input is mic 2, $y$, and the reference is mic 1, $x$. $\\rho_{xy}$ is their correlation coefficient, and $|\\rho_{xy}|^2$ is the fraction of the reference’s power a one-tap filter can remove. Check: $r_{yx} = \\alpha + 1$ and $P_y = \\alpha^2 + 1$.',
+            'Here the filter input is microphone 2, $y$, and the reference is microphone 1, $x$. $\\rho_{xy}$ is their correlation coefficient, and $|\\rho_{xy}|^2$ is the fraction of the reference power a one-tap filter can remove. Check: $r_{yx} = \\alpha + 1$ and $P_y = \\alpha^2 + 1$.',
         },
       ],
       prediction: {
-        question: 'With $\\alpha = 1/2$, can the jackhammer be fully removed?',
+        question:
+          'With the leak at $\\alpha = 1/2$, is the quietest output the one with no jackhammer in it?',
+        options: [
+          {
+            label: 'Yes, the gain with no jackhammer is the quietest',
+            correct: false,
+          },
+          {
+            label: 'No, the quietest gain lets some jackhammer back in',
+            correct: true,
+          },
+        ],
         answer:
-          'No. $h_{opt} = 6/5$ gives $A = 2/5$ and $B = -1/5$: the music is dented and some jackhammer is left, with an SNR of $1/\\alpha^2 = 4$. Once the reference is contaminated, cancellation and self-erasure trade against each other.',
+          'At $h = 1$ the jackhammer cancels exactly and the music survives at half amplitude, so the output power is $1/4$. The quietest gain is $h = 6/5$, with power $1/5$: it accepts a little jackhammer, $B = -1/5$, to remove more of the leaked music, $A = 2/5$. The rule minimizes power, and to a power minimizer music and jackhammer are equally unwelcome.',
       },
       transfer:
-        'Final Jun 2026, Ex. 2(a–d): derive $P_z$, minimize, express $z = As + Bw$, and answer where to put the microphone. Then keep going — parts (e–g) hand the same knob to LMS.',
+        'Final Jun 2026, Ex. 2, parts a to d: derive $P_z$, minimize it, write $z = As + Bw$, and say where to put the microphone. The workbook below walks it one step at a time. Parts e to g hand the same knob to LMS on the Adaptive page.',
       examRefs: [
         'Final Jun 2026, Ex. 2: two-microphone canceller, scalar Wiener + LMS',
         'Slides T4: fetal ECG and helicopter cancellation architectures',
@@ -236,19 +256,20 @@ export const wienerLesson: LessonRecord = {
           steps: [
             {
               title: 'Group by source before squaring',
-              body: 'Substitute both microphone models and collect the music and noise coefficients — $z(n)$ is a two-channel mixture with gains set by $h$.',
+              body: 'Substitute both microphone models and collect the music and the jackhammer. The output is a mixture of the two, with gains set by $h$.',
               latex:
                 'z(n) = (s(n) + w(n)) - h(\\alpha s(n) + w(n)) = (1 - h\\alpha)\\,s(n) + (1 - h)\\,w(n)',
             },
             {
-              title: 'Add powers of uncorrelated parts',
-              body: 'No cross terms survive ($s \\perp w$, both unit power), so the powers of the two branches simply add.',
-              latex: 'P_z = (1 - h\\alpha)^2 + (1 - h)^2',
+              title: 'Add the powers of uncorrelated parts',
+              body: '$s(n)$ and $w(n)$ are uncorrelated and zero-mean, so no cross term survives and the powers of the two branches add. Both sources have unit power.',
+              latex:
+                'P_z = (1 - h\\alpha)^2 P_s + (1 - h)^2 P_w = (1 - h\\alpha)^2 + (1 - h)^2',
             },
           ],
           answer: {
             sentence:
-              'A one-dimensional parabola in $h$ — the W1 bowl, with one term trying to keep the music and the other trying to kill the noise.',
+              'A parabola in $h$, the W1 bowl in one dimension. One term is the music left in the output, the other the jackhammer left.',
             latex: 'P_z = (1 - h\\alpha)^2 + (1 - h)^2',
           },
         },
@@ -256,21 +277,28 @@ export const wienerLesson: LessonRecord = {
           label: 'b',
           prompt:
             'Find the $h$ minimizing $P_z$, and verify that $\\alpha = 0$ gives $h_{opt} = 1$, $P_z^{\\min} = 1$.',
+          after: ['a'],
           steps: [
             {
-              title: 'Descend to the bottom of the bowl',
-              body: 'Set the derivative to zero — the scalar normal equation.',
+              title: 'Set the derivative to zero',
+              body: 'The bottom of the parabola is where its slope vanishes. This is the normal equation of a filter with one coefficient.',
               latex:
-                '\\frac{dP_z}{dh} = -2\\alpha(1 - h\\alpha) - 2(1 - h) = 0 \\;\\Longrightarrow\\; h_{opt} = \\frac{\\alpha + 1}{\\alpha^2 + 1}',
+                '\\frac{dP_z}{dh} = -2\\alpha(1 - h\\alpha) - 2(1 - h) = 0',
+            },
+            {
+              title: 'Collect what multiplies h',
+              body: 'Divide by $-2$ and expand: $\\alpha - h\\alpha^2 + 1 - h = 0$. Gather the two terms in $h$ on one side.',
+              latex:
+                'h\\,(\\alpha^2 + 1) = \\alpha + 1 \\;\\Longrightarrow\\; h_{opt} = \\frac{\\alpha + 1}{\\alpha^2 + 1}',
             },
             {
               title: 'Check the clean-reference case',
-              body: 'With $\\alpha = 0$ the second microphone hears only the jackhammer: $h_{opt} = 1$ subtracts it exactly, and what remains is the unit-power music, $P_z^{\\min} = 1$ — total noise cancellation.',
+              body: 'With $\\alpha = 0$ the second microphone hears only the jackhammer, and $h_{opt} = 1$ subtracts it exactly. What remains is the unit-power music, $P_z^{\\min} = (1 - 0)^2 + (1 - 1)^2 = 1$. The noise cancellation is total.',
             },
           ],
           answer: {
             sentence:
-              'The optimal gain balances noise cancellation against music self-cancellation; a clean noise reference makes the cancellation perfect.',
+              'The optimal gain balances cancelling the jackhammer against cancelling the leaked music. A clean noise reference makes the cancellation perfect.',
             latex: 'h_{opt} = \\frac{\\alpha + 1}{\\alpha^2 + 1}',
           },
         },
@@ -278,18 +306,25 @@ export const wienerLesson: LessonRecord = {
           label: 'c',
           prompt:
             'With $h = h_{opt}$, write $z(n) = A\\,s(n) + B\\,w(n)$, find $A$ and $B$, and obtain the SNR of $z(n)$ as a function of $\\alpha$.',
+          after: ['b'],
           steps: [
             {
               title: 'Substitute the optimal gain into both branches',
-              body: 'Each coefficient becomes a rational function of $\\alpha$.',
+              body: 'Start from the mixture found in part a, with gain $1 - h\\alpha$ on the music and $1 - h$ on the jackhammer, and set $h = h_{opt}$.',
               latex:
-                'A = 1 - \\frac{(\\alpha+1)\\alpha}{\\alpha^2+1} = \\frac{1 - \\alpha}{\\alpha^2 + 1}, \\qquad B = 1 - \\frac{\\alpha+1}{\\alpha^2+1} = \\frac{\\alpha(\\alpha - 1)}{\\alpha^2 + 1}',
+                'z(n) = \\left(1 - \\frac{\\alpha+1}{\\alpha^2+1}\\,\\alpha\\right)s(n) + \\left(1 - \\frac{\\alpha+1}{\\alpha^2+1}\\right)w(n)',
+            },
+            {
+              title: 'Put each bracket over the common denominator',
+              body: 'The numerators are $\\alpha^2 + 1 - \\alpha^2 - \\alpha = 1 - \\alpha$ and $\\alpha^2 + 1 - \\alpha - 1 = \\alpha^2 - \\alpha$.',
+              latex:
+                'z(n) = \\frac{1 - \\alpha}{\\alpha^2 + 1}\\,s(n) + \\frac{\\alpha^2 - \\alpha}{\\alpha^2 + 1}\\,w(n) \\;\\Longrightarrow\\; A = \\frac{1 - \\alpha}{\\alpha^2 + 1}, \\qquad B = \\frac{\\alpha(\\alpha - 1)}{\\alpha^2 + 1}',
             },
             {
               title: 'Take the power ratio',
-              body: 'Unit source powers make the SNR just $A^2/B^2$; the $(1-\\alpha)^2$ factors cancel.',
+              body: 'With unit source powers the SNR is $A^2/B^2$. The common denominator cancels, and so does the factor $(1-\\alpha)^2$.',
               latex:
-                'SNR_z = \\frac{A^2}{B^2} = \\frac{(1-\\alpha)^2}{\\alpha^2(1-\\alpha)^2} = \\frac{1}{\\alpha^2}',
+                'SNR_z = \\frac{P_s\\,A^2}{P_w\\,B^2} = \\frac{(1-\\alpha)^2}{\\alpha^2(\\alpha-1)^2} = \\frac{1}{\\alpha^2}',
             },
           ],
           answer: {
@@ -302,15 +337,16 @@ export const wienerLesson: LessonRecord = {
           label: 'd',
           prompt:
             'How should $\\alpha$ be for the best quality? Where should the second microphone be placed?',
+          after: ['c'],
           steps: [
             {
               title: 'Read the design rule off the SNR',
-              body: 'SNR $= 1/\\alpha^2$ wants $\\alpha$ as small as possible, ideally $0$. Physically: put the reference microphone outside, right next to the jackhammer and as far from the music as possible. Otherwise Wiener — minimizing total output power — will happily cancel the music too, since to a power-minimizer all power is equally offensive.',
+              body: 'The SNR $1/\\alpha^2$ grows as $\\alpha$ shrinks, so $\\alpha$ should be as small as possible, ideally $0$. This is the general rule of noise cancellation with a Wiener filter: put the second microphone outside, right next to the source of the noise and as far as possible from the useful signal. Otherwise the filter cancels useful signal too, in its drive to minimize the power of the error.',
             },
           ],
           answer: {
             sentence:
-              'Place the reference where it hears the enemy and not the friend: $\\alpha \\to 0$. This is the general rule of Wiener noise cancellation, derived rather than recited.',
+              'Place the reference where it hears the jackhammer and not the music: $\\alpha \\to 0$.',
           },
         },
       ],
@@ -319,7 +355,7 @@ export const wienerLesson: LessonRecord = {
       id: 'wp-pilot-predictor',
       source: 'Final, January 7 2026, Ex. 2, parts d–g (of a–k)',
       title: 'Predicting a pilot tone out of the noise',
-      why: 'The W3 predictor on the course’s favorite signal model $\\mathbf{R}_x = |A_0|^2\\mathbf{s}^*\\mathbf{s}^T + \\sigma^2\\mathbf{I}$: one matrix-inversion-lemma move gives $\\mathbf{h}_{opt}$ in closed form, and the payoff is an SNR multiplied by $Q$. Continues the pilot-tone detector from the Detection page.',
+      why: 'The W3 predictor on the signal model the exams return to, $\\mathbf{R}_x = |A_0|^2\\mathbf{s}^*\\mathbf{s}^T + \\sigma^2\\mathbf{I}$: one move with the matrix inversion lemma gives $\\mathbf{h}_{opt}$ in closed form, and the payoff is an SNR multiplied by $Q$. It continues the pilot-tone detector from the Detection page.',
       statement: [
         {
           kind: 'text',
@@ -339,12 +375,12 @@ export const wienerLesson: LessonRecord = {
           steps: [
             {
               title: 'Chain the two blocks',
-              body: 'The predictor reads the vector $\\mathbf{x}(n-1)$ of the $Q$ past samples, $x(n-1)$ to $x(n-Q)$, and outputs $\\hat{x}(n) = \\mathbf{h}^H\\mathbf{x}(n-1)$, its guess of the tone at time $n$. That prediction — not the raw sample — feeds the Neyman–Pearson detector of part (b), which compares its statistic against the threshold to decide tone present / tone lost.',
+              body: 'The predictor reads the vector $\\mathbf{x}(n-1)$ of the $Q$ past samples, $x(n-1)$ to $x(n-Q)$, and outputs $\\hat{x}(n) = \\mathbf{h}^H\\mathbf{x}(n-1)$, its guess of the tone at time $n$. That prediction, not the raw sample, feeds the Neyman–Pearson detector of part b, which compares its statistic against the threshold to decide between tone present and tone lost.',
             },
           ],
           answer: {
             sentence:
-              'Past window → predictor $\\mathbf{h}$ → predicted tone $\\hat{x}(n)$ → matched-filter detector. The predictor’s job is to pass the tone and starve the noise.',
+              'Past window → predictor $\\mathbf{h}$ → predicted tone $\\hat{x}(n)$ → matched-filter detector. The job of the predictor is to pass the tone and starve the noise.',
           },
         },
         {
@@ -354,27 +390,27 @@ export const wienerLesson: LessonRecord = {
           steps: [
             {
               title: 'Write the normal equations for prediction',
-              body: 'The desired signal is the next sample, so the cross-correlation vector is the autocorrelation at lag $-1$; the data matrix is the tone-plus-noise workhorse.',
+              body: 'The desired signal is the next sample, so the cross-correlation vector is the autocorrelation at lag $-1$. The correlation matrix of the data is the usual tone plus white noise.',
               latex:
                 '\\mathbf{h}_{opt} = \\mathbf{R}_x^{-1}\\mathbf{r}_x(-1), \\qquad \\mathbf{R}_x = |A_0|^2\\,\\mathbf{s}^*\\mathbf{s}^T + \\sigma^2\\mathbf{I}, \\qquad \\mathbf{r}_x(-1) = |A_0|^2 e^{-j2\\pi f_0}\\,\\mathbf{s}^*',
             },
             {
-              title: 'Invert rank-one-plus-identity with the inversion lemma',
-              body: 'The lemma turns the inverse into identity minus a scaled projector onto the tone direction — no honest matrix inversion needed.',
+              title: 'Invert with the matrix inversion lemma',
+              body: 'For a rank-one matrix plus a multiple of the identity, the lemma turns the inverse into the identity minus a scaled projector onto the tone direction. No full matrix inversion is needed.',
               latex:
                 '\\mathbf{R}_x^{-1} = \\frac{1}{\\sigma^2}\\left(\\mathbf{I} - \\frac{SNR}{1 + Q\\,SNR}\\,\\mathbf{s}^*\\mathbf{s}^T\\right)',
             },
             {
               title: 'Multiply and collapse',
-              body: 'Using $\\mathbf{s}^T\\mathbf{s}^* = Q$, the two terms combine into a single coefficient in front of $\\mathbf{s}^*$.',
+              body: 'Use $\\mathbf{s}^T\\mathbf{s}^* = Q$. Both terms point along $\\mathbf{s}^*$ and merge into a single coefficient.',
               latex:
-                '\\mathbf{h}_{opt} = \\frac{SNR}{1 + Q\\,SNR}\\,e^{-j2\\pi f_0}\\,\\mathbf{s}^*',
-              note: 'Shape: a matched filter pointed at the tone direction, scaled down by how much the noise is trusted; the $e^{-j2\\pi f_0}$ advances the phase by the one-step prediction.',
+                '\\mathbf{h}_{opt} = SNR\\,e^{-j2\\pi f_0}\\left(1 - \\frac{Q\\,SNR}{1 + Q\\,SNR}\\right)\\mathbf{s}^* = \\frac{SNR}{1 + Q\\,SNR}\\,e^{-j2\\pi f_0}\\,\\mathbf{s}^*',
+              note: 'Shape: a matched filter pointed at the tone direction, scaled down by how much the noise is trusted. The factor $e^{-j2\\pi f_0}$ advances the phase by the one-step prediction.',
             },
           ],
           answer: {
             sentence:
-              'The optimal predictor is a shrunk, phase-advanced matched filter along the tone’s steering vector.',
+              'The optimal predictor is a shrunk, phase-advanced matched filter along the steering vector of the tone.',
             latex:
               '\\mathbf{h}_{opt} = \\frac{SNR}{1 + Q\\,SNR}\\,e^{-j2\\pi f_0}\\,\\mathbf{s}^*',
           },
@@ -383,40 +419,43 @@ export const wienerLesson: LessonRecord = {
           label: 'f',
           prompt:
             'Find $SNR_{out} = P_{t_{out}}/P_{w_{out}}$ at the predictor output, in terms of $SNR$ and $Q$.',
+          after: ['e'],
           steps: [
             {
               title: 'Pass tone and noise through the filter separately',
-              body: 'The tone projects fully onto $\\mathbf{h}_{opt}$ (coherent gain $Q$); the white noise only contributes through $\\|\\mathbf{h}_{opt}\\|^2$.',
+              body: 'The tone lines up with the filter and gains $\\mathbf{h}_{opt}^H\\mathbf{s}^* = \\frac{Q\\,SNR}{1 + Q\\,SNR}\\,e^{j2\\pi f_0}$. The white noise only sees the squared norm $\\|\\mathbf{h}_{opt}\\|^2 = \\frac{Q\\,SNR^2}{(1 + Q\\,SNR)^2}$.',
               latex:
                 'P_{t_{out}} = |A_0|^2\\left(\\frac{Q\\,SNR}{1 + Q\\,SNR}\\right)^2, \\qquad P_{w_{out}} = \\sigma^2\\|\\mathbf{h}_{opt}\\|^2 = \\sigma^2\\,\\frac{Q\\,SNR^2}{(1 + Q\\,SNR)^2}',
             },
             {
               title: 'Divide and cancel',
-              body: 'The $(1+Q\\,SNR)^2$ denominators cancel and one factor of $Q\\,SNR$ survives.',
-              latex: 'SNR_{out} = \\frac{P_{t_{out}}}{P_{w_{out}}} = Q\\,SNR',
+              body: 'The denominators $(1 + Q\\,SNR)^2$ cancel, the factor $Q\\,SNR^2$ cancels against the numerator, and $|A_0|^2/\\sigma^2$ is the input SNR.',
+              latex:
+                'SNR_{out} = \\frac{|A_0|^2\\,Q^2\\,SNR^2}{\\sigma^2\\,Q\\,SNR^2} = Q\\,SNR',
             },
           ],
           answer: {
             sentence:
-              'The predictor multiplies the SNR by the number of taps: $Q$ samples of a perfectly predictable tone average coherently while the noise averages incoherently.',
-            latex: 'SNR_{out} = Q \\cdot SNR',
+              'The predictor multiplies the SNR by the number of taps: $Q$ samples of a perfectly predictable tone add coherently while the noise adds incoherently.',
+            latex: 'SNR_{out} = Q\\,SNR',
           },
         },
         {
           label: 'g',
           prompt:
-            'How does using the predictor affect the detection probability of part (c) (Detection page)?',
+            'How does using the predictor affect the detection probability of part c (Detection page)?',
+          after: ['f'],
           steps: [
             {
-              title: 'Carry the improved SNR into the ROC',
-              body: 'Strictly, the noise at the predictor output is no longer white, so the NP test should be re-derived. But if it can be taken as approximately white, the part-(c) formula applies with $SNR \\to Q\\,SNR$.',
+              title: 'Carry the improved SNR into the detector',
+              body: 'The noise at the detector input is no longer uncorrelated, so strictly the Neyman–Pearson test should be derived again. If the noise at the predictor output can be taken as approximately white, the formula of part c applies with $Q\\,SNR$ in place of $SNR$.',
               latex:
                 'P_d = Q\\!\\left(Q^{-1}(P_{fa}) - \\sqrt{2N\\,Q\\,SNR}\\right)',
             },
           ],
           answer: {
             sentence:
-              'The deflection gains a factor $\\sqrt{Q}$: every extra predictor tap works like lengthening the detector’s observation window.',
+              'The detection probability grows with $Q$: every extra predictor tap works like a longer observation window for the detector.',
             latex:
               'P_d = Q\\!\\left(Q^{-1}(P_{fa}) - \\sqrt{2NQ\\,SNR}\\right)',
           },
@@ -427,7 +466,7 @@ export const wienerLesson: LessonRecord = {
       id: 'wp-ar-wiener',
       source: 'Exercise collection, Topics 4 and 5 (Feb 2026), Ex. 4.1',
       title: 'The canonical AR(1) denoiser',
-      why: 'The collection’s opening exercise and the numbers everyone should have solved once by hand: build $r_s(m)$ from the AR recursion (a Topic 1 move), fill the $2 \\times 2$ normal equations, and price the cleanup with the MMSE formula.',
+      why: 'The opening exercise of the collection, with numbers everyone should have solved once by hand: build $r_s(m)$ from the AR recursion (a Topic 1 move), fill the $2 \\times 2$ normal equations, and price the cleanup with the minimum-error formula.',
       statement: [
         {
           kind: 'text',
@@ -451,21 +490,21 @@ export const wienerLesson: LessonRecord = {
             'Determine the autocorrelation sequences of $s(n)$ and of $x(n)$.',
           steps: [
             {
-              title: 'Milk the recursion for the autocorrelation',
-              body: 'Multiply the recursion by $s(n-m)$ and take expectations: for $m \\geq 1$ the innovation $v(n)$ is uncorrelated with the past, giving a geometric decay; at $m = 0$ the innovation contributes.',
+              title: 'Read the autocorrelation off the recursion',
+              body: 'Multiply the recursion by $s(n-m)$ and take expectations. For $m \\geq 1$ the innovation $v(n)$ is uncorrelated with the past, which leaves a geometric decay. At $m = 0$ the innovation adds its own power.',
               latex:
-                'r_s(m) = 0.8\\,r_s(m-1) \\; (m \\geq 1), \\qquad r_s(0) = \\frac{\\sigma_v^2}{1 - 0.8^2} = \\frac{0.49}{0.36} = \\frac{49}{36}',
+                'r_s(m) = 0.8\\,r_s(m-1) \\; (m \\geq 1), \\qquad r_s(0) = 0.8^2\\,r_s(0) + \\sigma_v^2 \\;\\Longrightarrow\\; r_s(0) = \\frac{0.49}{1 - 0.64} = \\frac{49}{36}',
             },
             {
               title: 'Add the white observation noise',
-              body: 'Signal and noise are uncorrelated, so autocorrelations add; the noise only shows up at lag zero.',
+              body: 'Signal and noise are uncorrelated, so their autocorrelations add, and white noise only shows at lag zero.',
               latex:
                 'r_s(m) = \\frac{49}{36}\\,0.8^{|m|}, \\qquad r_x(m) = r_s(m) + \\delta(m)',
             },
           ],
           answer: {
             sentence:
-              'A geometrically fading memory of about 1.36 at lag zero, plus a unit noise spike on top — the exact shape the P2 slider builds.',
+              'A geometrically fading memory worth $49/36 \\approx 1.36$ at lag zero, with a unit noise spike on top.',
             latex: 'r_x(m) = \\tfrac{49}{36}\\,0.8^{|m|} + \\delta(m)',
           },
         },
@@ -473,39 +512,60 @@ export const wienerLesson: LessonRecord = {
           label: 'b',
           prompt:
             'Design a Wiener filter of length $M = 2$ to estimate $s(n)$ from the samples of $x(n)$.',
+          after: ['a'],
           steps: [
             {
               title: 'Fill the normal equations',
-              body: 'The data correlation matrix uses $r_x$; the cross-correlation with the desired clean signal is just $r_s$ (the noise is uncorrelated with $s$).',
+              body: 'The correlation matrix of the data uses $r_x(0) = \\frac{49}{36} + 1 = \\frac{85}{36}$ and $r_x(1) = \\frac{49}{36}\\times\\frac{4}{5} = \\frac{49}{45}$. The cross-correlation with the clean signal is $r_s$, because the noise is uncorrelated with $s(n)$.',
               latex:
-                '\\begin{bmatrix} \\tfrac{49}{36}{+}1 & \\tfrac{49}{36}\\,0.8 \\\\[2pt] \\tfrac{49}{36}\\,0.8 & \\tfrac{49}{36}{+}1 \\end{bmatrix}\\begin{bmatrix} h_0 \\\\ h_1 \\end{bmatrix} = \\begin{bmatrix} \\tfrac{49}{36} \\\\[2pt] \\tfrac{49}{36}\\,0.8 \\end{bmatrix}',
+                '\\begin{bmatrix} \\tfrac{85}{36} & \\tfrac{49}{45} \\\\[2pt] \\tfrac{49}{45} & \\tfrac{85}{36} \\end{bmatrix}\\begin{bmatrix} h_0 \\\\ h_1 \\end{bmatrix} = \\begin{bmatrix} \\tfrac{49}{36} \\\\[2pt] \\tfrac{49}{45} \\end{bmatrix}',
             },
             {
-              title: 'Solve the 2×2 system',
-              body: 'Numerically: $r_x(0) = 2.361$, $r_x(1) = 1.089$, $r_s(0) = 1.361$. Cramer or elimination gives the pair of taps.',
-              latex: '\\hat{s}(n) = 0.462\\,x(n) + 0.248\\,x(n-1)',
+              title: 'Clear the fractions',
+              body: 'Multiply both equations by $180$, the least common multiple of $36$ and $45$. Then $\\frac{85}{36}$ becomes $425$, $\\frac{49}{45}$ becomes $196$ and $\\frac{49}{36}$ becomes $245$.',
+              latex:
+                '\\begin{aligned} 425\\,h_0 + 196\\,h_1 &= 245 \\\\ 196\\,h_0 + 425\\,h_1 &= 196 \\end{aligned}',
+            },
+            {
+              title: 'Solve by Cramer’s rule',
+              body: 'The determinant is a difference of squares, $425^2 - 196^2 = (425 - 196)(425 + 196) = 229 \\times 621 = 142209$. Both fractions then simplify by $9$.',
+              latex:
+                'h_0 = \\frac{245 \\times 425 - 196 \\times 196}{142209} = \\frac{65709}{142209} = \\frac{7301}{15801}, \\qquad h_1 = \\frac{196\\,(425 - 245)}{142209} = \\frac{35280}{142209} = \\frac{3920}{15801}',
+            },
+            {
+              title: 'Turn the fractions into decimals',
+              body: 'One long division each, to three figures.',
+              latex:
+                'h_0 = \\frac{7301}{15801} \\approx 0.462, \\qquad h_1 = \\frac{3920}{15801} \\approx 0.248 \\;\\Longrightarrow\\; \\hat{s}(n) = 0.462\\,x(n) + 0.248\\,x(n-1)',
             },
           ],
           answer: {
             sentence:
-              'The filter keeps less than half of the current sample and borrows a quarter of the previous one — averaging along the signal’s memory to dilute the memoryless noise.',
+              'The filter keeps less than half of the current sample and borrows a quarter of the previous one: it averages along the memory of the signal to dilute the memoryless noise.',
             latex: 'h_0 = 0.462, \\qquad h_1 = 0.248',
           },
         },
         {
           label: 'c',
           prompt: 'Compute the minimum mean squared error for $M = 2$.',
+          after: ['a', 'b'],
           steps: [
             {
-              title: 'Use the MMSE shortcut',
-              body: 'At the bottom of the bowl the error is the desired-signal power minus what the filter managed to explain.',
+              title: 'Use the minimum-error formula',
+              body: 'At the bottom of the bowl the error is the power of the desired signal minus what the filter explains of it, with $\\mathbf{r}_s = [\\,r_s(0),\\ r_s(1)\\,]^T$.',
               latex:
-                'E_{\\min} = r_s(0) - \\mathbf{h}^T\\mathbf{r}_{sx} = \\frac{49}{36} - \\left(0.462 \\cdot \\frac{49}{36} + 0.248 \\cdot \\frac{49}{36} \\cdot 0.8\\right) = 0.462',
+                'E_{\\min} = r_s(0) - \\mathbf{h}^T\\mathbf{r}_s = \\frac{49}{36}\\,(1 - h_0) - \\frac{49}{45}\\,h_1',
+            },
+            {
+              title: 'Evaluate with the exact fractions',
+              body: 'Use $1 - h_0 = \\frac{8500}{15801}$ and $h_1 = \\frac{3920}{15801}$. Over the common denominator $180$, $\\frac{8500}{36} - \\frac{3920}{45} = \\frac{42500 - 15680}{180} = 149$.',
+              latex:
+                'E_{\\min} = \\frac{49}{15801}\\left(\\frac{8500}{36} - \\frac{3920}{45}\\right) = \\frac{49 \\times 149}{15801} = \\frac{7301}{15801} \\approx 0.462',
             },
           ],
           answer: {
             sentence:
-              'Staying silent would cost $r_s(0) \\approx 1.36$ and passing $x(n)$ through untouched would cost $\\sigma_w^2 = 1$; two taps bring the error down to $0.462$. That it equals $h_0$ is no accident: $\\xi_{\\min} = \\sigma_w^2 h_0$ whenever the noise is white, and here $\\sigma_w^2 = 1$.',
+              'Staying silent would cost $r_s(0) \\approx 1.36$ and passing $x(n)$ through untouched would cost $\\sigma_w^2 = 1$. Two taps bring the error down to $0.462$. That it equals $h_0$ is no accident: $\\xi_{\\min} = \\sigma_w^2 h_0$ whenever the noise is white, and here $\\sigma_w^2 = 1$.',
             latex: 'E_{\\min} = 0.462',
           },
         },

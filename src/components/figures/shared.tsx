@@ -1,32 +1,43 @@
 import { useLayoutEffect, useRef } from 'react'
-import type { PointerEvent as ReactPointerEvent, ReactNode } from 'react'
+import type { ReactNode } from 'react'
 import { MathText } from '@/components/MathText.tsx'
+import { SceneSteps } from '@/components/figures/scene.tsx'
+import { scenePanelId, sceneTabId } from '@/components/figures/use-scene.ts'
 import { cn } from '@/lib/utils.ts'
 
-type FigureShellProps = {
+type FigureShellProps<Scene extends string> = {
   readonly title: string
   readonly instruction: string
   readonly children: ReactNode
   readonly controls: ReactNode
   readonly readout?: ReactNode
+  /**
+   * The steps of a figure that is walked one idea at a time. The tabs sit
+   * under the title, and everything below them is the panel of the step.
+   */
+  readonly scenes?: {
+    /** Base id of the figure, from `useId`. */
+    readonly id: string
+    readonly steps: ReadonlyArray<{
+      readonly id: Scene
+      readonly label: string
+    }>
+    readonly current: Scene
+    readonly onChange: (scene: Scene) => void
+  }
 }
 
 /** Controls follow the plot so adjustments stay close to the data. */
-function FigureShell({
+function FigureShell<Scene extends string = string>({
   title,
   instruction,
   children,
   controls,
   readout,
-}: FigureShellProps) {
-  return (
-    <section
-      className="rounded-lg border bg-card/80 p-4 sm:p-6"
-      aria-label={title}
-    >
-      <h4 className="max-w-3xl font-serif text-xl font-semibold leading-snug text-foreground">
-        <MathText text={title} />
-      </h4>
+  scenes,
+}: FigureShellProps<Scene>) {
+  const body = (
+    <>
       <p className="mt-1.5 max-w-3xl text-sm leading-6 text-muted-foreground">
         <MathText text={instruction} />
       </p>
@@ -39,8 +50,52 @@ function FigureShell({
           {readout}
         </div>
       ) : null}
+    </>
+  )
+  return (
+    <section
+      className="rounded-lg border bg-card/80 p-4 sm:p-6"
+      aria-label={title}
+    >
+      <h4 className="max-w-3xl font-serif text-xl font-semibold leading-snug text-foreground">
+        <MathText text={title} />
+      </h4>
+      {scenes !== undefined ? (
+        <>
+          <SceneSteps {...scenes} />
+          <div
+            role="tabpanel"
+            id={scenePanelId(scenes.id)}
+            aria-labelledby={sceneTabId(scenes.id, scenes.current)}
+            className="mt-2.5"
+          >
+            {body}
+          </div>
+        </>
+      ) : (
+        body
+      )}
     </section>
   )
+}
+
+type PlotHandle = {
+  /** Where the handle sits, in viewBox units. */
+  readonly x: number
+  readonly y: number
+  /** What the student is moving, for assistive technology. */
+  readonly label: string
+  /** Its setting in words: both coordinates when it moves in the plane. */
+  readonly valueText: string
+  /** One number for the slider role, with its range. */
+  readonly value: number
+  readonly min: number
+  readonly max: number
+  /**
+   * Arrow keys, in presses: right and up are +1 along x and y, and Shift or
+   * the Page keys make it 10.
+   */
+  readonly onNudge: (dx: number, dy: number) => void
 }
 
 type PlotProps = {
@@ -51,7 +106,26 @@ type PlotProps = {
   readonly className?: string
   readonly dragArea?: { x: number; y: number; width: number; height: number }
   readonly onDragPoint?: (x: number, y: number) => void
+  /**
+   * The mark the student moves, as a handle of its own: a touch target of
+   * 44 px that drags freely, and a keyboard stop that arrow keys nudge. With
+   * a handle, a finger on the rest of the drag area scrolls the page and a
+   * tap places the mark. A mouse still drags from anywhere in the area.
+   */
+  readonly handle?: PlotHandle
+  /**
+   * Told the viewBox units one CSS pixel spans, the `--plot-px` the plot
+   * publishes, whenever it changes: for a figure that places its own labels
+   * and must know how much room their text takes. Pass a stable function.
+   */
+  readonly onUnit?: (unit: number) => void
 }
+
+const NO_GRAB = { dx: 0, dy: 0 }
+
+/** A plot fills its column until it is as tall as about half the window. */
+const PLOT_SIZE =
+  'mx-auto w-full max-w-[calc(var(--plot-max-h,55svh)*var(--plot-aspect))]'
 
 /**
  * SVG plot surface with optional pointer dragging in viewBox coordinates. It
@@ -67,8 +141,16 @@ function Plot({
   className,
   dragArea,
   onDragPoint,
+  handle,
+  onUnit,
 }: PlotProps) {
   const svgRef = useRef<SVGSVGElement>(null)
+  const frameRef = useRef<HTMLDivElement>(null)
+  // Offset between the pointer and the handle it grabbed, so the mark does
+  // not jump under the finger.
+  const grab = useRef(NO_GRAB)
+  // A finger went down on the drag area: if it ends as a tap, place the mark.
+  const tapPending = useRef(false)
 
   // Before paint, so the first frame already has the right text size.
   useLayoutEffect(() => {
@@ -76,11 +158,16 @@ function Plot({
     if (svg === null) {
       return
     }
-    svg.style.setProperty('--plot-aspect', String(viewW / viewH))
+    const aspect = String(viewW / viewH)
+    svg.style.setProperty('--plot-aspect', aspect)
+    // With a handle the frame around the plot carries the size cap.
+    frameRef.current?.style.setProperty('--plot-aspect', aspect)
     const publish = () => {
       const width = svg.getBoundingClientRect().width
       if (width > 0) {
         svg.style.setProperty('--plot-px', String(viewW / width))
+        // Two decimals: a sub-pixel resize must not redraw the figure.
+        onUnit?.(Math.round((viewW / width) * 100) / 100)
       }
     }
     publish()
@@ -89,48 +176,72 @@ function Plot({
     return () => {
       observer.disconnect()
     }
-  }, [viewW, viewH])
+  }, [viewW, viewH, onUnit])
 
-  const emit = (event: ReactPointerEvent<SVGSVGElement>) => {
-    if (onDragPoint === undefined) {
-      return
+  const pointAt = (clientX: number, clientY: number) => {
+    const rect = svgRef.current?.getBoundingClientRect()
+    if (rect === undefined || rect.width === 0 || rect.height === 0) {
+      return null
     }
-    const rect = event.currentTarget.getBoundingClientRect()
-    onDragPoint(
-      ((event.clientX - rect.left) / rect.width) * viewW,
-      ((event.clientY - rect.top) / rect.height) * viewH,
-    )
+    return {
+      x: ((clientX - rect.left) / rect.width) * viewW,
+      y: ((clientY - rect.top) / rect.height) * viewH,
+    }
   }
-  return (
+  const emit = (clientX: number, clientY: number) => {
+    const point = pointAt(clientX, clientY)
+    if (onDragPoint !== undefined && point !== null) {
+      onDragPoint(point.x - grab.current.dx, point.y - grab.current.dy)
+    }
+  }
+
+  const svg = (
     <svg
       ref={svgRef}
       viewBox={`0 0 ${viewW} ${viewH}`}
       role="img"
       aria-label={ariaLabel}
       className={cn(
-        'mx-auto block w-full max-w-[calc(var(--plot-max-h,55svh)*var(--plot-aspect))] select-none rounded-md border border-border bg-card',
+        'block select-none rounded-md border border-border bg-card',
+        handle === undefined ? PLOT_SIZE : 'w-full',
         onDragPoint !== undefined &&
           dragArea === undefined &&
           'cursor-crosshair touch-none',
         className,
       )}
       onPointerDown={(event) => {
-        if (
-          onDragPoint !== undefined &&
-          (dragArea === undefined ||
-            (event.target instanceof SVGRectElement &&
-              event.target.hasAttribute('data-drag-area')))
-        ) {
-          event.currentTarget.setPointerCapture(event.pointerId)
-          emit(event)
+        if (onDragPoint === undefined) {
+          return
         }
+        tapPending.current = false
+        if (
+          dragArea !== undefined &&
+          !(
+            event.target instanceof SVGRectElement &&
+            event.target.hasAttribute('data-drag-area')
+          )
+        ) {
+          return
+        }
+        if (handle !== undefined && event.pointerType === 'touch') {
+          // The finger may be starting a scroll: wait for the tap.
+          tapPending.current = true
+          return
+        }
+        grab.current = NO_GRAB
+        event.currentTarget.setPointerCapture(event.pointerId)
+        emit(event.clientX, event.clientY)
       }}
       onPointerMove={(event) => {
-        if (
-          onDragPoint !== undefined &&
-          event.currentTarget.hasPointerCapture(event.pointerId)
-        ) {
-          emit(event)
+        if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+          emit(event.clientX, event.clientY)
+        }
+      }}
+      onClick={(event) => {
+        if (tapPending.current) {
+          tapPending.current = false
+          grab.current = NO_GRAB
+          emit(event.clientX, event.clientY)
         }
       }}
     >
@@ -140,10 +251,77 @@ function Plot({
           {...dragArea}
           data-drag-area=""
           fill="transparent"
-          className="cursor-crosshair touch-none"
+          className={cn(
+            'cursor-crosshair',
+            handle === undefined && 'touch-none',
+          )}
         />
       )}
     </svg>
+  )
+  if (handle === undefined) {
+    return svg
+  }
+  return (
+    <div ref={frameRef} className={cn('relative', PLOT_SIZE)}>
+      {svg}
+      {/* An HTML control over the mark: browsers honour touch-action on a
+          box, not on a shape inside an SVG. */}
+      <div
+        role="slider"
+        tabIndex={0}
+        aria-label={handle.label}
+        aria-valuenow={handle.value}
+        aria-valuemin={handle.min}
+        aria-valuemax={handle.max}
+        aria-valuetext={handle.valueText}
+        data-drag-handle=""
+        className="group absolute size-11 -translate-x-1/2 -translate-y-1/2 cursor-grab touch-none rounded-full outline-none active:cursor-grabbing"
+        style={{
+          left: `${String((handle.x / viewW) * 100)}%`,
+          top: `${String((handle.y / viewH) * 100)}%`,
+        }}
+        onPointerDown={(event) => {
+          const point = pointAt(event.clientX, event.clientY)
+          if (point === null) {
+            return
+          }
+          grab.current = { dx: point.x - handle.x, dy: point.y - handle.y }
+          event.currentTarget.setPointerCapture(event.pointerId)
+        }}
+        onPointerMove={(event) => {
+          if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+            emit(event.clientX, event.clientY)
+          }
+        }}
+        onKeyDown={(event) => {
+          const big = event.shiftKey ? 10 : 1
+          const move: readonly [number, number] | null =
+            event.key === 'ArrowRight'
+              ? [big, 0]
+              : event.key === 'ArrowLeft'
+                ? [-big, 0]
+                : event.key === 'ArrowUp'
+                  ? [0, big]
+                  : event.key === 'ArrowDown'
+                    ? [0, -big]
+                    : event.key === 'PageUp'
+                      ? [0, 10]
+                      : event.key === 'PageDown'
+                        ? [0, -10]
+                        : null
+          if (move !== null) {
+            event.preventDefault()
+            handle.onNudge(move[0], move[1])
+          }
+        }}
+      >
+        <span
+          aria-hidden="true"
+          className="absolute inset-2.5 rounded-full opacity-0 ring-2 ring-ring group-focus-visible:opacity-100"
+        />
+      </div>
+    </div>
   )
 }
 

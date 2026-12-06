@@ -12,6 +12,29 @@ export function svgPoint(
   return { x, y }
 }
 
+/**
+ * Opacity of context a figure keeps in view without asking it to be read:
+ * the full-size source behind what survives of it, the step just left. Dim
+ * it, never delete it.
+ */
+export const CONTEXT_OPACITY = 0.18
+
+export function clamp(value: number, min: number, max: number): number {
+  return Math.min(max, Math.max(min, value))
+}
+
+/** The SVG path that joins the points in order. */
+export function linePath(
+  points: ReadonlyArray<readonly [number, number]>,
+): string {
+  return points
+    .map(
+      ([x, y], index) =>
+        `${index === 0 ? 'M' : 'L'} ${x.toFixed(1)} ${y.toFixed(1)}`,
+    )
+    .join(' ')
+}
+
 export function formatNumber(value: number, digits: number): string {
   if (!Number.isFinite(value)) {
     return '—'

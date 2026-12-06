@@ -9,8 +9,9 @@
  * - interaccion-<figura>-<ancho>-<n>.png and interaccion-<figura>.txt: the
  *   manipulation each figure's text asks for, done with the keyboard;
  * - textos-<ancho>-<estado>.tsv: visible text per section, to diff rounds;
- * - cortes-<ancho>-<estado>.txt: text wider than its box, and controls whose
- *   centre is covered by something else;
+ * - cortes-<ancho>-<estado>.txt: text wider than its box, controls whose
+ *   centre is covered by something else, and labels of a plot that lie on
+ *   another label, on a mark (`data-mark`) or outside the plot;
  * - metricas.json: DOM nodes, layout shift, startup, heap, apparent SVG text.
  *
  * Any network request off localhost, console error or page error fails the
@@ -230,6 +231,7 @@ async function revealEverything(page: Page): Promise<void> {
 type Measure = {
   readonly cuts: ReadonlyArray<string>
   readonly covered: ReadonlyArray<string>
+  readonly collisions: ReadonlyArray<string>
   readonly pageOverflow: number
   readonly texts: ReadonlyArray<readonly [string, string]>
 }
@@ -305,6 +307,61 @@ async function measure(page: Page): Promise<Measure> {
         )
       }
     }
+    // Inside each plot: a label on another label, on a mark the figure
+    // names with data-mark, or out of the plot. Overflow checks of HTML
+    // boxes see none of this.
+    const collisions: Array<string> = []
+    const touch = (a: DOMRect, b: DOMRect) =>
+      a.left + 1 < b.right - 1 &&
+      b.left + 1 < a.right - 1 &&
+      a.top + 1 < b.bottom - 1 &&
+      b.top + 1 < a.bottom - 1
+    for (const svg of Array.from(document.querySelectorAll('main svg[role]'))) {
+      const frame = svg.getBoundingClientRect()
+      if (frame.width <= 1 || frame.height <= 1) {
+        continue
+      }
+      const section = svg.closest('section[id]')
+      const where = section === null ? 'page' : section.id
+      const labels = Array.from(svg.querySelectorAll('text'))
+        .map((el) => ({
+          box: el.getBoundingClientRect(),
+          text: (el.textContent ?? '').trim().slice(0, 40),
+        }))
+        .filter((label) => label.box.width > 0 && label.box.height > 0)
+      const marks = Array.from(svg.querySelectorAll('[data-mark]')).map(
+        (el) => ({
+          box: el.getBoundingClientRect(),
+          name: el.getAttribute('data-mark') ?? '',
+        }),
+      )
+      labels.forEach((label, index) => {
+        if (
+          label.box.left < frame.left - 0.5 ||
+          label.box.right > frame.right + 0.5 ||
+          label.box.top < frame.top - 0.5 ||
+          label.box.bottom > frame.bottom + 0.5
+        ) {
+          collisions.push(
+            `solape\t${where}\tfuera del gráfico: «${label.text}»`,
+          )
+        }
+        for (const other of labels.slice(index + 1)) {
+          if (touch(label.box, other.box)) {
+            collisions.push(
+              `solape\t${where}\t«${label.text}» sobre «${other.text}»`,
+            )
+          }
+        }
+        for (const mark of marks) {
+          if (touch(label.box, mark.box)) {
+            collisions.push(
+              `solape\t${where}\t«${label.text}» sobre la marca ${mark.name}`,
+            )
+          }
+        }
+      })
+    }
     window.scrollTo(0, 0)
     const texts: Array<readonly [string, string]> = Array.from(
       document.querySelectorAll('main section[id]'),
@@ -316,6 +373,7 @@ async function measure(page: Page): Promise<Measure> {
     return {
       cuts: Array.from(new Set(cuts)),
       covered,
+      collisions: Array.from(new Set(collisions)),
       pageOverflow: document.documentElement.scrollWidth - window.innerWidth,
       texts,
     }
@@ -612,6 +670,7 @@ async function captureState(
         : []),
       ...measured.cuts,
       ...measured.covered,
+      ...measured.collisions,
     ].join('\n') + '\n',
   )
   const cdp = await context.newCDPSession(page)
@@ -626,6 +685,7 @@ async function captureState(
     layoutShiftCarga: Math.round(loadShift * 1e4) / 1e4,
     cortes: measured.cuts.length,
     tapados: measured.covered.length,
+    solapes: measured.collisions.length,
     textoSvg: state === 'inicial' ? await svgTextSizes(page) : undefined,
   }
   if (state === 'inicial') {

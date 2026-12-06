@@ -3,7 +3,13 @@ import { linspace, normalCdf } from '@/domain/math/distributions.ts'
 import { qFunc, qInv } from '@/domain/math/kernel.ts'
 
 const W = 420
-const H = 300
+const H = 324
+/**
+ * The plot between its two axis titles. The margins hold both titles and
+ * the tick numbers at the narrowest width the statement is shown at.
+ */
+const TOP = 38
+const BASE = H - 48
 /** Separation √N(m0 − m1)/σ read off the exam figure (midterm, April 2025). */
 const DELTA = 2.38
 const PRIOR_SICK = 0.1
@@ -16,7 +22,7 @@ const PFA_MAX = 0.3
  */
 function AnemiaRocFigure() {
   const x = (pfa: number) => 44 + (pfa / PFA_MAX) * (W - 60)
-  const y = (pd: number) => H - 40 - pd * (H - 60)
+  const y = (pd: number) => BASE - pd * (BASE - TOP)
   const curve = linspace(0.0005, PFA_MAX, 160)
     .map(
       (pfa, i) =>
@@ -42,17 +48,17 @@ function AnemiaRocFigure() {
       >
         <line
           x1={44}
-          y1={H - 40}
+          y1={BASE}
           x2={W - 16}
-          y2={H - 40}
+          y2={BASE}
           className="stroke-muted-foreground"
           strokeWidth={1}
         />
         <line
           x1={44}
-          y1={H - 40}
+          y1={BASE}
           x2={44}
-          y2={20}
+          y2={TOP}
           className="stroke-muted-foreground"
           strokeWidth={1}
         />
@@ -86,7 +92,7 @@ function AnemiaRocFigure() {
           )
         })}
         <AxisTicks
-          y={H - 40}
+          y={BASE}
           ticks={[0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3].map((v) => ({
             x: x(v),
             label: String(v),
@@ -105,7 +111,7 @@ function AnemiaRocFigure() {
         ))}
         <text
           x={(W + 44) / 2}
-          y={H - 6}
+          y={H - 11}
           textAnchor="middle"
           className="fill-muted-foreground font-mono plot-text-sm"
         >
@@ -113,7 +119,7 @@ function AnemiaRocFigure() {
         </text>
         <text
           x={48}
-          y={14}
+          y={18}
           className="fill-muted-foreground font-mono plot-text-sm"
         >
           ↑ detection probability <Sym base="P" sub="D" />

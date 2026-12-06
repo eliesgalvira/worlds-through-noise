@@ -131,18 +131,26 @@ export const INTERACCIONES: Readonly<Record<string, Interaccion>> = {
     antes: [],
     pasos: [
       [pulsar('Step along the arrow')],
-      [pulsar('Snap to')],
-      [deslizar('Input correlation', 0.9)],
-      [deslizar('Input correlation', 0), deslizar('Input noise power', 1)],
+      [
+        pulsar('Step along the arrow'),
+        pulsar('Step along the arrow'),
+        pulsar('Compare'),
+      ],
+      [pulsar('Unplug'), pulsar('Step along the arrow'), pulsar('Compare')],
+      [
+        pulsar('Add noise'),
+        deslizar('Input noise power', 2),
+        pulsar('Compare'),
+      ],
     ],
   },
   W2: {
     antes: [deslizar('Cancellation gain', 0)],
     pasos: [
       [deslizar('Cancellation gain', 1)],
-      [deslizar('Music leak into mic 2', 0.5)],
-      [pulsar('Snap to')],
-      [deslizar('Music leak into mic 2', 1), pulsar('Snap to')],
+      [pulsar('Leaky mic'), deslizar('Cancellation gain', 1.2)],
+      [pulsar('Compare')],
+      [pulsar('Any leak'), deslizar('Music leak into mic 2', 1)],
     ],
   },
   W3: {

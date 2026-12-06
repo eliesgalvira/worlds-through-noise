@@ -18,6 +18,9 @@ type LessonModuleProps = {
 }
 
 function LessonModule({ module, figure }: LessonModuleProps) {
+  // A prediction with options is staged inside the figure, over the object
+  // it is about, and the figure's own steps carry the action.
+  const staged = module.prediction.options !== undefined
   return (
     <section
       id={module.id}
@@ -40,11 +43,15 @@ function LessonModule({ module, figure }: LessonModuleProps) {
         <ProseParagraph text={module.object} />
         {/* Predict before the action text and the figure can give the
             answer away. */}
-        <PredictionPrompt
-          question={module.prediction.question}
-          answer={<MathText text={module.prediction.answer} />}
-        />
-        <ProseParagraph text={module.action} />
+        {staged ? null : (
+          <PredictionPrompt
+            question={module.prediction.question}
+            answer={<MathText text={module.prediction.answer} />}
+          />
+        )}
+        {module.action !== undefined ? (
+          <ProseParagraph text={module.action} />
+        ) : null}
       </div>
 
       <div
@@ -74,7 +81,7 @@ function LessonModule({ module, figure }: LessonModuleProps) {
       >
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.14em] text-accent-ink">
-            Transfer to the exam
+            Try it on an exam question
           </p>
           <p className="mt-2 text-base leading-7 text-foreground">
             <MathText text={module.transfer} />

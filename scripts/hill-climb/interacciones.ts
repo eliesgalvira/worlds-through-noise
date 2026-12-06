@@ -36,6 +36,15 @@ export const INTERACCIONES: Readonly<Record<string, Interaccion>> = {
     antes: [deslizar('Tone amplitude', 0)],
     pasos: [[deslizar('Tone amplitude', 1)], [deslizar('Tone amplitude', 2.5)]],
   },
+  P4: {
+    antes: [deslizar('Phase rotation', 0)],
+    pasos: [
+      [deslizar('Phase rotation', 60)],
+      [deslizar('Phase rotation', 120)],
+      [pulsar('Make circular')],
+      [deslizar('Phase rotation', 60)],
+    ],
+  },
   D1: {
     antes: [deslizar('Samples averaged', 1)],
     pasos: [
@@ -107,6 +116,15 @@ export const INTERACCIONES: Readonly<Record<string, Interaccion>> = {
       [deslizar('Candidate frequency', 50)],
       [deslizar('Candidate frequency', 70)],
       [deslizar('Samples', 256), pulsar('Show the answer')],
+    ],
+  },
+  E5: {
+    antes: [],
+    pasos: [
+      [deslizar('Ones observed', 1)],
+      [pulsar('Skeptical'), deslizar('Ones observed', 5)],
+      [pulsar('Bounded voltage'), deslizar('Measured mean', 6)],
+      [pulsar('Gaussian prior')],
     ],
   },
   W1: {

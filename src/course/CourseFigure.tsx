@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
 import { AutocorrelationFigure } from '@/components/figures/AutocorrelationFigure.tsx'
+import { BayesianPosteriorFigure } from '@/components/figures/BayesianPosteriorFigure.tsx'
 import { BitVoteFigure } from '@/components/figures/BitVoteFigure.tsx'
 import { BudgetRocFigure } from '@/components/figures/BudgetRocFigure.tsx'
 import { CancelKnobFigure } from '@/components/figures/CancelKnobFigure.tsx'
+import { ComplexVectorFigure } from '@/components/figures/ComplexVectorFigure.tsx'
 import { CurvatureFigure } from '@/components/figures/CurvatureFigure.tsx'
 import { DescentFigure } from '@/components/figures/DescentFigure.tsx'
 import { EchoCancellerFigure } from '@/components/figures/EchoCancellerFigure.tsx'
@@ -27,6 +29,7 @@ const figureRegistry: Record<string, FigureFactory> = {
   P1: () => <EnsembleFigure />,
   P2: () => <AutocorrelationFigure />,
   P3: () => <PowerTerrainFigure />,
+  P4: () => <ComplexVectorFigure />,
   D1: () => <TwoWorldsFigure />,
   D2: () => <BudgetRocFigure />,
   D3: () => <WhitenMatchFigure />,
@@ -36,6 +39,7 @@ const figureRegistry: Record<string, FigureFactory> = {
   E2: () => <CurvatureFigure />,
   E3: () => <FusionSpringsFigure />,
   E4: () => <PeriodogramFigure />,
+  E5: () => <BayesianPosteriorFigure />,
   W1: () => <ErrorBowlFigure />,
   W2: () => <CancelKnobFigure />,
   W3: () => <PredictorFigure />,

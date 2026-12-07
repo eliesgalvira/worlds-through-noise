@@ -72,11 +72,11 @@ export const estimationLesson: LessonRecord = {
       title: 'Cramér–Rao bound: information is curvature',
       question:
         'What limits every unbiased estimator, and when does one reach that limit?',
-      trap: 'Every estimate built from noisy data fluctuates across experiments, and the Cramér–Rao bound (CRB) sets the lowest variance any unbiased estimator can reach. Written as the inverse of an expected second derivative of a log-likelihood, both the bound and the test for an efficient estimator that achieves it can look purely algebraic.',
+      trap: 'Every estimate built from noisy data fluctuates across experiments, and the Cramér–Rao bound (CRB) sets the lowest variance any unbiased estimator can reach. Written as the inverse of an expected second derivative of a log-likelihood, both the bound and the test for an efficient estimator that achieves it can look abstract.',
       object:
         'Fixing the observed readings and sweeping candidate values of $\\theta$ traces the log-likelihood $\\ln f(\\mathbf{x}; \\theta)$ as a blue hill over the axis. Its peak is the maximum-likelihood (ML) estimate $\\bar{x}$, and the figure lets you inspect how fast the hill drops away from its peak and compare that width against 200 repeated experiments.',
       payoff:
-        'For $N$ Gaussian readings, the log-likelihood hill is the parabola $-N(\\theta - \\bar{x})^2/(2\\sigma^2)$ with constant curvature $I(\\theta) = N/\\sigma^2$, called the Fisher information. Each reading contributes $1/\\sigma^2$, while assuming noisier readings flattens the hill and lowers the information. The Cramér–Rao bound is $1/I(\\theta) = \\sigma^2/N$, whose square root equals the amber half-width measured half a unit below the peak. When the model’s assumed noise matches the true generating noise, the 200 repeated peaks spread by that exact width, showing that $\\bar{x}$ achieves the floor. In the slope strip below, the derivative of the log-likelihood (the score) factors cleanly as $I(\\theta)(\\bar{x} - \\theta)$, information times estimation error. An efficient unbiased estimator exists if and only if the score factors in that form, regardless of whether the score itself is a straight line.',
+        'For $N$ Gaussian readings, the log-likelihood hill is the parabola $-N(\\theta - \\bar{x})^2/(2\\sigma^2)$ with constant curvature $I(\\theta) = N/\\sigma^2$, called the Fisher information. Each reading contributes $1/\\sigma^2$, while assuming noisier readings flattens the hill and lowers the information. The Cramér–Rao bound is $1/I(\\theta) = \\sigma^2/N$, whose square root equals the amber half-width measured half a unit below the peak. When the model’s assumed noise matches the true generating noise, the 200 repeated peaks spread by that exact width, showing that $\\bar{x}$ achieves the floor. In the slope strip below, the derivative of the log-likelihood (the score) factors as $I(\\theta)(\\bar{x} - \\theta)$, information times estimation error. An efficient unbiased estimator exists if and only if the score factors in that form, regardless of whether the score itself is a straight line.',
       equations: [
         {
           sentence:
@@ -281,8 +281,8 @@ export const estimationLesson: LessonRecord = {
     {
       id: 'wp-amp-gain',
       source: 'Midterm, April 13 2026, Ex. 1 (5 points)',
-      title: 'Amplifier gain: the mean and the variance both know A',
-      why: 'The rare model where the parameter scales both moments at once. It exercises E1 (bias, variance), E2 (CRB and why an unbiased estimator can still waste information), and asks for an ML estimator.',
+      title: 'Amplifier gain: information in both mean and variance',
+      why: 'In this model the unknown gain $A$ scales both the mean and the standard deviation of the data. The problem combines E1 (bias and variance), E2 (the Cramér–Rao bound and why an unbiased estimator can waste information), and maximum-likelihood estimation.',
       statement: [
         {
           kind: 'text',
@@ -307,21 +307,21 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Push the gain through the model',
-              body: 'Since $x(n) = \\alpha A + A\\,w(n)$ is a linear transformation of a Gaussian, it stays Gaussian — but notice that $A$ scales the mean and the standard deviation simultaneously.',
+              body: 'Because $x(n) = \\alpha A + A\\,w(n)$ is a linear transformation of a Gaussian, it remains Gaussian with $A$ scaling both the mean and the standard deviation.',
               latex:
                 'E\\{x(n)\\} = \\alpha A, \\qquad \\sigma_x^2 = A^2\\sigma^2 \\;\\Longrightarrow\\; f(x(n); A) = \\frac{1}{\\sqrt{2\\pi\\sigma^2}\\,A}\\, \\exp\\left(-\\frac{(x(n) - \\alpha A)^2}{2A^2\\sigma^2}\\right)',
             },
             {
               title: 'Stack the samples',
-              body: 'White noise means uncorrelated samples: mean vector $\\alpha A \\mathbf{1}$ and covariance $A^2\\sigma^2\\mathbf{I}$.',
+              body: 'White noise makes the samples uncorrelated, with mean vector $\\alpha A \\mathbf{1}$ and covariance $A^2\\sigma^2\\mathbf{I}$.',
               latex:
                 'f(\\mathbf{x}; A) = \\frac{1}{(2\\pi\\sigma^2)^{N/2} A^N}\\, \\exp\\!\\left(-\\frac{\\|\\mathbf{x} - \\alpha A\\mathbf{1}\\|^2}{2A^2\\sigma^2}\\right)',
-              note: 'The $A^N$ in the normalization is not decoration — it will put a $-N\\ln A$ term in the log-likelihood that most of the later parts feed on.',
+              note: 'Keep the $A^N$ factor in the normalizing constant: it produces the $-N\\ln A$ term in the log-likelihood used in the remaining parts.',
             },
           ],
           answer: {
             sentence:
-              'Both moments carry $A$: the mean grows like $\\alpha A$ and the noise power like $A^2\\sigma^2$. Two separate channels of information about one parameter.',
+              'Both moments depend on $A$: the mean scales as $\\alpha A$ and the variance scales as $A^2\\sigma^2$, providing two independent sources of information about the gain.',
           },
         },
         {
@@ -330,25 +330,25 @@ export const estimationLesson: LessonRecord = {
             'For the estimator $\\hat{A} = \\beta\\,\\mathbf{1}^T\\mathbf{x}$, find $\\beta$ so that $\\hat{A}$ is unbiased and compute its variance. Is there an $\\alpha$ for which this estimator cannot work?',
           steps: [
             {
-              title: 'Force the mean to hit A',
-              body: 'This estimator is a scaled sum, $\\beta\\mathbf{1}^T\\mathbf{x} = \\beta N\\bar{x}$, so its expectation is $\\beta \\alpha N A$.',
+              title: 'Set the mean equal to A',
+              body: 'The estimator is a scaled sum, $\\beta\\mathbf{1}^T\\mathbf{x} = \\beta N\\bar{x}$, so its expectation is $\\beta \\alpha N A$.',
               latex:
                 'E\\{\\hat{A}\\} = \\beta\\,\\alpha N A = A \\;\\Longrightarrow\\; \\beta = \\frac{1}{N\\alpha}',
             },
             {
               title: 'Propagate the noise',
-              body: 'Substitute $\\mathbf{x} = \\alpha A \\mathbf{1} + A\\mathbf{w}$. Only the noise term survives inside the variance.',
+              body: 'Substituting $\\mathbf{x} = \\alpha A \\mathbf{1} + A\\mathbf{w}$ leaves only the noise term inside the variance.',
               latex:
                 '\\operatorname{Var}(\\hat{A}) = E\\left\\{\\left(\\tfrac{A}{N\\alpha}\\mathbf{1}^T\\mathbf{w}\\right)^2\\right\\} = \\left(\\tfrac{A}{N\\alpha}\\right)^2 N\\sigma^2 = \\frac{A^2\\sigma^2}{N\\alpha^2}',
             },
             {
-              title: 'Find the blind spot',
-              body: 'If $\\alpha = 0$ the observations have zero mean whatever $A$ is: the sample mean simply contains no information about the gain, and no choice of $\\beta$ can fix that.',
+              title: 'Find the failure point',
+              body: 'When $\\alpha = 0$, the observations have zero mean for every value of $A$. The sample mean carries no information about the gain, and no finite choice of $\\beta$ makes it unbiased.',
             },
           ],
           answer: {
             sentence:
-              'With $\\beta = 1/(N\\alpha)$ the estimator is unbiased with variance $A^2\\sigma^2/(N\\alpha^2)$ — and it goes blind at $\\alpha = 0$, where the mean stops carrying $A$.',
+              'Setting $\\beta = 1/(N\\alpha)$ yields an unbiased estimator with variance $A^2\\sigma^2/(N\\alpha^2)$, which breaks down at $\\alpha = 0$ where the mean no longer depends on $A$.',
             latex:
               '\\beta = \\frac{1}{N\\alpha}, \\qquad \\sigma_{\\hat{A}}^2 = \\frac{A^2\\sigma^2}{N\\alpha^2}',
           },
@@ -360,14 +360,14 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Read the information out of the power',
-              body: 'The second moment of each sample is $E\\{x^2(n)\\} = (\\alpha A)^2 + A^2\\sigma^2 = A^2(\\alpha^2 + \\sigma^2)$, so the total energy has expectation proportional to $G$.',
+              body: 'Each sample has second moment $E\\{x^2(n)\\} = (\\alpha A)^2 + A^2\\sigma^2 = A^2(\\alpha^2 + \\sigma^2)$, so the total energy has expectation proportional to $G$.',
               latex:
                 'E\\{\\hat{G}\\} = \\gamma\\,E\\{\\|\\mathbf{x}\\|^2\\} = \\gamma\\,N A^2 (\\alpha^2 + \\sigma^2) = A^2 \\;\\Longrightarrow\\; \\gamma = \\frac{1}{N(\\alpha^2 + \\sigma^2)}',
             },
           ],
           answer: {
             sentence:
-              'The energy-based estimator works for any $\\alpha$, including $\\alpha = 0$ — it reads the variance channel that the linear estimator ignores.',
+              'The energy-based estimator works for every $\\alpha$, including $\\alpha = 0$, because it uses the variance dependence that the linear estimator discards.',
             latex: '\\gamma = \\frac{1}{N(\\alpha^2 + \\sigma^2)}',
           },
         },
@@ -378,13 +378,13 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Keep only the A-dependent log-likelihood terms',
-              body: 'From part (a): a $-N\\ln A$ term from the normalization, plus the quadratic expanded into an energy term and a mean term.',
+              body: 'From part (a), the log-likelihood contains $-N\\ln A$ from the normalization plus the expanded quadratic terms in energy and sample sum.',
               latex:
                 '\\ln f(\\mathbf{x}; A) = -N\\ln A - \\frac{\\|\\mathbf{x}\\|^2}{2A^2\\sigma^2} + \\frac{\\alpha\\mathbf{1}^T\\mathbf{x}}{A\\sigma^2} + \\text{const}',
             },
             {
               title: 'Differentiate twice',
-              body: 'Each term drops a power of $A$ per derivative.',
+              body: 'Differentiating twice with respect to $A$ gives three terms.',
               latex:
                 '\\frac{\\partial^2 \\ln f}{\\partial A^2} = \\frac{N}{A^2} - \\frac{3\\|\\mathbf{x}\\|^2}{A^4\\sigma^2} + \\frac{2\\alpha\\mathbf{1}^T\\mathbf{x}}{A^3\\sigma^2}',
             },
@@ -393,12 +393,12 @@ export const estimationLesson: LessonRecord = {
               body: 'Use $E\\{\\mathbf{1}^T\\mathbf{x}\\} = N\\alpha A$ and $E\\{\\|\\mathbf{x}\\|^2\\} = N(\\alpha^2 + \\sigma^2)A^2$, then invert the Fisher information.',
               latex:
                 'F = -E\\left\\{\\frac{\\partial^2 \\ln f}{\\partial A^2}\\right\\} = \\frac{N}{A^2}\\left(\\frac{\\alpha^2}{\\sigma^2} + 2\\right) \\;\\Longrightarrow\\; \\sigma^2_{CR}(A) = \\frac{A^2}{N\\left(\\frac{\\alpha^2}{\\sigma^2} + 2\\right)}',
-              note: 'At $\\alpha = 0$: $CRB = A^2/(2N)$, finite — the variance channel keeps informing on $A$ even when the mean goes silent. And as $\\alpha^2/\\sigma^2$ (the SNR) grows, the bound tightens.',
+              note: 'At $\\alpha = 0$, $CRB = A^2/(2N)$ remains finite because the observation variance still depends on $A$. As the input SNR $\\alpha^2/\\sigma^2$ increases, the bound tightens.',
             },
           ],
           answer: {
             sentence:
-              'The Fisher information adds one term per channel: $\\alpha^2/\\sigma^2$ from the mean plus $2$ from the variance. The bound never blows up, even at $\\alpha = 0$.',
+              'The Fisher information sums two contributions: $\\alpha^2/\\sigma^2$ from the mean and $2$ from the variance, so the bound stays finite even at $\\alpha = 0$.',
             latex:
               '\\sigma^2_{CR}(A) = \\frac{A^2}{N\\left(\\tfrac{\\alpha^2}{\\sigma^2} + 2\\right)}',
           },
@@ -409,18 +409,18 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Compare its variance against the bound',
-              body: 'Both scale as $A^2/N$, so the ratio is clean — and strictly greater than 1 for every $\\alpha$.',
+              body: 'Both variances scale as $A^2/N$, leaving a ratio strictly greater than 1 for every finite $\\alpha$.',
               latex:
                 '\\frac{\\operatorname{Var}(\\hat{A})}{\\sigma^2_{CR}(A)} = \\frac{A^2\\sigma^2}{N\\alpha^2} \\cdot \\frac{N(\\alpha^2/\\sigma^2 + 2)}{A^2} = 1 + \\frac{2\\sigma^2}{\\alpha^2} > 1',
             },
             {
               title: 'Explain the gap',
-              body: 'The estimator reads only the mean channel and throws the variance channel away, while an efficient estimator would have to spend both sources of information. Only for $\\alpha \\gg \\sigma$ — mean information dominating — does it come close.',
+              body: 'The linear estimator uses only the sample mean and ignores the sample variance, whereas an efficient estimator must exploit both. It approaches the bound only when $\\alpha \\gg \\sigma$ so that mean information dominates.',
             },
           ],
           answer: {
             sentence:
-              'Not efficient for any $\\alpha$: it wastes the information stored in the observation variance, and the ratio $1 + 2\\sigma^2/\\alpha^2$ prices exactly that waste.',
+              'It is not efficient for any finite $\\alpha$: ignoring the information in the observation variance leaves its variance higher than the CRB by the factor $1 + 2\\sigma^2/\\alpha^2$.',
           },
         },
         {
@@ -429,18 +429,18 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Maximize the simplified log-likelihood',
-              body: 'With $\\alpha = 0$ the mean term disappears. Set the derivative of the two remaining terms to zero.',
+              body: 'With $\\alpha = 0$, the mean term vanishes. Setting the derivative of the two remaining terms to zero solves for $A$.',
               latex:
                 '\\frac{\\partial \\ln f}{\\partial A} = -\\frac{N}{A} + \\frac{\\|\\mathbf{x}\\|^2}{A^3\\sigma^2} = 0 \\;\\Longrightarrow\\; \\hat{A}_{ML} = \\sqrt{\\frac{\\|\\mathbf{x}\\|^2}{N\\sigma^2}} = \\sqrt{\\hat{G}}',
             },
             {
-              title: 'Interpret it',
-              body: 'Compare the measured output noise power $\\|\\mathbf{x}\\|^2/N$ against the known input noise power $\\sigma^2$: the amplifier multiplies noise power by $A^2$, so the ratio, square-rooted, is the gain.',
+              title: 'Interpret the formula',
+              body: 'Because the amplifier scales noise power by $A^2$, taking the square root of the measured output power $\\|\\mathbf{x}\\|^2/N$ divided by the known input power $\\sigma^2$ recovers the amplitude gain.',
             },
           ],
           answer: {
             sentence:
-              'The ML estimate is the square root of the unbiased power-gain estimate of part (c): measure how much the noise got louder.',
+              'The ML estimator equals the square root of the unbiased power-gain estimator from part (c), comparing measured output noise power against known input noise power.',
             latex:
               '\\hat{A}_{ML} = \\sqrt{\\frac{\\|\\mathbf{x}\\|^2}{N\\sigma^2}}',
           },
@@ -451,7 +451,7 @@ export const estimationLesson: LessonRecord = {
       id: 'wp-pixel',
       source: 'Final, June 19 2026, Ex. 1 (33.3 %)',
       title: 'The defective pixel: classical fusion, then a prior',
-      why: 'E3 as an exam problem: nine unequal springs pulling on one estimate, with the two sanity limits ($\\sigma_0^2 = \\sigma^2$, $\\sigma_0^2 \\gg \\sigma^2$) asked explicitly — then the same spring picture again with a prior attached (MAP), so you see classical and Bayesian fusion are one mechanism.',
+      why: 'This exam problem applies E3 to nine unequal sensors, checks both limiting cases ($\\sigma_0^2 = \\sigma^2$ and $\\sigma_0^2 \\gg \\sigma^2$), and then adds a Gaussian prior to show that classical fusion and Gaussian MAP share the same precision-weighting rule.',
       statement: [
         {
           kind: 'text',
@@ -477,20 +477,20 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Differentiate the single-sample log-likelihood',
-              body: 'One Gaussian observation centered on $\\theta$. The score is linear in $(x_0 - \\theta)$.',
+              body: 'For one Gaussian observation centered at $\\theta$, the score is linear in $(x_0 - \\theta)$.',
               latex:
                 '\\frac{\\partial \\ln f(x_0; \\theta)}{\\partial \\theta} = \\frac{1}{\\sigma_0^2}(x_0 - \\theta) \\;\\Longrightarrow\\; \\hat{\\theta}_{ML} = x_0',
             },
             {
               title: 'Read efficiency off the score factorization',
-              body: 'The score already has the efficient-estimator form: Fisher information times (estimator minus parameter). So the bound is met with equality.',
+              body: 'Because the score already equals Fisher information times $(\\hat{\\theta} - \\theta)$, the estimator achieves the Cramér–Rao bound with equality.',
               latex:
                 '\\operatorname{Var}(\\hat{\\theta}_{ML}) = CRB_\\theta = \\sigma_0^2',
             },
           ],
           answer: {
             sentence:
-              'With one observation the best you can do is trust it: $\\hat{\\theta} = x_0$, efficient, with all of $\\sigma_0^2$ as variance.',
+              'From a single pixel, the ML estimator is $\\hat{\\theta}_{ML} = x_0$, which is efficient with variance $\\sigma_0^2$.',
             latex:
               '\\hat{\\theta}_{ML} = x_0, \\qquad \\operatorname{Var} = \\sigma_0^2',
           },
@@ -502,21 +502,21 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Write the joint density with unequal variances',
-              body: 'Independent sensors give a diagonal covariance $\\mathbf{C}_x = \\operatorname{diag}[\\sigma_0^2, \\sigma^2, \\dots, \\sigma^2]$ and mean $\\theta\\mathbf{1}$.',
+              body: 'Independent sensors produce a diagonal covariance $\\mathbf{C}_x = \\operatorname{diag}[\\sigma_0^2, \\sigma^2, \\dots, \\sigma^2]$ and mean $\\theta\\mathbf{1}$.',
               latex:
                 '\\frac{\\partial \\ln f(\\mathbf{x}; \\theta)}{\\partial \\theta} = \\mathbf{1}^T\\mathbf{C}_x^{-1}(\\mathbf{x} - \\mathbf{1}\\theta) = \\mathbf{1}^T\\mathbf{C}_x^{-1}\\mathbf{1}\\left(\\frac{\\mathbf{1}^T\\mathbf{C}_x^{-1}\\mathbf{x}}{\\mathbf{1}^T\\mathbf{C}_x^{-1}\\mathbf{1}} - \\theta\\right)',
-              note: 'The score factorizes, so the estimator it exposes is efficient — no need to hunt further.',
+              note: 'Because the score factors in the Cramér–Rao form, the resulting estimator is efficient.',
             },
             {
               title: 'Spell out the precision weighting',
-              body: 'Each observation enters divided by its own variance: springs with stiffness one over variance.',
+              body: 'Each observation is weighted by its inverse variance, matching the precision-weighted fusion of E3.',
               latex:
                 '\\hat{\\theta}_{ef} = \\frac{\\frac{x_0}{\\sigma_0^2} + \\frac{1}{\\sigma^2}\\sum_{i=1}^{8} x_i}{\\frac{1}{\\sigma_0^2} + \\frac{8}{\\sigma^2}}, \\qquad \\operatorname{Var}(\\hat{\\theta}_{ef}) = CRB_\\theta = \\frac{1}{\\frac{1}{\\sigma_0^2} + \\frac{8}{\\sigma^2}}',
             },
           ],
           answer: {
             sentence:
-              'The efficient estimator exists: a precision-weighted average where precisions (inverse variances) add — the E3 springs, verbatim.',
+              'The efficient estimator exists: it is the precision-weighted average from E3, whose inverse variance equals the sum of all nine precisions.',
             latex:
               '\\hat{\\theta}_{ef} = \\frac{x_0/\\sigma_0^2 + \\sum_i x_i/\\sigma^2}{1/\\sigma_0^2 + 8/\\sigma^2}',
           },
@@ -528,24 +528,24 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Equal sensors: the plain average returns',
-              body: 'All nine weights equalize and the estimator collapses to the sample mean of nine values.',
+              body: 'When all nine variances are equal, the weights match and the estimator reduces to the sample mean of all nine pixels.',
               latex:
                 '\\sigma_0^2 = \\sigma^2: \\quad \\hat{\\theta}_{ML} = \\frac{1}{9}\\sum_{i=0}^{8} x_i, \\qquad \\operatorname{Var} = \\frac{\\sigma^2}{9}',
             },
             {
-              title: 'Broken sensor: the weight goes to zero by itself',
-              body: 'As $\\sigma_0^2 \\to \\infty$ the term $1/\\sigma_0^2$ vanishes and the estimator silently discards $x_0$ — nobody has to decide to ignore the bad pixel. The weighting does it.',
+              title: 'Defective sensor: its weight vanishes automatically',
+              body: 'As $\\sigma_0^2 \\to \\infty$, the precision $1/\\sigma_0^2$ approaches zero, so the weighting drops $x_0$ on its own without a manual threshold.',
               latex:
                 '\\sigma_0^2 \\gg \\sigma^2: \\quad \\hat{\\theta}_{ML} \\approx \\frac{1}{8}\\sum_{i=1}^{8} x_i, \\qquad \\operatorname{Var} \\approx \\frac{\\sigma^2}{8}',
             },
             {
               title: 'Compare with using neighbors only',
-              body: 'The 8-neighbor estimator has variance $\\sigma^2/8$ always. The nine-pixel fusion never does worse — an extra spring, however soft, can only pull the variance down.',
+              body: 'Using only the 8 neighbors always has variance $\\sigma^2/8$. Including $x_0$ with weight $1/\\sigma_0^2 > 0$ adds positive precision to the denominator, so the nine-pixel estimator always achieves lower variance.',
             },
           ],
           answer: {
             sentence:
-              'The fusion interpolates between the 9-average and the 8-average as the defective pixel degrades, and always beats or matches discarding data outright.',
+              'As $\\sigma_0^2$ grows from $\\sigma^2$ to $\\infty$, the estimator transitions smoothly from the 9-pixel mean to the 8-neighbor mean and always beats discarding $x_0$.',
           },
         },
         {
@@ -554,21 +554,21 @@ export const estimationLesson: LessonRecord = {
             'Compute the MAP estimator of $\\theta$ using $x_0$ as data and the prior $\\theta \\sim N(\\mu_\\theta, \\sigma_\\theta^2)$.',
           steps: [
             {
-              title: 'Maximize likelihood × prior',
-              body: 'The posterior derivative sets the data pull and the prior pull in balance — the prior enters exactly like one more Gaussian observation located at $\\mu_\\theta$.',
+              title: 'Maximize likelihood times prior',
+              body: 'Setting the derivative of the log-posterior to zero balances the data pull against the prior pull, treating the prior as an extra Gaussian observation at $\\mu_\\theta$ with variance $\\sigma_\\theta^2$.',
               latex:
                 '\\frac{\\partial}{\\partial\\theta}\\ln\\left(f(x_0\\mid\\theta) f(\\theta)\\right) = \\frac{x_0 - \\theta}{\\sigma_0^2} - \\frac{\\theta - \\mu_\\theta}{\\sigma_\\theta^2} = 0',
             },
             {
-              title: 'Solve the balance of springs',
-              body: 'Same precision-weighted form as part (b), with the prior as the second spring.',
+              title: 'Solve for the MAP estimate',
+              body: 'Solving for $\\theta$ yields the same precision-weighted form as part (b), with the prior acting as the second term.',
               latex:
                 '\\hat{\\theta}_{MAP} = \\frac{\\frac{x_0}{\\sigma_0^2} + \\frac{\\mu_\\theta}{\\sigma_\\theta^2}}{\\frac{1}{\\sigma_0^2} + \\frac{1}{\\sigma_\\theta^2}}',
             },
           ],
           answer: {
             sentence:
-              'MAP is fusion with a prior: the measurement and the prior mean, each weighted by its precision. Structurally identical to part (b).',
+              'The Gaussian MAP estimator weights the measurement $x_0$ and the prior mean $\\mu_\\theta$ by their precisions, matching the structure of part (b).',
             latex:
               '\\hat{\\theta}_{MAP} = \\frac{x_0/\\sigma_0^2 + \\mu_\\theta/\\sigma_\\theta^2}{1/\\sigma_0^2 + 1/\\sigma_\\theta^2}',
           },
@@ -580,18 +580,18 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Split the fraction and read the coefficients',
-              body: 'Split the MAP fraction into an $x_0$ term and a $\\mu_\\theta$ term. Multiplying the $x_0$ term above and below by $\\sigma_0^2$ leaves $x_0/(1 + \\sigma_0^2/\\sigma_\\theta^2)$. Multiplying the $\\mu_\\theta$ term by $\\sigma_\\theta^2$ leaves $\\mu_\\theta/(1 + \\sigma_\\theta^2/\\sigma_0^2)$.',
+              body: 'Split the MAP fraction into an $x_0$ term and a $\\mu_\\theta$ term. Multiplying the $x_0$ term above and below by $\\sigma_0^2$ leaves $x_0/(1 + \\sigma_0^2/\\sigma_\\theta^2)$, and multiplying the $\\mu_\\theta$ term by $\\sigma_\\theta^2$ leaves $\\mu_\\theta/(1 + \\sigma_\\theta^2/\\sigma_0^2)$.',
               latex:
                 '\\alpha = 1 + \\frac{\\sigma_0^2}{\\sigma_\\theta^2}, \\qquad \\beta = 1 + \\frac{\\sigma_\\theta^2}{\\sigma_0^2}',
             },
             {
               title: 'Take both limits',
-              body: 'A vague prior ($\\sigma_\\theta^2 \\gg \\sigma_0^2$) hands the estimate to the data: $\\hat{\\theta}_{MAP} \\approx x_0$. A noisy sensor ($\\sigma_0^2 \\gg \\sigma_\\theta^2$) hands it to the prior: $\\hat{\\theta}_{MAP} \\approx \\mu_\\theta$.',
+              body: 'A wide prior ($\\sigma_\\theta^2 \\gg \\sigma_0^2$) gives $\\alpha \\approx 1$ and $\\beta \\to \\infty$, so $\\hat{\\theta}_{MAP} \\approx x_0$. A noisy sensor ($\\sigma_0^2 \\gg \\sigma_\\theta^2$) gives $\\alpha \\to \\infty$ and $\\beta \\approx 1$, so $\\hat{\\theta}_{MAP} \\approx \\mu_\\theta$.',
             },
           ],
           answer: {
             sentence:
-              'The estimator slides between trusting the pixel and trusting the prior, governed purely by the variance ratio — the same knob the E3 figure lets you drag.',
+              'The variance ratio $\\sigma_0^2/\\sigma_\\theta^2$ shifts the estimate continuously between the measurement $x_0$ and the prior mean $\\mu_\\theta$, as in the final step of E3.',
             latex:
               '\\alpha = 1 + \\dfrac{\\sigma_0^2}{\\sigma_\\theta^2}, \\qquad \\beta = 1 + \\dfrac{\\sigma_\\theta^2}{\\sigma_0^2}',
           },
@@ -601,8 +601,8 @@ export const estimationLesson: LessonRecord = {
     {
       id: 'wp-exponential',
       source: 'Midterm, Oct 30 2025, Ex. 2 (40 %)',
-      title: 'Hospital arrivals: buy accuracy with bias',
-      why: 'The cleanest recent example of the E1 lesson that unbiased is not sacred: after finding the efficient estimator, the exam asks whether deliberately shrinking it can lower the MSE.',
+      title: 'Hospital arrivals: lowering MSE with bias',
+      why: 'This problem puts E1 into algebra: after deriving the efficient sample mean, it shows that scaling the estimator down by $N/(N+1)$ lowers the mean squared error for every $N$.',
       statement: [
         {
           kind: 'text',
@@ -628,20 +628,20 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Write the joint log-likelihood and its score',
-              body: 'Independence multiplies the densities. The score then factors into (information) × (sample mean minus parameter), which is the efficient-estimator signature.',
+              body: 'Independence turns the product of densities into a sum of logs, and the score factors into Fisher information times $(\\bar{x} - \\mu)$.',
               latex:
                 '\\frac{\\partial \\ln f(\\mathbf{x}; \\mu)}{\\partial \\mu} = -\\frac{N}{\\mu} + \\frac{\\mathbf{1}^T\\mathbf{x}}{\\mu^2} = \\frac{N}{\\mu^2}\\left(\\frac{\\mathbf{1}^T\\mathbf{x}}{N} - \\mu\\right)',
             },
             {
               title: 'Read both answers off the factorization',
-              body: 'The factor in front is the Fisher information. Its inverse is the bound, and the pivot of the bracket is the efficient estimator.',
+              body: 'The leading factor $N/\\mu^2$ is the Fisher information, its inverse is the Cramér–Rao bound, and the term inside the parentheses identifies the efficient estimator.',
               latex:
                 'CRB_\\mu = \\frac{\\mu^2}{N}, \\qquad \\hat{\\mu}_{ef} = \\frac{\\mathbf{1}^T\\mathbf{x}}{N}',
             },
           ],
           answer: {
             sentence:
-              'The sample mean is efficient: variance exactly $\\mu^2/N$, the E2 curvature bound met with equality.',
+              'The sample mean is efficient, achieving the E2 curvature bound $CRB_\\mu = \\mu^2/N$ with equality.',
             latex:
               '\\hat{\\mu}_{ef} = \\frac{1}{N}\\sum_{n} x_n, \\qquad CRB_\\mu = \\frac{\\mu^2}{N}',
           },
@@ -653,20 +653,20 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Scale the moments',
-              body: 'Scaling by $(1+\\alpha)$ multiplies the mean by $(1+\\alpha)$ and the variance by $(1+\\alpha)^2$.',
+              body: 'Multiplying by $(1+\\alpha)$ scales the mean by $(1+\\alpha)$ and the variance by $(1+\\alpha)^2$.',
               latex:
                 'b_{\\hat{\\mu}} = (1+\\alpha)\\mu - \\mu = \\alpha\\mu, \\qquad \\sigma^2_{\\hat{\\mu}} = (1+\\alpha)^2\\frac{\\mu^2}{N}',
             },
             {
               title: 'Assemble the MSE',
-              body: 'MSE is variance plus bias squared — the two currencies the shrinkage will trade against each other.',
+              body: 'Mean squared error adds variance and squared bias.',
               latex:
                 'MSE_{\\hat{\\mu}} = (1+\\alpha)^2\\frac{\\mu^2}{N} + \\alpha^2\\mu^2',
             },
           ],
           answer: {
             sentence:
-              'Negative $\\alpha$ buys variance reduction (quadratic gain) at the price of bias (quadratic cost, but scaled by 1 instead of $1/N$) — the books are ready for optimization.',
+              'A small negative $\\alpha$ reduces the variance term $(1+\\alpha)^2\\mu^2/N$ faster than it grows the squared-bias term $\\alpha^2\\mu^2$.',
             latex:
               'MSE_{\\hat{\\mu}} = (1+\\alpha)^2\\tfrac{\\mu^2}{N} + \\alpha^2\\mu^2',
           },
@@ -678,14 +678,14 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Differentiate and solve',
-              body: 'The optimum is strictly negative: the MSE-best estimator shrinks toward zero.',
+              body: 'Setting the derivative with respect to $\\alpha$ to zero gives a strictly negative optimum.',
               latex:
                 '\\frac{\\partial\\,MSE}{\\partial \\alpha} = \\frac{2(1+\\alpha)\\mu^2}{N} + 2\\alpha\\mu^2 = 0 \\;\\Longrightarrow\\; \\alpha = -\\frac{1}{N+1}',
             },
           ],
           answer: {
             sentence:
-              'Shrink by exactly one part in $N+1$: the optimal estimator is $\\frac{N}{N+1}\\hat{\\mu}_{ef}$, deliberately biased low.',
+              'The minimum-MSE scaling is $\\alpha^\\star = -1/(N+1)$, giving the shrunk estimator $\\frac{N}{N+1}\\hat{\\mu}_{ef}$.',
             latex: '\\alpha^\\star = -\\frac{1}{N+1}',
           },
         },
@@ -695,14 +695,14 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Substitute the optimal shrinkage',
-              body: 'Insert $\\alpha = -1/(N+1)$ into the MSE of part (b) and simplify.',
+              body: 'Insert $\\alpha = -1/(N+1)$ into the MSE expression from part (b) and simplify.',
               latex:
                 'MSE_{\\hat{\\mu}} = \\left(\\tfrac{N}{N+1}\\right)^2\\frac{\\mu^2}{N} + \\frac{\\mu^2}{(N+1)^2} = \\frac{\\mu^2}{N+1} \\;<\\; \\frac{\\mu^2}{N} = MSE_{\\hat{\\mu}_{ef}}',
             },
           ],
           answer: {
             sentence:
-              'The biased estimator beats the efficient one for every $N$ — as if a free extra observation appeared. The CRB only referees the unbiased league. Step outside it and you can do better.',
+              'The shrunk estimator achieves $\\mu^2/(N+1) < \\mu^2/N$ for every $N$, matching the MSE of one extra sample. Because the Cramér–Rao bound applies only to unbiased estimators, a biased estimator can beat it.',
             latex: '\\frac{\\mu^2}{N+1} < \\frac{\\mu^2}{N}',
           },
         },
@@ -712,7 +712,7 @@ export const estimationLesson: LessonRecord = {
       id: 'wp-poisson',
       source: 'Final, January 7 2026, Ex. 1 (40 %)',
       title: 'Poisson accidents: ML, a transformed cost, and a prior',
-      why: 'One problem covering the three ways an exam can dress up estimation: straight ML with efficiency and consistency, estimating a nonlinear transformation $c(\\lambda) = \\lambda^2 + \\lambda$ of the parameter, and a MAP estimator with a prior on the parameter.',
+      why: 'This problem covers three standard estimation tasks in one model: ML estimation with efficiency and consistency, estimating a nonlinear function $c(\\lambda) = \\lambda^2 + \\lambda$, and MAP estimation under an exponential prior.',
       statement: [
         {
           kind: 'text',
@@ -736,7 +736,7 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Multiply, log, differentiate',
-              body: 'Independence turns the product into a sum. The score again factors into information × (sample mean − parameter).',
+              body: 'Independence turns the product of Poisson probabilities into a sum of logs, and the score factors into Fisher information times $(\\bar{k} - \\lambda)$.',
               latex:
                 '\\frac{\\partial \\ln \\Pr(\\mathbf{k}; \\lambda)}{\\partial \\lambda} = -N + \\frac{\\mathbf{1}^T\\mathbf{k}}{\\lambda} = \\frac{N}{\\lambda}\\left(\\frac{\\mathbf{1}^T\\mathbf{k}}{N} - \\lambda\\right) = 0',
             },
@@ -755,14 +755,14 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Recognize the factorized score',
-              body: 'The score in part (a) already has the form $F(\\lambda)(\\hat{\\lambda} - \\lambda)$ with $F = N/\\lambda$. By the CR theorem that is exactly the certificate of efficiency.',
+              body: 'The score from part (a) already has the form $F(\\lambda)(\\hat{\\lambda} - \\lambda)$ with $F(\\lambda) = N/\\lambda$, which certifies efficiency directly by the Cramér–Rao theorem.',
               latex:
                 '\\frac{\\partial \\ln \\Pr}{\\partial \\lambda} = \\underbrace{\\frac{N}{\\lambda}}_{F(\\lambda)}\\left(\\hat{\\lambda}_{ML} - \\lambda\\right) \\;\\Longrightarrow\\; \\text{efficient}',
             },
           ],
           answer: {
             sentence:
-              'Yes — the factorization is the proof, no variance computation needed.',
+              'Yes: the score factorization proves efficiency directly without computing the variance separately.',
           },
         },
         {
@@ -770,15 +770,15 @@ export const estimationLesson: LessonRecord = {
           prompt: 'Is $\\hat{\\lambda}_{ML}$ consistent?',
           steps: [
             {
-              title: 'Let the MSE go to zero',
-              body: 'Efficiency gives unbiasedness plus variance equal to the bound $\\lambda/N$. The MSE is then $\\lambda/N \\to 0$ as $N \\to \\infty$.',
+              title: 'Check that the MSE vanishes',
+              body: 'Because $\\hat{\\lambda}_{ML}$ is efficient, it is unbiased with variance $\\lambda/N$, so its MSE equals $\\lambda/N \\to 0$ as $N \\to \\infty$.',
               latex:
                 '\\operatorname{MSE}\\{\\hat{\\lambda}_{ML}\\} = \\operatorname{var}\\{\\hat{\\lambda}_{ML}\\} = \\frac{\\lambda}{N} \\xrightarrow{N \\to \\infty} 0',
             },
           ],
           answer: {
             sentence:
-              'Consistent: the estimate collapses onto the true rate as weeks accumulate.',
+              'Yes: it is unbiased and its variance $\\lambda/N$ vanishes as $N \\to \\infty$, so it is consistent.',
           },
         },
         {
@@ -787,14 +787,15 @@ export const estimationLesson: LessonRecord = {
             'The insurance cost is $c = c(\\lambda) = E^2\\{k\\} + \\operatorname{var}\\{k\\} = \\lambda^2 + \\lambda$. Find $\\hat{c}_{ML}(\\mathbf{k})$.',
           steps: [
             {
-              title: 'Invoke ML invariance',
-              body: 'The ML estimate of a transformation is the transformation of the ML estimate — no new optimization.',
+              title: 'Apply ML invariance',
+              body: 'By the invariance property of maximum likelihood, the ML estimate of $c(\\lambda)$ is $c(\\hat{\\lambda}_{ML})$.',
               latex:
                 '\\hat{c}_{ML} = \\hat{\\lambda}_{ML}^2 + \\hat{\\lambda}_{ML} = \\left(\\tfrac{1}{N}\\mathbf{1}^T\\mathbf{k}\\right)^2 + \\tfrac{1}{N}\\mathbf{1}^T\\mathbf{k}',
             },
           ],
           answer: {
-            sentence: 'Plug the sample mean into the cost curve.',
+            sentence:
+              'Substitute the sample mean into the cost function: $\\hat{c}_{ML} = \\hat{\\lambda}_{ML}^2 + \\hat{\\lambda}_{ML}$.',
             latex:
               '\\hat{c}_{ML} = \\hat{\\lambda}_{ML}^2 + \\hat{\\lambda}_{ML}',
           },
@@ -805,19 +806,19 @@ export const estimationLesson: LessonRecord = {
             'Find the bias of $\\hat{c}_{ML}$. Is it an efficient estimator of $c$?',
           steps: [
             {
-              title: 'Take the mean using known moments',
-              body: 'The square of an estimator picks up its variance: $E\\{\\hat{\\lambda}^2\\} = \\operatorname{var}(\\hat{\\lambda}) + E^2\\{\\hat{\\lambda}\\}$.',
+              title: 'Compute the expectation using known moments',
+              body: 'Using $E\\{\\hat{\\lambda}^2\\} = \\operatorname{var}(\\hat{\\lambda}) + E^2\\{\\hat{\\lambda}\\}$ adds the variance of $\\hat{\\lambda}_{ML}$ to the expectation.',
               latex:
                 'E\\{\\hat{c}_{ML}\\} = \\frac{\\lambda}{N} + \\lambda^2 + \\lambda = c + \\frac{\\lambda}{N}',
             },
             {
-              title: 'Conclude on both properties',
-              body: 'Bias $\\lambda/N \\neq 0$, so not unbiased (though asymptotically it is), and a biased estimator cannot be efficient. Deeper reason: the transformation $c(\\lambda)$ is not affine, and efficiency only survives affine maps.',
+              title: 'Conclude on bias and efficiency',
+              body: 'The bias is $\\lambda/N \\neq 0$, so $\\hat{c}_{ML}$ is biased (though asymptotically unbiased) and therefore cannot be efficient. Because $c(\\lambda)$ is nonlinear, efficiency is not preserved under the transformation.',
             },
           ],
           answer: {
             sentence:
-              'Biased by $\\lambda/N$ — vanishing with data, but enough to disqualify it from efficiency.',
+              'Its bias is $\\lambda/N$, which vanishes as $N \\to \\infty$ but prevents it from being efficient at finite $N$.',
             latex: 'b = E\\{\\hat{c}_{ML}\\} - c = \\frac{\\lambda}{N}',
           },
         },
@@ -826,15 +827,15 @@ export const estimationLesson: LessonRecord = {
           prompt: 'Give the Cramér–Rao bound for the cost $c$.',
           steps: [
             {
-              title: 'Transform the bound with the slope',
-              body: 'For a transformed parameter the CRB scales by the squared derivative of the transformation.',
+              title: 'Transform the bound with the derivative',
+              body: 'Under a smooth transformation $c(\\lambda)$, the Cramér–Rao bound scales by $(dc/d\\lambda)^2$.',
               latex:
                 'CRB(c) = \\left(\\frac{\\partial c}{\\partial \\lambda}\\right)^2 CRB(\\lambda) = (2\\lambda + 1)^2\\,\\frac{\\lambda}{N}',
             },
           ],
           answer: {
             sentence:
-              'The floor for estimating the cost is the rate floor amplified by the local slope of the cost curve.',
+              'The bound for $c$ multiplies $CRB(\\lambda)$ by the squared slope $(2\\lambda + 1)^2$.',
             latex: 'CRB(c) = (2\\lambda+1)^2\\,\\tfrac{\\lambda}{N}',
           },
         },
@@ -845,20 +846,20 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Add the log-prior to the log-likelihood',
-              body: 'The exponential prior contributes a constant pull $-1/s$ to the score.',
+              body: 'The exponential prior adds the constant term $-1/s$ to the derivative of the log-posterior.',
               latex:
                 '\\frac{\\partial}{\\partial\\lambda}\\ln\\left(\\Pr(\\mathbf{k}; \\lambda)f(\\lambda)\\right) = -N + \\frac{\\mathbf{1}^T\\mathbf{k}}{\\lambda} - \\frac{1}{s} = 0',
             },
             {
               title: 'Solve for λ',
-              body: 'The prior enters as a soft penalty in the denominator.',
+              body: 'Isolating $\\lambda$ places $1/s$ beside $N$ in the denominator.',
               latex:
                 '\\hat{\\lambda}_{MAP} = \\frac{s}{1 + Ns}\\,\\mathbf{1}^T\\mathbf{k}',
             },
           ],
           answer: {
             sentence:
-              'Same count statistic, discounted by the prior: the smaller $s$ (a prior insisting on low rates), the stronger the discount.',
+              'The MAP estimate scales the total count $\\mathbf{1}^T\\mathbf{k}$ by $s/(1 + Ns)$, pulling the estimate lower when the prior mean $s$ is small.',
             latex:
               '\\hat{\\lambda}_{MAP} = \\frac{s}{1+Ns}\\,\\mathbf{1}^T\\mathbf{k}',
           },
@@ -870,14 +871,14 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Factor out the ML estimator',
-              body: 'The MAP is a shrunk ML, with shrinkage factor $sN/(1+Ns) < 1$ that tends to 1 as data accumulate.',
+              body: 'Writing $\\mathbf{1}^T\\mathbf{k} = N\\hat{\\lambda}_{ML}$ expresses MAP as ML multiplied by $sN/(1 + Ns) < 1$, which approaches 1 as $N$ grows.',
               latex:
                 '\\hat{\\lambda}_{MAP} = \\frac{sN}{1 + Ns}\\,\\hat{\\lambda}_{ML} \\xrightarrow{N \\to \\infty} \\hat{\\lambda}_{ML}',
             },
           ],
           answer: {
             sentence:
-              'With enough weeks of data the prior is outvoted and MAP converges to ML — priors are starting capital, not a permanent stake.',
+              'As $N \\to \\infty$, the shrinkage factor $sN/(1 + Ns)$ approaches 1 and the MAP estimate converges to $\\hat{\\lambda}_{ML}$.',
           },
         },
         {
@@ -887,12 +888,12 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Take both prior limits',
-              body: 'As $s \\to \\infty$ the exponential prior flattens toward uniform: no opinion, so $\\hat{\\lambda}_{MAP} \\to \\hat{\\lambda}_{ML}$ and the data rule. As $s \\to 0$ the prior collapses onto zero — infinite conviction that $\\lambda$ is tiny — and $\\hat{\\lambda}_{MAP} \\to 0$ regardless of the data.',
+              body: 'As $s \\to \\infty$, the exponential prior flattens and becomes non-informative, so $\\hat{\\lambda}_{MAP} \\to \\hat{\\lambda}_{ML}$. As $s \\to 0$, the prior concentrates at zero and forces $\\hat{\\lambda}_{MAP} \\to 0$ regardless of the observed counts.',
             },
           ],
           answer: {
             sentence:
-              'The prior width $s$ is the volume knob between “listen to the data” and “I already know the answer”. Same slider as the pixel problem’s part (e).',
+              'Varying the prior mean $s$ moves $\\hat{\\lambda}_{MAP}$ continuously from $0$ (strong prior concentration near zero) to $\\hat{\\lambda}_{ML}$ (flat prior).',
           },
         },
       ],
@@ -900,8 +901,8 @@ export const estimationLesson: LessonRecord = {
     {
       id: 'wp-radar-blue',
       source: 'Midterm, April 7 2025, Ex. 2',
-      title: 'Radar amplitude in colored noise: design the estimator yourself',
-      why: 'The estimation twin of the Detection page’s whitening move: you build the best linear unbiased estimator with a Lagrange multiplier. The closing parts ask when that linear design is also efficient.',
+      title: 'Radar amplitude in colored noise: BLUE and efficiency',
+      why: 'This problem develops the estimation counterpart to D3 whitening: a Lagrange multiplier gives the best linear unbiased estimator (BLUE) for any noise covariance, and the final parts identify when Gaussianity makes that linear estimator efficient.',
       statement: [
         {
           kind: 'text',
@@ -925,16 +926,16 @@ export const estimationLesson: LessonRecord = {
             'Detail the vectors $\\mathbf{x}$, $\\mathbf{s}$, $\\mathbf{w}$ in the model $\\mathbf{x} = \\mathbf{s}A + \\mathbf{w}$ and the content of the covariance matrix $\\mathbf{C}_w$.',
           steps: [
             {
-              title: 'Stack the samples. Let the lags fill the matrix',
-              body: 'The vectors stack the $N$ samples of each signal. Stationary colored noise makes $\\mathbf{C}_w$ Toeplitz: entry $(i, j)$ is the autocorrelation at lag $i - j$.',
+              title: 'Stack the samples and fill the Toeplitz matrix',
+              body: 'The vectors stack the $N$ samples of each signal. Because the noise is stationary and colored, $\\mathbf{C}_w$ is Toeplitz with entry $(i, j)$ equal to $c_w(i - j)$.',
               latex:
                 '\\mathbf{C}_w = \\begin{bmatrix} c_w(0) & c_w(-1) & \\cdots & c_w(-N{+}1) \\\\ c_w(1) & c_w(0) & & \\vdots \\\\ \\vdots & & \\ddots & \\\\ c_w(N{-}1) & \\cdots & & c_w(0) \\end{bmatrix}',
-              note: 'With zero-mean noise $c_w(m)$ is the autocorrelation $r_w(m)$ of the Processes lesson, arranged into its correlation matrix, the terrain that lesson walked.',
+              note: 'For zero-mean noise, $c_w(m)$ coincides with the autocorrelation $r_w(m)$ from Processes, forming the correlation matrix of P3.',
             },
           ],
           answer: {
             sentence:
-              'A known direction $\\mathbf{s}$ scaled by the unknown $A$, buried in a colored cloud whose shape $\\mathbf{C}_w$ you know.',
+              'The observation vector combines a known direction $\\mathbf{s}$ scaled by $A$ with colored noise of Toeplitz covariance $\\mathbf{C}_w$.',
           },
         },
         {
@@ -943,15 +944,15 @@ export const estimationLesson: LessonRecord = {
             'For a linear estimator $\\hat{A}(\\mathbf{x}) = \\mathbf{h}^T\\mathbf{x}$ with generic $\\mathbf{h}$, find its mean and variance.',
           steps: [
             {
-              title: 'Push the linear map through the model',
-              body: 'The mean picks up the projection of $\\mathbf{h}$ onto the signal direction. The variance is the quadratic form of $\\mathbf{h}$ on the noise terrain.',
+              title: 'Compute mean and variance of the linear combination',
+              body: 'The mean multiplies $A$ by $\\mathbf{h}^T\\mathbf{s}$, and the variance is the quadratic form $\\mathbf{h}^T\\mathbf{C}_w\\mathbf{h}$.',
               latex:
                 'E\\{\\hat{A}\\} = \\mathbf{h}^T\\mathbf{s}\\,A, \\qquad \\operatorname{Var}\\{\\hat{A}\\} = \\mathbf{h}^T\\mathbf{C}_w\\mathbf{h}',
             },
           ],
           answer: {
             sentence:
-              'Bias is controlled by $\\mathbf{h}^T\\mathbf{s}$, price by $\\mathbf{h}^T\\mathbf{C}_w\\mathbf{h}$ — a constrained walk on the noise covariance terrain is coming.',
+              'Unbiasedness depends on the linear projection $\\mathbf{h}^T\\mathbf{s}$, while variance equals the quadratic form $\\mathbf{h}^T\\mathbf{C}_w\\mathbf{h}$.',
           },
         },
         {
@@ -961,26 +962,26 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Fix the gain, minimize the noise',
-              body: 'Unbiased for every $A$ requires $\\mathbf{h}^T\\mathbf{s} = 1$. Minimize the variance on that plane with a multiplier.',
+              body: 'Unbiasedness for every $A$ requires $\\mathbf{h}^T\\mathbf{s} = 1$. Minimize $\\mathbf{h}^T\\mathbf{C}_w\\mathbf{h}$ subject to that constraint with a Lagrange multiplier.',
               latex:
                 '\\varphi(\\mathbf{h}, \\lambda) = \\mathbf{h}^T\\mathbf{C}_w\\mathbf{h} - \\lambda\\,(\\mathbf{h}^T\\mathbf{s} - 1)',
             },
             {
               title: 'Differentiate and recognize the whitened match',
-              body: 'The gradient condition gives $\\mathbf{h} \\propto \\mathbf{C}_w^{-1}\\mathbf{s}$ — the whitening-then-matching direction of the Detection lesson, now discovered by an estimation argument. The constraint sets the scale.',
+              body: 'Setting the gradient to zero yields $\\mathbf{h} \\propto \\mathbf{C}_w^{-1}\\mathbf{s}$, the same whitened matched direction as in D3, with the constraint $\\mathbf{h}^T\\mathbf{s} = 1$ fixing the scale.',
               latex:
                 '2\\mathbf{C}_w\\mathbf{h} - \\lambda\\mathbf{s} = \\mathbf{0} \\;\\Longrightarrow\\; \\mathbf{h}_{opt} = \\frac{\\mathbf{C}_w^{-1}\\mathbf{s}}{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}}, \\qquad \\hat{A}(\\mathbf{x}) = \\frac{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{x}}{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}}',
             },
             {
-              title: 'Price the design',
-              body: 'Substituting back, the constraint makes the variance collapse to one clean scalar.',
+              title: 'Evaluate the resulting variance',
+              body: 'Substituting $\\mathbf{h}_{opt}$ into $\\mathbf{h}^T\\mathbf{C}_w\\mathbf{h}$ cancels one factor of $\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}$.',
               latex:
                 '\\operatorname{Var}\\{\\hat{A}\\} = \\mathbf{h}_{opt}^T\\mathbf{C}_w\\mathbf{h}_{opt} = \\frac{1}{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}}',
             },
           ],
           answer: {
             sentence:
-              'The BLUE correlates the data against $\\mathbf{C}_w^{-1}\\mathbf{s}$ — listen along the whitened pulse — and its variance is one over the whitened pulse energy.',
+              'The BLUE projects $\\mathbf{x}$ onto the whitened pulse $\\mathbf{C}_w^{-1}\\mathbf{s}$ and normalizes by the whitened pulse energy $\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}$, giving variance $1/(\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s})$.',
             latex:
               '\\hat{A} = \\frac{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{x}}{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}}, \\qquad \\operatorname{Var} = \\frac{1}{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}}',
           },
@@ -992,20 +993,20 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Differentiate the Gaussian log-likelihood',
-              body: 'With $\\mathbf{x} \\sim N(\\mathbf{s}A, \\mathbf{C}_w)$ the score is linear in the data — and it factorizes into information × (estimator − parameter), the E2 signature.',
+              body: 'With $\\mathbf{x} \\sim N(\\mathbf{s}A, \\mathbf{C}_w)$, the score is linear in $\\mathbf{x}$ and factors into Fisher information times $(\\hat{A} - A)$, matching E2.',
               latex:
                 '\\frac{\\partial \\log f(\\mathbf{x}; A)}{\\partial A} = \\mathbf{s}^T\\mathbf{C}_w^{-1}(\\mathbf{x} - \\mathbf{s}A) = \\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}\\left(\\frac{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{x}}{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}} - A\\right)',
             },
             {
               title: 'Read the bound off the factor',
-              body: 'The Fisher information is the factor in front. A second derivative confirms it.',
+              body: 'Inverting the Fisher information $\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}$ gives the Cramér–Rao bound.',
               latex:
                 '\\sigma^2_{CR}(A) = \\frac{-1}{E\\left\\{\\frac{\\partial^2 \\log f}{\\partial A^2}\\right\\}} = \\frac{1}{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}}',
             },
           ],
           answer: {
             sentence:
-              'The floor equals the whitened pulse energy inverted — exactly the variance the linear design already achieved.',
+              'The Cramér–Rao bound equals $1/(\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s})$, matching the variance of the BLUE from part (c).',
             latex:
               '\\sigma^2_{CR}(A) = \\frac{1}{\\mathbf{s}^T\\mathbf{C}_w^{-1}\\mathbf{s}}',
           },
@@ -1017,16 +1018,16 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Match the two results',
-              body: 'The score factorization in (d) certifies an efficient estimator whose expression coincides with the BLUE of part (c): unbiased, variance equal to the bound. So under Gaussian noise, yes — and it is the same formula.',
+              body: 'Under Gaussian noise, the score factorization in part (d) certifies an efficient estimator whose formula coincides with the BLUE from part (c).',
             },
             {
-              title: 'Draw the boundary of the claim',
-              body: 'The subtlety: part (c) never used Gaussianity, so its estimator is the minimum-variance LINEAR unbiased estimator for any noise with covariance $\\mathbf{C}_w$. If the noise had another distribution, the CRB itself would change, and some nonlinear estimator might beat the linear one. Gaussianity is what promotes the BLUE to MVUE.',
+              title: 'State the role of Gaussianity',
+              body: 'Part (c) used only the mean and covariance $\\mathbf{C}_w$, so its estimator is optimal among linear unbiased estimators for any noise distribution with that covariance. For non-Gaussian noise, the CRB changes and a nonlinear unbiased estimator can beat the BLUE. Gaussianity makes the BLUE efficient and equal to the MVUE.',
             },
           ],
           answer: {
             sentence:
-              'Efficient under Gaussian noise, where BLUE and ML coincide. For other noise distributions the linear design is only the best of its class.',
+              'Under Gaussian noise, an efficient estimator exists and coincides with the BLUE and ML estimator. For non-Gaussian noise, the formula remains the best linear unbiased estimator but need not achieve the CRB.',
           },
         },
       ],
@@ -1035,7 +1036,7 @@ export const estimationLesson: LessonRecord = {
       id: 'wp-cable',
       source: 'Midterm, April 13 2026, Ex. 2 (5 points)',
       title: 'Two wires, one value: the ML estimator that cancels interference',
-      why: 'You assemble the covariance of two correlated wires yourself, derive the ML estimator from it, then test it against the interference power.',
+      why: 'You assemble the covariance of two correlated wires from the physical model, derive the ML estimator, and evaluate its sensitivity to common-mode interference.',
       statement: [
         {
           kind: 'text',
@@ -1061,14 +1062,14 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Read the signs off the model',
-              body: 'The signal enters the wires with opposite signs. The interference enters both alike.',
+              body: 'The signal enters the two wires with opposite signs, while the external interference enters both identically.',
               latex:
                 '\\mathbf{x}(n) = \\begin{bmatrix} x_1(n) \\\\ x_2(n) \\end{bmatrix}, \\quad \\mathbf{p} = \\begin{bmatrix} 1 \\\\ -1 \\end{bmatrix}, \\quad \\mathbf{q} = \\begin{bmatrix} 1 \\\\ 1 \\end{bmatrix}, \\quad \\mathbf{v}(n) = \\begin{bmatrix} v_1(n) \\\\ v_2(n) \\end{bmatrix}',
             },
           ],
           answer: {
             sentence:
-              'Signal along $[1, -1]^T$, interference along $[1, 1]^T$ — two orthogonal directions, which is the whole secret of the problem.',
+              'The signal lies along $\\mathbf{p} = [1, -1]^T$ and the common-mode interference lies along $\\mathbf{q} = [1, 1]^T$, making them orthogonal.',
           },
         },
         {
@@ -1078,20 +1079,20 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Assemble the structured covariance',
-              body: 'The common noise correlates the two wires, so $\\mathbf{C}_x$ is NOT diagonal: a rank-one interference part along $\\mathbf{q}$ plus a thermal floor.',
+              body: 'Common-mode noise correlates the two wires, making $\\mathbf{C}_x$ non-diagonal: a rank-one interference term along $\\mathbf{q}$ plus an isotropic thermal term.',
               latex:
                 '\\mathbf{C}_x = \\sigma_w^2\\,\\mathbf{q}\\mathbf{q}^T + \\sigma_v^2\\,\\mathbf{I} = \\begin{bmatrix} \\sigma_w^2 + \\sigma_v^2 & \\sigma_w^2 \\\\ \\sigma_w^2 & \\sigma_w^2 + \\sigma_v^2 \\end{bmatrix}',
             },
             {
               title: 'Multiply over independent time instants',
-              body: 'Each snapshot is $N(A\\mathbf{p}, \\mathbf{C}_x)$ and different instants are independent.',
+              body: 'Each snapshot follows $N(A\\mathbf{p}, \\mathbf{C}_x)$ and different instants are independent.',
               latex:
                 'f = \\prod_{n=0}^{N-1} \\frac{1}{2\\pi\\sqrt{\\det\\mathbf{C}_x}} \\exp\\!\\left(-\\tfrac{1}{2}\\left(\\mathbf{x}(n) - \\mathbf{p}A\\right)^T\\mathbf{C}_x^{-1}\\left(\\mathbf{x}(n) - \\mathbf{p}A\\right)\\right)',
             },
           ],
           answer: {
             sentence:
-              'A correlated two-channel Gaussian — the first exam model where the covariance you whiten with is one you built from the physics.',
+              'The joint density is a product of $N$ independent correlated two-channel Gaussians with covariance $\\mathbf{C}_x = \\sigma_w^2\\mathbf{q}\\mathbf{q}^T + \\sigma_v^2\\mathbf{I}$.',
           },
         },
         {
@@ -1101,24 +1102,24 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Set the score to zero in vector form',
-              body: 'Differentiating the log-likelihood and equating to zero gives the general whitened-projection estimator.',
+              body: 'Differentiating the log-likelihood and setting it to zero yields the whitened-projection estimator.',
               latex:
                 '\\hat{A}_{ML} = \\frac{1}{N\\,\\mathbf{p}^T\\mathbf{C}_x^{-1}\\mathbf{p}}\\;\\mathbf{p}^T\\mathbf{C}_x^{-1}\\sum_{n=0}^{N-1}\\mathbf{x}(n)',
             },
             {
-              title: 'Let the structure collapse the algebra',
-              body: 'Inverting the $2\\times 2$ matrix and multiplying by $\\mathbf{p}$, the interference terms cancel: $\\mathbf{p}^T\\mathbf{C}_x^{-1} = \\frac{1}{\\sigma_v^2}[1, -1]$, because $\\mathbf{p} \\perp \\mathbf{q}$.',
+              title: 'Simplify using orthogonality',
+              body: 'Inverting the $2\\times 2$ covariance and multiplying by $\\mathbf{p}$ eliminates $\\sigma_w^2$ because $\\mathbf{p} \\perp \\mathbf{q}$, giving $\\mathbf{p}^T\\mathbf{C}_x^{-1} = \\frac{1}{\\sigma_v^2}[1, -1]$.',
               latex:
                 '\\hat{A}_{ML} = \\frac{1}{N}\\sum_{n=0}^{N-1}\\frac{x_1(n) - x_2(n)}{2}',
             },
             {
-              title: 'Say what the formula discovered',
-              body: 'The difference of the wires is immune to $w(n)$ — it cancels sample by sample, whatever its power — and halves the thermal noise by averaging the two copies of $A$: $\\frac{x_1 - x_2}{2} = A + \\frac{v_1 - v_2}{2}$. The outer average over $n$ then estimates the mean, as always.',
+              title: 'Interpret the differential combiner',
+              body: 'Subtracting the two wires cancels $w(n)$ sample by sample regardless of $\\sigma_w^2$, while averaging the two opposite copies of $A$ halves the thermal noise: $\\frac{x_1 - x_2}{2} = A + \\frac{v_1 - v_2}{2}$. Averaging over $n$ then gives the sample mean.',
             },
           ],
           answer: {
             sentence:
-              'ML rediscovers differential signaling: subtract the wires, halve, average. The interference never gets a vote.',
+              'The ML estimator reduces to differential signaling: take half the difference between the wires at each instant to cancel $w(n)$, then average over $N$ samples.',
             latex:
               '\\hat{A}_{ML} = \\frac{1}{N}\\sum_{n}\\frac{x_1(n) - x_2(n)}{2}',
           },
@@ -1129,19 +1130,19 @@ export const estimationLesson: LessonRecord = {
             'Find the bias and variance of $\\hat{A}_{ML}$ and discuss its sensitivity to $\\sigma_w^2$ and $\\sigma_v^2$.',
           steps: [
             {
-              title: 'Average N clean copies',
-              body: 'Each term $\\frac{x_1(n) - x_2(n)}{2} \\sim N(A, \\sigma_v^2/2)$, and the $N$ terms are uncorrelated.',
+              title: 'Average N independent differential samples',
+              body: 'Each differential sample $\\frac{x_1(n) - x_2(n)}{2}$ follows $N(A, \\sigma_v^2/2)$, and the $N$ instants are independent.',
               latex:
                 'E\\{\\hat{A}_{ML}\\} = A, \\qquad \\operatorname{Var}\\{\\hat{A}_{ML}\\} = \\frac{\\sigma_v^2}{2N}',
             },
             {
-              title: 'Read the sensitivities',
-              body: 'Neither the estimate nor its variance depends on $\\sigma_w^2$ at all — the design bought total immunity to the ambient interference. The thermal noise $\\sigma_v^2$ remains, halved by the two wires and divided by $N$ by the averaging.',
+              title: 'Check sensitivity to both noise powers',
+              body: 'Neither the estimate nor its variance depends on $\\sigma_w^2$, giving complete rejection of the common-mode interference. Only the thermal noise $\\sigma_v^2$ remains, reduced by $2$ across the two wires and by $N$ across time.',
             },
           ],
           answer: {
             sentence:
-              'Unbiased, with variance $\\sigma_v^2 / 2N$ — the interference power does not appear anywhere in the answer.',
+              'The estimator is unbiased with variance $\\sigma_v^2 / (2N)$, completely independent of the interference power $\\sigma_w^2$.',
             latex:
               'E\\{\\hat{A}_{ML}\\} = A, \\qquad \\operatorname{Var} = \\frac{\\sigma_v^2}{2N}',
           },
@@ -1151,15 +1152,15 @@ export const estimationLesson: LessonRecord = {
           prompt: 'Is $\\hat{A}_{ML}$ consistent? Is it efficient?',
           steps: [
             {
-              title: 'Check both certificates',
-              body: 'Consistent: unbiased with variance $\\to 0$ as $N \\to \\infty$. Efficient: rewrite the score as $N\\mathbf{p}^T\\mathbf{C}_x^{-1}\\mathbf{p} \\cdot (\\hat{A}_{ML} - A)$ — the factorized form that certifies the estimator meets the CRB with equality.',
+              title: 'Check consistency and efficiency',
+              body: 'It is consistent because it is unbiased and its variance $\\sigma_v^2/(2N) \\to 0$ as $N \\to \\infty$. It is efficient because the score factors as $N\\mathbf{p}^T\\mathbf{C}_x^{-1}\\mathbf{p}(\\hat{A}_{ML} - A)$, achieving the Cramér–Rao bound with equality.',
               latex:
                 '\\frac{\\partial \\ln f}{\\partial A} = N\\,\\mathbf{p}^T\\mathbf{C}_x^{-1}\\mathbf{p}\\left(\\hat{A}_{ML} - A\\right) \\;\\Longrightarrow\\; \\text{efficient}',
             },
           ],
           answer: {
             sentence:
-              'Both: the score factorization is the one-line proof of efficiency, and the vanishing variance gives consistency.',
+              'It is both consistent (unbiased with vanishing variance) and efficient (certified by the score factorization).',
           },
         },
         {
@@ -1169,21 +1170,21 @@ export const estimationLesson: LessonRecord = {
           steps: [
             {
               title: 'Re-run the simplification with p = [1, 1]ᵀ',
-              body: 'The general expressions hold, but now $\\mathbf{p}$ is parallel to $\\mathbf{q}$ instead of orthogonal: $\\mathbf{p}^T\\mathbf{C}_x^{-1} = \\frac{1}{\\sigma_v^2 + 2\\sigma_w^2}[1, 1]$, and the estimator becomes the average of the wire sum.',
+              body: 'Now $\\mathbf{p}$ is parallel to $\\mathbf{q}$ instead of orthogonal, so $\\mathbf{p}^T\\mathbf{C}_x^{-1} = \\frac{1}{\\sigma_v^2 + 2\\sigma_w^2}[1, 1]$ and the ML estimator averages the wire sum instead of the difference.',
               latex:
                 '\\hat{A}_{ML} = \\frac{1}{N}\\sum_{n}\\frac{x_1(n) + x_2(n)}{2}, \\qquad \\frac{x_1 + x_2}{2} = A + w(n) + \\frac{v_1 + v_2}{2}',
-              note: 'The printed solution writes $(v_1 - v_2)/2$, a slip carried over from part (c). With $x_2 = A + w + v_2$ the half-sum has $+$. The variance is the same either way.',
+              note: 'The printed solution writes $(v_1 - v_2)/2$ by carry-over from part (c). With $x_2 = A + w + v_2$, the half-sum has a plus sign, though the variance is identical.',
             },
             {
-              title: 'Price the lost orthogonality',
-              body: 'The sum no longer cancels $w(n)$: the interference now rides straight into the estimate, and the variance inherits its full power.',
+              title: 'Compute the resulting variance',
+              body: 'Adding the wires no longer cancels $w(n)$, so the full interference variance $\\sigma_w^2$ enters every sample.',
               latex:
                 '\\operatorname{Var}\\{\\hat{A}_{ML}\\} = \\frac{2\\sigma_w^2 + \\sigma_v^2}{2N}',
             },
           ],
           answer: {
             sentence:
-              'Still ML, still efficient for its model — but the variance jumps from $\\sigma_v^2/2N$ to $(2\\sigma_w^2 + \\sigma_v^2)/2N$. The sign flip was the entire design: it put the signal orthogonal to the interference.',
+              'The estimator remains ML and efficient for this modified model, but its variance rises from $\\sigma_v^2/(2N)$ to $(2\\sigma_w^2 + \\sigma_v^2)/(2N)$ because the signal and interference are no longer orthogonal.',
             latex:
               '\\operatorname{Var} = \\frac{2\\sigma_w^2 + \\sigma_v^2}{2N} \\;\\text{ (vs. } \\tfrac{\\sigma_v^2}{2N} \\text{ with the flip)}',
           },

@@ -209,7 +209,7 @@ export const adaptiveLesson: LessonRecord = {
           },
           { label: 'The best taps stay, and more echo is left', correct: true },
           {
-            label: 'Nothing: the voice is not the filter’s business',
+            label: 'Nothing: the filter ignores the near-end voice',
             correct: false,
           },
         ],
@@ -229,7 +229,7 @@ export const adaptiveLesson: LessonRecord = {
       id: 'wp-echo-dga',
       source: 'Final, June 2025, Ex. 3',
       title: 'Echo cancellation: regularize the bowl, then descend it',
-      why: 'The problem the first module points to, worked in full. Identifying an acoustic echo path gives $\\mathbf{h}_{opt} = \\mathbf{c}$ exactly, the regularization $\\mathbf{R}_x + \\alpha\\mathbf{I}$ moves the bottom of the bowl by an amount you price along each of its axes, and steepest descent is shown to converge to that moved bottom under the limit $2/(\\lambda_{\\max} + \\alpha)$. What it buys is a rounder bowl that is descended faster.',
+      why: 'This exam problem works through the regularization analysis from A1 in full: identifying an acoustic echo path yields $\\mathbf{h}_{opt} = \\mathbf{c}$, adding $\\alpha\\mathbf{I}$ shifts the minimum by an excess error computed along each eigenvector axis, and steepest descent converges to that regularized minimum for $\\mu < 2/(\\lambda_{\\max} + \\alpha)$ with a smaller eigenvalue spread.',
       statement: [
         {
           kind: 'text',
@@ -260,21 +260,21 @@ export const adaptiveLesson: LessonRecord = {
           steps: [
             {
               title: 'Write the generic Wiener solution',
-              body: 'The normal equations, as always. The work is in evaluating the cross-correlation for this desired signal.',
+              body: 'Start from the Wiener normal equations and evaluate $\\mathbf{r}_{xd}$ for the echo model.',
               latex:
                 '\\mathbf{h}_{opt} = \\mathbf{R}_x^{-1}\\mathbf{r}_{xd}, \\qquad \\mathbf{r}_{xd} = E\\{\\mathbf{x}(n)\\,d(n)\\}',
             },
             {
               title: 'Substitute the echo model',
-              body: 'With $d(n) = \\mathbf{c}^T\\mathbf{x}(n) + v(n)$ and $v(n)$ independent of $x(n)$, the cross-correlation is the echo path multiplied by the data matrix, and the inverse then undoes that product exactly.',
+              body: 'With $d(n) = \\mathbf{c}^T\\mathbf{x}(n) + v(n)$ and $v(n)$ independent of $x(n)$, the cross-correlation equals $\\mathbf{R}_x\\mathbf{c}$, so multiplying by $\\mathbf{R}_x^{-1}$ recovers $\\mathbf{c}$.',
               latex:
                 '\\mathbf{r}_{xd} = E\\{\\mathbf{x}(n)\\mathbf{x}^T(n)\\}\\,\\mathbf{c} = \\mathbf{R}_x\\mathbf{c} \\;\\Longrightarrow\\; \\mathbf{h}_{opt} = \\mathbf{c}, \\qquad \\xi_{\\min} = P_d - \\mathbf{r}_{xd}^T\\mathbf{h}_{opt} = P_v',
-              note: 'Identification in its purest form: the bottom of the bowl is the echo path, and the error left there is exactly the local audio, the signal you wanted to keep.',
+              note: 'In system identification, the optimal filter matches the echo path $\\mathbf{c}$ and the residual error equals the uncorrelated local speech $v(n)$.',
             },
           ],
           answer: {
             sentence:
-              'The best canceller copies the acoustic channel, $\\mathbf{h}_{opt} = \\mathbf{c}$, and the least error power is the power of the local audio, $P_v$: the echo is removed whole.',
+              'The optimal canceller matches the acoustic channel, $\\mathbf{h}_{opt} = \\mathbf{c}$, and the minimum error power equals the local audio power $P_v$, removing the echo completely.',
             latex:
               '\\mathbf{h}_{opt} = \\mathbf{c}, \\qquad \\xi_{\\min} = P_v',
           },
@@ -287,22 +287,22 @@ export const adaptiveLesson: LessonRecord = {
           after: ['a'],
           steps: [
             {
-              title: 'Write the excess as a quadratic form in the miss',
-              body: 'Any filter away from the bottom pays the curvature of the bowl on its distance from it, here $\\mathbf{h}_{opt} - \\mathbf{h}_r$, with $\\mathbf{h}_r = (\\mathbf{R}_x + \\alpha\\mathbf{I})^{-1}\\mathbf{r}_{xd}$ and $\\mathbf{r}_{xd} = \\mathbf{R}_x\\mathbf{c}$ from part a.',
+              title: 'Write the excess error as a quadratic form',
+              body: 'Any filter away from $\\mathbf{h}_{opt}$ incurs excess MSE $(\\mathbf{h}_{opt} - \\mathbf{h}_r)^T\\mathbf{R}_x(\\mathbf{h}_{opt} - \\mathbf{h}_r)$, where $\\mathbf{h}_r = (\\mathbf{R}_x + \\alpha\\mathbf{I})^{-1}\\mathbf{r}_{xd}$ and $\\mathbf{r}_{xd} = \\mathbf{R}_x\\mathbf{c}$ from part a.',
               latex:
                 '\\Delta\\xi = (\\mathbf{h}_{opt} - \\mathbf{h}_r)^T\\,\\mathbf{R}_x\\,(\\mathbf{h}_{opt} - \\mathbf{h}_r) = (\\mathbf{c} - \\mathbf{h}_r)^T\\,\\mathbf{R}_x\\,(\\mathbf{c} - \\mathbf{h}_r)',
             },
             {
               title: 'Diagonalize everything at once',
-              body: 'With $\\mathbf{R}_x = \\mathbf{U}\\boldsymbol{\\Lambda}\\mathbf{U}^T$ the regularized matrix is $\\mathbf{U}(\\boldsymbol{\\Lambda} + \\alpha\\mathbf{I})\\mathbf{U}^T$, diagonal in the same basis. So the miss splits by direction: each component of the echo path is shrunk by $\\lambda_i/(\\lambda_i + \\alpha)$.',
+              body: 'With $\\mathbf{R}_x = \\mathbf{U}\\boldsymbol{\\Lambda}\\mathbf{U}^T$, the regularized matrix is $\\mathbf{U}(\\boldsymbol{\\Lambda} + \\alpha\\mathbf{I})\\mathbf{U}^T$, diagonal in the same eigenbasis. The error decouples by axis, shrinking each component of $\\mathbf{c}$ by $\\lambda_i/(\\lambda_i + \\alpha)$.',
               latex:
                 '\\mathbf{c} - \\mathbf{h}_r = \\mathbf{U}\\left(\\mathbf{I} - (\\boldsymbol{\\Lambda} + \\alpha\\mathbf{I})^{-1}\\boldsymbol{\\Lambda}\\right)\\tilde{\\mathbf{c}} \\;\\Longrightarrow\\; \\Delta\\xi = \\sum_{i=1}^{Q} \\frac{\\alpha^2\\,\\lambda_i}{(\\lambda_i + \\alpha)^2}\\,\\tilde{c}_i^2',
-              note: 'The toll is heaviest where $\\lambda_i \\approx \\alpha$, and the directions with $\\lambda_i \\gg \\alpha$ hardly notice. In exchange, $\\hat{\\mathbf{R}}_x$ is always invertible.',
+              note: 'The penalty peaks where $\\lambda_i \\approx \\alpha$ and is negligible where $\\lambda_i \\gg \\alpha$, while guaranteeing that $\\hat{\\mathbf{R}}_x$ is invertible.',
             },
           ],
           answer: {
             sentence:
-              'Regularization moves the bottom of the bowl a little, and the bill comes itemized by axis: $\\alpha^2\\lambda_i/(\\lambda_i + \\alpha)^2$ times the energy of the echo path along that axis.',
+              'Regularization shifts the minimum away from $\\mathbf{c}$, adding excess error $\\alpha^2\\lambda_i/(\\lambda_i + \\alpha)^2\\,\\tilde{c}_i^2$ along each principal axis $i$.',
             latex:
               '\\Delta\\xi = \\sum_i \\frac{\\alpha^2 \\lambda_i}{(\\lambda_i + \\alpha)^2}\\,\\tilde{c}_i^2',
           },
@@ -317,15 +317,15 @@ export const adaptiveLesson: LessonRecord = {
           ],
           steps: [
             {
-              title: 'Step against the slope, with the matrix replaced',
-              body: 'The slope of the mean squared error is $\\nabla\\xi(\\mathbf{h}) = -2(\\mathbf{r}_{xd} - \\mathbf{R}_x\\mathbf{h})$. Put $\\hat{\\mathbf{R}}_x$ in the place of $\\mathbf{R}_x$, step against it, and let $\\mu$ absorb the factor 2, as the printed solution does.',
+              title: 'Step against the gradient with the regularized matrix',
+              body: 'The MSE gradient is $\\nabla\\xi(\\mathbf{h}) = -2(\\mathbf{r}_{xd} - \\mathbf{R}_x\\mathbf{h})$. Substituting $\\hat{\\mathbf{R}}_x$ for $\\mathbf{R}_x$ and absorbing the factor of 2 into $\\mu$ gives the regularized recursion.',
               latex:
                 '\\mathbf{h}_{k+1} = \\mathbf{h}_k + \\mu\\left(\\mathbf{r}_{xd} - \\hat{\\mathbf{R}}_x\\mathbf{h}_k\\right) = \\left((1 - \\mu\\alpha)\\mathbf{I} - \\mu\\mathbf{R}_x\\right)\\mathbf{h}_k + \\mu\\,\\mathbf{r}_{xd}',
             },
           ],
           answer: {
             sentence:
-              'The recursion of the first module, where the regularization shows as a leak $(1 - \\mu\\alpha)$ on the coefficients.',
+              'This is the steepest-descent recursion from A1 with an added leakage factor $(1 - \\mu\\alpha)$ on the weights.',
             latex:
               '\\mathbf{h}_{k+1} = ((1-\\mu\\alpha)\\mathbf{I} - \\mu\\mathbf{R}_x)\\,\\mathbf{h}_k + \\mu\\mathbf{r}_{xd}',
           },
@@ -338,22 +338,22 @@ export const adaptiveLesson: LessonRecord = {
           after: ['b', 'c'],
           steps: [
             {
-              title: 'Move the origin to the target, then turn to the axes',
-              body: 'Define $\\Delta\\mathbf{h} = \\mathbf{h} - \\mathbf{h}_r$ and use $\\mathbf{r}_{xd} = \\hat{\\mathbf{R}}_x\\mathbf{h}_r$: the recursion becomes a pure contraction of the miss. Turning with $\\mathbf{z} = \\mathbf{U}^T\\Delta\\mathbf{h}$ splits it by coordinate.',
+              title: 'Center at the regularized target and diagonalize',
+              body: 'Define $\\Delta\\mathbf{h} = \\mathbf{h} - \\mathbf{h}_r$ and substitute $\\mathbf{r}_{xd} = \\hat{\\mathbf{R}}_x\\mathbf{h}_r$. Rotating into the eigenbasis via $\\mathbf{z} = \\mathbf{U}^T\\Delta\\mathbf{h}$ decouples every coordinate.',
               latex:
                 '\\Delta\\mathbf{h}_{k+1} = (\\mathbf{I} - \\mu\\hat{\\mathbf{R}}_x)\\,\\Delta\\mathbf{h}_k \\;\\Longrightarrow\\; \\mathbf{z}_{k+1} = \\left((1-\\mu\\alpha)\\mathbf{I} - \\mu\\boldsymbol{\\Lambda}\\right)\\mathbf{z}_k',
             },
             {
               title: 'Bound every coordinate',
-              body: 'Each coordinate is multiplied by $1 - \\mu(\\alpha + \\lambda_i)$ at every iteration. It goes to zero, and with it $\\mathbf{h}_k$ goes to $\\mathbf{h}_r$, when every factor is smaller than one in size. The steepest axis decides.',
+              body: 'Each coordinate scales by $1 - \\mu(\\alpha + \\lambda_i)$ per iteration, so $\\mathbf{h}_k \\to \\mathbf{h}_r$ if and only if every factor has magnitude below 1, which is governed by the largest eigenvalue $\\lambda_{\\max} + \\alpha$.',
               latex:
                 '\\left|1 - \\mu(\\alpha + \\lambda_i)\\right| < 1 \\;\\; \\forall i \\;\\Longrightarrow\\; 0 < \\mu < \\frac{2}{\\lambda_{\\max} + \\alpha}',
-              note: 'The gain the exam is after: the ratio between the two extreme factors improves from $\\lambda_{\\max}/\\lambda_{\\min}$ to $(\\alpha + \\lambda_{\\max})/(\\alpha + \\lambda_{\\min})$. Regularization rounds the bowl, so correlated speech no longer cripples the descent. That is the reason to accept the $\\Delta\\xi$ of part b.',
+              note: 'Regularization reduces the eigenvalue spread from $\\lambda_{\\max}/\\lambda_{\\min}$ to $(\\alpha + \\lambda_{\\max})/(\\alpha + \\lambda_{\\min})$, speeding up descent on correlated speech in exchange for the excess error $\\Delta\\xi$ from part b.',
             },
           ],
           answer: {
             sentence:
-              'The descent converges to the regularized bottom for $\\mu < 2/(\\lambda_{\\max} + \\alpha)$, and the spread of the eigenvalues, which is what made speech hard, is smaller.',
+              'Steepest descent converges to $\\mathbf{h}_r$ for $0 < \\mu < 2/(\\lambda_{\\max} + \\alpha)$, with a smaller eigenvalue spread than the unregularized bowl.',
             latex: '0 < \\mu < \\frac{2}{\\lambda_{\\max} + \\alpha}',
           },
         },
@@ -362,8 +362,8 @@ export const adaptiveLesson: LessonRecord = {
     {
       id: 'wp-two-mics-lms',
       source: 'Final, June 19 2026, Ex. 2, parts e–g (of a–g)',
-      title: 'LMS keeps the canceller honest, and charges for it',
-      why: 'What the second module measures, computed by hand on the simplest filter there is: one coefficient. You get the LMS update from the general rule, the variance of the gain $\\sigma_h^2 = \\mu/2$ from the covariance formula, and an output SNR that reads $2/\\mu$. The step size is the price of the noise floor.',
+      title: 'LMS on the two-microphone canceller',
+      why: 'This continuation of the Wiener canceller computes the A2 trade-off by hand for one coefficient: derive the LMS update, find the steady-state weight variance $\\sigma_h^2 = \\mu/2$, and obtain the output SNR $2/\\mu$.',
       statement: [
         {
           kind: 'text',
@@ -394,14 +394,14 @@ export const adaptiveLesson: LessonRecord = {
           ],
           steps: [
             {
-              title: 'Recall what LMS multiplies',
-              body: 'The LMS update is always the error signal times the input of the filter. Here the error is the output of the canceller, $z(n)$, and the input of the filter is the reference $y(n)$. With $\\alpha = 0$, $y(n) = w(n)$.',
+              title: 'Write the scalar LMS update term',
+              body: 'The LMS update multiplies the error signal by the filter input. Here the error is the canceller output $z(n)$ and the filter input is the reference $y(n)$, which equals $w(n)$ when $\\alpha = 0$.',
               latex: 'c(n) = z(n)\\,y(n) = z(n)\\,w(n)',
             },
           ],
           answer: {
             sentence:
-              'The slope read from one sample: the error times the input, with no expectation anywhere. That is all of LMS.',
+              'The instantaneous LMS update replaces the expected gradient with the single-sample product $z(n)\\,w(n)$.',
             latex: 'c(n) = z(n)\\,w(n)',
           },
         },
@@ -414,20 +414,20 @@ export const adaptiveLesson: LessonRecord = {
           ],
           steps: [
             {
-              title: 'Write the covariance of the coefficients in steady state',
-              body: 'In steady state the covariance of the LMS coefficients is proportional to the step size and to the minimum Wiener error.',
+              title: 'Write the steady-state coefficient covariance',
+              body: 'In steady state, the covariance of the LMS weights is proportional to the step size $\\mu$ and the minimum Wiener error $\\xi_{\\min}$.',
               latex:
                 '\\mathbf{C}_h = \\frac{\\mu}{2}\\,\\xi_{\\min}\\,\\mathbf{I}',
             },
             {
               title: 'Evaluate the minimum error of this problem',
-              body: 'With $\\alpha = 0$ the output power is $P_z = 1 + (1-h)^2$, least at $h = 1$, where $\\xi_{\\min} = P_z^{\\min} = 1$: the music that is left. With one coefficient the matrix is a number.',
+              body: 'With $\\alpha = 0$, the output power is $P_z = 1 + (1-h)^2$, minimized at $h = 1$ with $\\xi_{\\min} = P_z^{\\min} = 1$ (the unit-power music). For a single tap, the covariance reduces to the scalar variance $\\sigma_h^2$.',
               latex: '\\sigma_h^2 = \\frac{\\mu}{2}',
             },
           ],
           answer: {
             sentence:
-              'The gain never rests: it moves around 1 with variance $\\mu/2$, stirred by the very music it is protecting.',
+              'In steady state, $h(n)$ fluctuates around $1$ with variance $\\sigma_h^2 = \\mu/2$, driven by the uncorrelated music $s(n)$ remaining in the error $z(n)$.',
             latex: '\\sigma_h^2 = \\frac{\\mu}{2}',
           },
         },
@@ -441,26 +441,26 @@ export const adaptiveLesson: LessonRecord = {
           after: ['f'],
           steps: [
             {
-              title: 'See what the moving gain lets through',
-              body: 'Substituting $x(n) = s(n) + w(n)$ leaves the music plus a residue of jackhammer, scaled by how far the gain is from 1.',
+              title: 'Separate music and residual noise',
+              body: 'Substituting $x(n) = s(n) + w(n)$ leaves the music plus a residual jackhammer term scaled by the weight error $1 - h(n)$.',
               latex: 'z(n) = s(n) + (1 - h(n))\\,w(n)',
             },
             {
-              title: 'Compute the power of the noise term',
-              body: 'Because $h(n)$ and $w(n)$ are independent, the expectation splits. The first factor is the variance of the coefficient and the second is 1.',
+              title: 'Compute the residual noise power',
+              body: 'Because $h(n)$ and $w(n)$ are independent, the expectation factors into the weight variance $\\sigma_h^2$ times $E\\{w^2(n)\\} = 1$.',
               latex:
                 'P_{noise} = E\\{(1 - h(n))^2\\}\\,E\\{w^2(n)\\} = \\sigma_h^2 = \\frac{\\mu}{2}',
             },
             {
-              title: 'Take the ratio',
-              body: 'The music has power 1, so the SNR is one over the variance of the gain.',
+              title: 'Take the power ratio',
+              body: 'Since the music has unit power, the output SNR equals $1/\\sigma_h^2$.',
               latex:
                 'SNR_z = \\frac{P_s}{P_{noise}} = \\frac{1}{\\sigma_h^2} = \\frac{2}{\\mu}',
             },
           ],
           answer: {
             sentence:
-              'A fixed Wiener gain gave an unlimited SNR at $\\alpha = 0$, and LMS delivers $2/\\mu$. The step size trades how fast the gain can follow against how much jackhammer comes back.',
+              'Whereas the fixed Wiener gain achieves infinite SNR at $\\alpha = 0$, LMS yields $SNR_z = 2/\\mu$, trading convergence speed against residual jackhammer noise.',
             latex: 'SNR_z = \\frac{2}{\\mu}',
           },
         },
@@ -469,8 +469,9 @@ export const adaptiveLesson: LessonRecord = {
     {
       id: 'wp-ale-lms',
       source: 'Final, January 7 2026, Ex. 2, parts h–k (of a–k)',
-      title: 'The adaptive line enhancer: step size, patience, misadjustment',
-      why: 'Every quantity of the first two modules asked in one chain, on the tone in noise of Topic 1: the stability bound from $\\lambda_{\\max}$, the time to converge from $\\lambda_{\\min}$, the misadjustment from the trace, and at the end a single SNDR in which $Q$ and $\\alpha$ pull against each other.',
+      title:
+        'The adaptive line enhancer: step size, convergence, misadjustment',
+      why: 'This continuation combines A1 and A2 on the tone-plus-noise model: compute the stability bound from $\\lambda_{\\max}$, the convergence time from $\\lambda_{\\min}$, the misadjustment from $\\operatorname{tr}(\\mathbf{R}_x)$, and the resulting SNDR trading filter length $Q$ against step fraction $\\alpha$.',
       statement: [
         {
           kind: 'text',
@@ -503,15 +504,15 @@ export const adaptiveLesson: LessonRecord = {
           steps: [
             {
               title: 'Find the largest eigenvalue',
-              body: 'The tone part has rank one and puts all its energy, $Q|A_0|^2$, along the direction of the tone, on top of the noise floor $\\sigma^2$. Every other direction stays at the floor. Convergence in the mean asks the step to respect the steepest curvature.',
+              body: 'The rank-one tone term places all of its energy $Q|A_0|^2$ along $\\mathbf{s}^*$ on top of the noise floor $\\sigma^2$, while every orthogonal direction has eigenvalue $\\sigma^2$. Convergence in the mean requires $\\mu < 2/\\lambda_{\\max}$.',
               latex:
                 '\\lambda_{\\max} = Q|A_0|^2 + \\sigma^2 \\;\\Longrightarrow\\; \\mu_{\\max} = \\frac{2}{\\lambda_{\\max}} = \\frac{2}{Q|A_0|^2 + \\sigma^2}',
-              note: 'The printed solution also gives the safer variant that divides by the total input power: $\\mu_{\\max} = 2/\\operatorname{tr}(\\mathbf{R}_x) = 2/(Q(|A_0|^2 + \\sigma^2))$.',
+              note: 'The printed solution also notes the tighter trace bound $\\mu_{\\max} = 2/\\operatorname{tr}(\\mathbf{R}_x) = 2/(Q(|A_0|^2 + \\sigma^2))$.',
             },
           ],
           answer: {
             sentence:
-              'The steepest axis of the bowl, the direction of the tone with eigenvalue $Q|A_0|^2 + \\sigma^2$, sets the limit.',
+              'The largest eigenvalue lies along the tone direction, $\\lambda_{\\max} = Q|A_0|^2 + \\sigma^2$, setting $\\mu_{\\max} = 2/(Q|A_0|^2 + \\sigma^2)$.',
             latex: '\\mu_{\\max} = \\frac{2}{Q|A_0|^2 + \\sigma^2}',
           },
         },
@@ -526,21 +527,21 @@ export const adaptiveLesson: LessonRecord = {
           steps: [
             {
               title: 'Follow the slowest axis',
-              body: 'Along each axis the error decays geometrically, with ratio $1 - \\mu\\lambda_i$. The flattest axis, the noise floor $\\lambda_{\\min} = \\sigma^2$, is the last to arrive, so it decides when the filter has converged.',
+              body: 'Each principal component decays geometrically by $1 - \\mu\\lambda_i$ per step. The smallest eigenvalue $\\lambda_{\\min} = \\sigma^2$ decays slowest and sets the overall convergence time.',
               latex:
                 '(1 - \\mu\\lambda_{\\min})^{N_{ite}} = \\epsilon \\;\\Longrightarrow\\; N_{ite} = \\frac{\\ln\\epsilon}{\\ln\\!\\left(1 - \\frac{2\\alpha\\sigma^2}{Q|A_0|^2 + \\sigma^2}\\right)}',
             },
             {
               title: 'Approximate for a small step',
-              body: 'For $\\alpha \\ll 1$ use $\\ln(1 - u) \\approx -u$, and divide through by $\\sigma^2$ to bring out the SNR.',
+              body: 'For $\\alpha \\ll 1$, apply $\\ln(1 - u) \\approx -u$ and divide numerator and denominator by $\\sigma^2$ to write the result in terms of $SNR$.',
               latex:
                 'N_{ite} \\approx -\\frac{(1 + Q\\,SNR)\\,\\ln\\epsilon}{2\\alpha}',
-              note: '$\\ln\\epsilon < 0$, so $N_{ite}$ is positive. It grows with the spread of the eigenvalues, $1 + Q\\,SNR$: the crawl along the valley of the first module, in a formula.',
+              note: 'Because $\\ln\\epsilon < 0$, $N_{ite}$ is positive and scales with the eigenvalue spread $1 + Q\\,SNR$, matching the slow shallow-axis decay from A1.',
             },
           ],
           answer: {
             sentence:
-              'The wait grows with the spread of the eigenvalues and shrinks with the step: a stronger tone, a larger $Q\\,SNR$, stretches the bowl and slows the quiet axis.',
+              'Convergence time grows with the eigenvalue spread $1 + Q\\,SNR$ and decreases with $\\alpha$: a stronger tone or longer filter stretches the bowl and slows the quiet axis.',
             latex:
               'N_{ite} \\approx -\\frac{(1 + Q\\,SNR)\\ln\\epsilon}{2\\alpha}',
           },
@@ -558,20 +559,20 @@ export const adaptiveLesson: LessonRecord = {
           steps: [
             {
               title: 'Turn the quadratic form into a trace',
-              body: 'The distortion is the coefficient error seen through the input correlation. Independence and the circularity of the trace turn it into the trace of $\\mathbf{R}_x$ times the covariance of the coefficients.',
+              body: 'Using independence between $\\mathbf{x}(n)$ and $\\tilde{\\mathbf{h}}$ together with the cyclic property of the trace writes the excess output power as $\\operatorname{tr}(\\mathbf{R}_x\\mathbf{C}_h)$.',
               latex:
                 '\\Delta\\xi = E\\{\\tilde{\\mathbf{h}}^H\\mathbf{R}_x\\tilde{\\mathbf{h}}\\} = \\operatorname{tr}\\!\\left(\\mathbf{R}_x\\,E\\{\\tilde{\\mathbf{h}}\\tilde{\\mathbf{h}}^H\\}\\right) = \\operatorname{tr}(\\mathbf{R}_x\\mathbf{C}_h)',
             },
             {
               title: 'Insert the LMS covariance and the trace bound',
-              body: 'With $\\mathbf{C}_h = \\frac{\\mu}{2}\\xi_{\\min}\\mathbf{I} = \\frac{\\alpha\\mu_{\\max}}{2}\\sigma^2\\mathbf{I}$ and $\\mu_{\\max} = 2/\\operatorname{tr}(\\mathbf{R}_x)$, the trace cancels. The printed solution uses the trace variant of the bound of part h here.',
+              body: 'Substituting $\\mathbf{C}_h = \\frac{\\mu}{2}\\xi_{\\min}\\mathbf{I} = \\frac{\\alpha\\mu_{\\max}}{2}\\sigma^2\\mathbf{I}$ together with the trace bound $\\mu_{\\max} = 2/\\operatorname{tr}(\\mathbf{R}_x)$ from part h cancels $\\operatorname{tr}(\\mathbf{R}_x)$.',
               latex:
                 '\\Delta\\xi = \\frac{\\alpha\\mu_{\\max}}{2}\\,\\sigma^2\\operatorname{tr}(\\mathbf{R}_x) = \\frac{\\alpha}{\\operatorname{tr}(\\mathbf{R}_x)}\\,\\sigma^2\\operatorname{tr}(\\mathbf{R}_x) = \\alpha\\,\\sigma^2',
             },
           ],
           answer: {
             sentence:
-              'A clean toll: the noise of the misadjustment is $\\alpha$ times the noise floor, whatever $Q$ is.',
+              'With $\\mu = \\alpha\\,\\mu_{\\max}$ and $\\mu_{\\max} = 2/\\operatorname{tr}(\\mathbf{R}_x)$, the excess output power simplifies to $\\Delta\\xi = \\alpha\\,\\sigma^2$, independent of $Q$.',
             latex: '\\Delta\\xi = \\alpha\\,\\sigma^2',
           },
         },
@@ -587,19 +588,19 @@ export const adaptiveLesson: LessonRecord = {
           after: ['j'],
           steps: [
             {
-              title: 'Put the three powers together',
-              body: 'With the simplified $\\mathbf{h}_{opt} \\approx \\frac{1}{Q}e^{-j2\\pi f_0}\\mathbf{s}^*$ the tone passes whole, the noise is divided by $Q$, and the distortion is the toll of part j.',
+              title: 'Combine signal, noise, and excess distortion',
+              body: 'With $\\mathbf{h}_{opt} \\approx \\frac{1}{Q}e^{-j2\\pi f_0}\\mathbf{s}^*$, the tone passes with power $|A_0|^2$, the white noise power drops to $\\sigma^2/Q$, and the excess distortion is $\\alpha\\sigma^2$ from part j.',
               latex:
                 'P_{t_{out}} = |A_0|^2, \\qquad P_{w_{out}} = \\frac{\\sigma^2}{Q}, \\qquad SNDR = \\frac{|A_0|^2}{\\frac{\\sigma^2}{Q} + \\alpha\\sigma^2} = \\frac{Q\\,SNR}{1 + \\alpha Q}',
             },
             {
-              title: 'Read the two dials',
-              body: 'A larger $Q$ raises the SNR at the input of the detector, and $P_d$ with it, but it multiplies the misadjustment term $\\alpha Q$: beyond $Q \\sim 1/\\alpha$ the gain flattens. A smaller $\\alpha$ cleans the distortion and, by part i, lengthens $N_{ite}$, so the decisions come later.',
+              title: 'Trade-off between Q and α',
+              body: 'Increasing $Q$ raises the detector input SNDR and $P_d$ until $\\alpha Q$ dominates the denominator near $Q \\sim 1/\\alpha$, where the gain saturates at $SNR/\\alpha$. Lowering $\\alpha$ reduces misadjustment while increasing the convergence time $N_{ite}$ from part i.',
             },
           ],
           answer: {
             sentence:
-              'The Wiener gain of $Q$ lasts only until the misadjustment term $\\alpha Q$ catches up. $Q$ and $\\alpha$ are chosen together, trading detection gain, distortion and the time to converge.',
+              'The SNDR grows with $Q$ only up to $Q \\sim 1/\\alpha$, where misadjustment saturates it at $SNR/\\alpha$. Choosing $Q$ and $\\alpha$ jointly balances detection gain, excess distortion, and convergence time.',
             latex: 'SNDR = \\frac{Q\\,SNR}{1 + \\alpha Q}',
           },
         },

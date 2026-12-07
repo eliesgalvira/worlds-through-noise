@@ -73,7 +73,7 @@ export const currentCourse: CourseRecord = {
     start: 'Start with random processes',
     toIndex: 'See the five topics',
     unifyingSentence:
-      'The five topics follow the questions in order, from describing the random source and deciding what is present to estimating unknown parameters and building filters that adapt.',
+      'The five topics proceed in order: model the random source, decide what is present, estimate unknown parameters, design an optimal filter, and adapt as conditions change.',
     workbookNote:
       'Each topic begins with interactive figures and ends with worked exam problems revealed one step at a time.',
   },

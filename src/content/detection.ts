@@ -59,8 +59,8 @@ export const detectionLesson: LessonRecord = {
       id: 'D2',
       title: 'The false-alarm budget',
       question:
-        'Neyman-Pearson says “fix $P_{FA}$, maximize $P_D$.” What is actually being spent?',
-      trap: 'Setting a threshold so that $P_{FA} \\leq \\alpha$ yields a formula with the inverse tail function $Q^{-1}(\\alpha)$, which can feel opaque if read purely as symbols. Here $\\alpha$ is the allowed false-alarm rate and $Q(u)$ is the area of a standard Gaussian tail to the right of $u$, so $Q^{-1}(\\alpha)$ simply counts how many standard deviations out the tail shrinks to area $\\alpha$.',
+        'Neyman-Pearson says “fix $P_{FA}$, maximize $P_D$.” What is being spent?',
+      trap: 'Setting a threshold so that $P_{FA} \\leq \\alpha$ yields a formula with the inverse tail function $Q^{-1}(\\alpha)$, which looks abstract as a symbol alone. Here $\\alpha$ is the allowed false-alarm rate and $Q(u)$ is the area of a standard Gaussian tail to the right of $u$, so $Q^{-1}(\\alpha)$ counts how many standard deviations out the tail shrinks to area $\\alpha$.',
       object:
         'On the left plot, the blue noise curve holds a fixed reservoir of probability, and the hatched red area beyond the dashed threshold is the fraction $\\alpha$ you are allowed to spill as false alarms. The green area beyond that same threshold under the amber signal curve is your detection rate $P_D$, plotted as one rose point on the ROC curve to the right.',
       payoff:
@@ -110,7 +110,7 @@ export const detectionLesson: LessonRecord = {
       title: 'Whiten, then match',
       question:
         'A known pulse hides in noise that is louder in some directions than in others. Which way should the detector listen?',
-      trap: 'For a known pulse $\\mathbf{p}$ scaled by amplitude $A$ in colored noise with covariance $\\mathbf{C}_w$, the optimal detector inserts $\\mathbf{C}_w^{-1}$ between the pulse and the data. Treating that inverse matrix as a black box hides why simply correlating the data with the pulse $\\mathbf{p}$ fails when noise is louder along some directions than others.',
+      trap: 'For a known pulse $\\mathbf{p}$ scaled by amplitude $A$ in colored noise with covariance $\\mathbf{C}_w$, the optimal detector inserts $\\mathbf{C}_w^{-1}$ between the pulse and the data. Treating that inverse matrix as a black box hides why correlating the data directly with the pulse $\\mathbf{p}$ fails when noise is louder along some directions than others.',
       object:
         'On the left plane, each blue dot is a noise-only trial and each amber dot adds the pulse $A\\mathbf{p}$, forming two tilted clouds when the noise is colored. Your rose detector line projects every dot onto itself, casting the two score piles on the right, and the faint cross-lines space one noise width apart so the amber shadow measures the separation directly.',
       payoff:
@@ -246,7 +246,7 @@ export const detectionLesson: LessonRecord = {
       id: 'wp-anemia',
       source: 'Midterm, April 7 2025, Ex. 1',
       title: 'The anemia screen: a threshold that points the other way',
-      why: 'The gentlest complete NP problem in the recent bank, and it carries the D1 trap word for word: the sick population has the lower mean, so every inequality flips. Parts f to h then run the D5 move on the same data: a prior of $p = 0.1$ drags the threshold, and you read NP and MAP as two points on one ROC.',
+      why: 'This complete Neyman-Pearson problem turns on the sign flip from D1: the anemic group has the lower mean, so every inequality reverses. Parts f to h then apply D5 to the same data, adding a prior of $p = 0.1$ to shift the threshold and locating both NP and MAP on one ROC curve.',
       statement: [
         {
           kind: 'text',
@@ -264,14 +264,14 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Stack N independent Gaussians around each mean',
-              body: 'Same variance under both hypotheses. Only the center moves. Independence multiplies the sample densities into one exponent of a squared norm.',
+              body: 'Both hypotheses share the variance $\\sigma^2$ and differ only in mean. Independence multiplies the $N$ sample densities into a single squared norm in the exponent.',
               latex:
                 'f(\\mathbf{x}\\mid\\mathcal{H}_i) = \\frac{1}{(2\\pi\\sigma^2)^{N/2}} \\exp\\!\\left(-\\frac{1}{2\\sigma^2}\\,\\|\\mathbf{x} - m_i\\mathbf{1}\\|^2\\right), \\qquad i = 0, 1',
             },
           ],
           answer: {
             sentence:
-              'Two identical Gaussian clouds centred at $m_0\\mathbf{1}$ and $m_1\\mathbf{1}$, the elementary mean-shift setup of D1.',
+              'Two identical Gaussian clouds centered at $m_0\\mathbf{1}$ and $m_1\\mathbf{1}$, matching the mean-shift model of D1.',
             latex:
               'f(\\mathbf{x}\\mid\\mathcal{H}_i) = \\frac{1}{(2\\pi\\sigma^2)^{N/2}} \\exp\\!\\left(-\\frac{1}{2\\sigma^2}\\,\\|\\mathbf{x} - m_i\\mathbf{1}\\|^2\\right)',
           },
@@ -285,20 +285,20 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Cancel the quadratic terms in the log-ratio',
-              body: 'The $\\|\\mathbf{x}\\|^2$ terms cancel and the data survive only through $(m_1 - m_0)\\,\\mathbf{1}^T\\mathbf{x}$.',
+              body: 'The $\\|\\mathbf{x}\\|^2$ terms cancel, leaving the observations only through $(m_1 - m_0)\\,\\mathbf{1}^T\\mathbf{x}$.',
               latex:
                 '\\ln\\frac{f(\\mathbf{x}\\mid\\mathcal{H}_1)}{f(\\mathbf{x}\\mid\\mathcal{H}_0)} > \\ln\\gamma \\;\\Longleftrightarrow\\; (m_1 - m_0)\\,\\mathbf{1}^T\\mathbf{x} > \\gamma_1',
             },
             {
               title: 'Divide by a negative number and flip',
-              body: 'Here is the trap: $m_1 - m_0 < 0$, so isolating the statistic reverses the inequality. Low ferritin is evidence of anemia, so you decide $\\mathcal{H}_1$ for small sums.',
+              body: 'Because $m_1 - m_0 < 0$, dividing both sides by $m_1 - m_0$ reverses the inequality. Low ferritin indicates anemia, so the rule decides $\\mathcal{H}_1$ for small sums.',
               latex:
                 'y = \\mathbf{1}^T\\mathbf{x} = \\sum_{n=1}^{N} x_n \\;<\\; \\gamma_y \\;\\Longrightarrow\\; \\hat{\\mathcal{H}}_1',
             },
           ],
           answer: {
             sentence:
-              'The sufficient statistic is the plain sum, but the decision region for $\\mathcal{H}_1$ lies below the threshold. The direction comes from the geometry, not from habit.',
+              'The sufficient statistic is the sum of readings, with the $\\mathcal{H}_1$ decision region below the threshold because $m_1 < m_0$.',
             latex:
               'y = \\mathbf{1}^T\\mathbf{x} < \\gamma_y \\Rightarrow \\hat{\\mathcal{H}}_1',
           },
@@ -312,14 +312,14 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Sum N independent Gaussians',
-              body: 'Means add to $N m_i$ and variances add to $N\\sigma^2$. On the axis of $y$ the $\\mathcal{H}_1$ bell sits to the left of the $\\mathcal{H}_0$ bell. The region $y < \\gamma_y$ decides anemia and $y > \\gamma_y$ decides healthy.',
+              body: 'Means add to $N m_i$ and variances add to $N\\sigma^2$. On the axis of $y$, the $\\mathcal{H}_1$ curve lies to the left of the $\\mathcal{H}_0$ curve, so $y < \\gamma_y$ decides anemia and $y > \\gamma_y$ decides healthy.',
               latex:
                 'y\\mid\\mathcal{H}_0 \\sim N(N m_0,\\, N\\sigma^2), \\qquad y\\mid\\mathcal{H}_1 \\sim N(N m_1,\\, N\\sigma^2)',
             },
           ],
           answer: {
             sentence:
-              'The picture of D1 with the piles the right way round: sick on the left.',
+              'Both distributions are Gaussian with variance $N\\sigma^2$, with the anemic curve centered to the left of the healthy one.',
             latex:
               'y\\mid\\mathcal{H}_0 \\sim N(N m_0,\\, N\\sigma^2), \\qquad y\\mid\\mathcal{H}_1 \\sim N(N m_1,\\, N\\sigma^2)',
           },
@@ -333,14 +333,14 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Write the false alarm as a left tail',
-              body: 'Because $\\mathcal{H}_1$ lives below the threshold, the false alarm is the lower tail of the $\\mathcal{H}_0$ bell, not the usual upper one. Standardize and solve.',
+              body: 'Because the $\\mathcal{H}_1$ region lies below $\\gamma_y$, a false alarm is the lower tail of the $\\mathcal{H}_0$ distribution. Standardizing and solving for $\\gamma_y$ gives the threshold.',
               latex:
                 'P_{FA} = \\Pr(y < \\gamma_y \\mid \\mathcal{H}_0) = Q\\!\\left(\\frac{N m_0 - \\gamma_y}{\\sqrt{N}\\sigma}\\right) = \\alpha \\;\\Longrightarrow\\; \\gamma_y^{NP} = N m_0 - \\sqrt{N}\\,\\sigma\\, Q^{-1}(\\alpha)',
             },
           ],
           answer: {
             sentence:
-              'The threshold sits $Q^{-1}(\\alpha)$ deviations below the healthy centre: the budget move of D2, mirrored.',
+              'The threshold sits $Q^{-1}(\\alpha)$ standard deviations below the healthy mean $N m_0$, mirroring the upper-tail budget rule of D2.',
             latex:
               '\\gamma_y^{NP} = N m_0 - \\sqrt{N}\\sigma\\,Q^{-1}(\\alpha)',
           },
@@ -353,19 +353,19 @@ export const detectionLesson: LessonRecord = {
           after: ['c', 'd'],
           steps: [
             {
-              title: 'Same tail, other bell',
+              title: 'Evaluate the same left tail under H₁',
               body: 'Standardize the left tail under $\\mathcal{H}_1$ and substitute the threshold from part (d). The separation enters as $\\sqrt{N}d/\\sigma$.',
               latex:
                 'P_D = \\Pr(y < \\gamma_y^{NP} \\mid \\mathcal{H}_1) = Q\\!\\left(Q^{-1}(\\alpha) - \\frac{\\sqrt{N}\\,d}{\\sigma}\\right)',
             },
             {
-              title: 'Read the knob',
-              body: 'Growing $d$ makes the argument of $Q$ more negative, so $P_D$ climbs toward 1. So does growing $N$, at the square-root rate the second step of D1 shows.',
+              title: 'Effect of separation and sample size',
+              body: 'Increasing $d$ makes the argument of $Q$ more negative, so $P_D$ climbs toward 1. Increasing $N$ has the same effect at rate $\\sqrt{N}$, matching the second step of D1.',
             },
           ],
           answer: {
             sentence:
-              'The same ROC law as every mean-shift problem, with deflection $\\sqrt{N}d/\\sigma$: separation and days averaged are the only two knobs.',
+              'The detection probability follows the standard mean-shift ROC with deflection $\\sqrt{N}d/\\sigma$, increasing with both the mean separation $d$ and the number of days $N$.',
             latex:
               'P_D = Q\\!\\left(Q^{-1}(\\alpha) - \\tfrac{\\sqrt{N} d}{\\sigma}\\right)',
           },
@@ -379,21 +379,21 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Weigh the likelihoods by the priors',
-              body: 'MAP compares $p\\,f(\\mathbf{x}\\mid\\mathcal{H}_1)$ against $(1-p)\\,f(\\mathbf{x}\\mid\\mathcal{H}_0)$. It is the same likelihood ratio as in NP, with the threshold set by the prior odds instead of by a budget.',
+              body: 'MAP compares $p\\,f(\\mathbf{x}\\mid\\mathcal{H}_1)$ against $(1-p)\\,f(\\mathbf{x}\\mid\\mathcal{H}_0)$. It uses the same likelihood ratio as NP, with the threshold set by the prior odds instead of a false-alarm budget.',
               latex:
                 'p \\, f(\\mathbf{x}\\mid\\mathcal{H}_1) \\;\\underset{\\hat{\\mathcal{H}}_0}{\\overset{\\hat{\\mathcal{H}}_1}{\\gtrless}}\\; (1-p)\\, f(\\mathbf{x}\\mid\\mathcal{H}_0)',
             },
             {
               title: 'Solve for the threshold on y',
-              body: 'Taking logs and isolating $y$ (remembering the flip) puts the threshold at the midpoint of the two means, shifted by a prior-odds term scaled by $\\sigma^2/d$.',
+              body: 'Taking logs and isolating $y$ (keeping the sign flip) puts the threshold at the midpoint of the two means, shifted by a prior-odds term scaled by $\\sigma^2/d$.',
               latex:
                 '\\gamma_y^{MAP} = \\frac{\\sigma^2}{d}\\ln\\frac{p}{1-p} + \\frac{N(m_1 + m_0)}{2}',
-              note: 'With $p = 0.1$ the log is negative: a rare disease pushes the threshold down, which demands stronger evidence before calling anemia.',
+              note: 'With $p = 0.1$ the log is negative: a rare condition lowers the threshold, requiring stronger evidence before calling anemia.',
             },
           ],
           answer: {
             sentence:
-              'Midpoint plus a prior-odds correction: the D5 thumb on the scale, computed.',
+              'The MAP threshold shifts the midpoint of the two means by $\\frac{\\sigma^2}{d}\\ln\\frac{p}{1-p}$ to account for the prior odds.',
             latex:
               '\\gamma_y^{MAP} = \\tfrac{\\sigma^2}{d}\\ln\\tfrac{p}{1-p} + \\tfrac{N(m_1+m_0)}{2}',
           },
@@ -406,13 +406,13 @@ export const detectionLesson: LessonRecord = {
           after: ['d', 'f'],
           steps: [
             {
-              title: 'Use what each criterion pins down',
-              body: 'The NP point is the one that sits at exactly $P_{FA} = \\alpha = 0.05$, because that is what its threshold was built to do: the △. The MAP point must at least lie on the ROC curve, since it uses the same statistic with a different threshold: the +. The o lies off the curve, so no threshold on $y$ can ever produce it.',
+              title: 'Match each criterion to its point',
+              body: 'The NP point sits at $P_{FA} = \\alpha = 0.05$ by construction, which identifies △. The MAP detector uses the same test statistic $y$ with a different threshold, so it must lie on the same ROC curve, identifying +. The point o lies off the curve and cannot be reached by any threshold on $y$.',
             },
           ],
           answer: {
             sentence:
-              'NP is the point at the budgeted $P_{FA}$. MAP is elsewhere on the same curve. A point off the curve cannot be reached: the ROC is the whole menu, as D2 shows.',
+              'The NP detector sits at the budgeted $P_{FA} = 0.05$ ($\\triangle$), while the MAP detector is another operating point on the same ROC curve ($+$). The off-curve point ($\\circ$) cannot be achieved by thresholding $y$.',
             latex: '\\text{NP: } \\triangle, \\qquad \\text{MAP: } +',
           },
         },
@@ -426,13 +426,13 @@ export const detectionLesson: LessonRecord = {
             {
               title:
                 'Note which way both probabilities move with the threshold',
-              body: 'The decision region for $\\mathcal{H}_1$ is $y < \\gamma_y$, so raising the threshold enlarges it: both $P_D$ and $P_{FA}$ increase with $\\gamma_y$. The figure shows the NP point above and to the right of the MAP point ($P_D^{NP} > P_D^{MAP}$, $P_{FA}^{NP} > P_{FA}^{MAP}$), so its threshold is the larger one.',
+              body: 'The decision region for $\\mathcal{H}_1$ is $y < \\gamma_y$, so raising the threshold enlarges it: both $P_D$ and $P_{FA}$ increase with $\\gamma_y$. The figure shows the NP point above and to the right of the MAP point ($P_D^{NP} > P_D^{MAP}$, $P_{FA}^{NP} > P_{FA}^{MAP}$), so its threshold is larger.',
               latex: '\\gamma_y^{NP} > \\gamma_y^{MAP}',
             },
           ],
           answer: {
             sentence:
-              'The prior of a rare disease made MAP the stricter detector: a lower threshold and fewer positive calls, true and false.',
+              'The low prior probability makes MAP stricter than NP, with a lower threshold and fewer positive calls.',
             latex: '\\gamma_y^{NP} > \\gamma_y^{MAP}',
           },
         },
@@ -442,7 +442,7 @@ export const detectionLesson: LessonRecord = {
       id: 'wp-codewords',
       source: 'Midterm, Oct 30 2025, Ex. 1 (60 %)',
       title: 'Codewords in colored noise',
-      why: 'One problem that runs the whole topic in order: Neyman–Pearson (D1 and D2), the whitening metric $\\mathbf{C}^{-1}$ (D3), and then the eigen-design move from the terrain of Topic 1. The last two parts are where the exam separates students.',
+      why: 'This problem connects Neyman-Pearson detection (D1, D2), the whitening metric $\\mathbf{C}^{-1}$ (D3), and constrained eigenvector design (P3).',
       statement: [
         {
           kind: 'text',
@@ -468,26 +468,26 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Write both likelihoods',
-              body: 'Same colored covariance $\\mathbf{C}$ under both hypotheses. Only the mean moves.',
+              body: 'Both hypotheses share the colored covariance $\\mathbf{C}$ and differ only in mean.',
               latex:
                 'f(\\mathbf{x}\\mid\\mathcal{H}_i) = \\frac{1}{\\sqrt{(2\\pi)^N \\det \\mathbf{C}}} \\exp\\!\\left(-\\tfrac{1}{2}(\\mathbf{x}-\\mathbf{c}_i)^T \\mathbf{C}^{-1} (\\mathbf{x}-\\mathbf{c}_i)\\right)',
             },
             {
               title: 'Take the log-likelihood ratio and cancel',
-              body: 'The quadratic term $\\mathbf{x}^T\\mathbf{C}^{-1}\\mathbf{x}$ is common to both hypotheses and cancels. What survives is linear in $\\mathbf{x}$, and everything constant gets swept into the threshold.',
+              body: 'The common quadratic term $\\mathbf{x}^T\\mathbf{C}^{-1}\\mathbf{x}$ cancels, leaving a linear function of $\\mathbf{x}$ with all constants absorbed into the threshold.',
               latex:
                 '\\ln\\frac{f(\\mathbf{x}\\mid\\mathcal{H}_1)}{f(\\mathbf{x}\\mid\\mathcal{H}_0)} > \\ln\\gamma \\;\\Longrightarrow\\; \\mathbf{c}_1^T\\mathbf{C}^{-1}\\mathbf{x} - \\mathbf{c}_0^T\\mathbf{C}^{-1}\\mathbf{x} > \\ln\\gamma + \\tfrac{1}{2}\\mathbf{c}_1^T\\mathbf{C}^{-1}\\mathbf{c}_1 - \\tfrac{1}{2}\\mathbf{c}_0^T\\mathbf{C}^{-1}\\mathbf{c}_0',
             },
             {
               title: 'Name the test statistic',
-              body: 'The data only enter through one scalar projection. $\\mathbf{C}^{-1}$ cannot be simplified away: the noise is colored, so the metric of the problem is not Euclidean.',
+              body: 'The data enter through one scalar projection. Because the noise is colored, $\\mathbf{C}^{-1}$ remains in the inner product.',
               latex:
                 'y = T(\\mathbf{x}) = (\\mathbf{c}_1 - \\mathbf{c}_0)^T\\mathbf{C}^{-1}\\mathbf{x} = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{x} \\;\\gtrless\\; \\gamma_y',
             },
           ],
           answer: {
             sentence:
-              'Project the data onto the codeword difference, but through the whitening metric. This is the D3 move: correlate against $\\mathbf{C}^{-1}\\mathbf{a}$, not $\\mathbf{a}$.',
+              'The Neyman-Pearson test projects the data onto the whitened difference $\\mathbf{C}^{-1}\\mathbf{a}$, implementing the D3 whitening-and-matching rule.',
             latex:
               'y = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{x} \\gtrless \\gamma_y',
           },
@@ -500,20 +500,20 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Split the statistic into signal plus noise',
-              body: 'Under either hypothesis $y$ is a deterministic part plus the same projected noise, so the randomness, and with it the variance, does not depend on the hypothesis.',
+              body: 'Under either hypothesis, $y$ equals a deterministic mean plus the same projected noise term, so its variance does not depend on the hypothesis.',
               latex:
                 'y\\mid\\mathcal{H}_i = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{c}_i + \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{w}, \\qquad i = 0, 1',
             },
             {
               title: 'Push the expectation through the projection',
-              body: 'The middle $\\mathbf{C}^{-1}\\mathbf{C}\\mathbf{C}^{-1}$ collapses to $\\mathbf{C}^{-1}$: the whitening metric measures its own variance.',
+              body: 'The middle product $\\mathbf{C}^{-1}\\mathbf{C}\\mathbf{C}^{-1}$ simplifies to $\\mathbf{C}^{-1}$, leaving $\\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a} = d_M^2$.',
               latex:
                 '\\sigma_y^2 = E\\{(\\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{w})^2\\} = \\mathbf{a}^T\\mathbf{C}^{-1}E\\{\\mathbf{w}\\mathbf{w}^T\\}\\mathbf{C}^{-1}\\mathbf{a} = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a} = d_M^2',
             },
           ],
           answer: {
             sentence:
-              'The test variance equals the squared Mahalanobis distance itself. One number, $d_M^2$, will control the whole ROC.',
+              'The test variance equals the squared Mahalanobis distance $d_M^2$, which determines the entire ROC.',
             latex: '\\sigma_y^2 = d_M^2 \\;\\text{ under both hypotheses}',
           },
         },
@@ -525,15 +525,15 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'A linear function of a Gaussian is Gaussian',
-              body: 'Means come from part (b)’s deterministic term. The variance is $d_M^2$, also from part (b).',
+              body: 'The means come from the deterministic terms in part (b), and both hypotheses share variance $d_M^2$.',
               latex:
                 'y\\mid\\mathcal{H}_0 \\sim N\\!\\left(\\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{c}_0,\\; d_M^2\\right), \\qquad y\\mid\\mathcal{H}_1 \\sim N\\!\\left(\\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{c}_1,\\; d_M^2\\right)',
-              note: 'Two Gaussians of equal width whose centres are $\\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a} = d_M^2$ apart, exactly the picture of D1.',
+              note: 'The two Gaussians have equal variance $d_M^2$ and means separated by $\\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a} = d_M^2$, reducing the problem to D1.',
             },
           ],
           answer: {
             sentence:
-              'Two identical Gaussians separated by $d_M^2$: the problem has been reduced to the elementary mean-shift test.',
+              'Both conditional distributions are Gaussian with variance $d_M^2$ and means separated by $d_M^2$.',
             latex:
               'y\\mid\\mathcal{H}_i \\sim N\\!\\left(\\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{c}_i,\\; d_M^2\\right), \\qquad i = 0, 1',
           },
@@ -546,14 +546,14 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Spend the false-alarm budget exactly',
-              body: 'False alarm is the $\\mathcal{H}_0$ tail above the threshold. Standardize and invert the $Q$ function.',
+              body: 'A false alarm is the $\\mathcal{H}_0$ tail above the threshold. Standardize and invert the $Q$ function.',
               latex:
                 'P_{FA} = Q\\!\\left(\\frac{\\gamma_y - \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{c}_0}{\\sigma_y}\\right) = \\alpha \\;\\Longrightarrow\\; \\gamma_y = \\sigma_y\\,Q^{-1}(\\alpha) + \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{c}_0',
             },
           ],
           answer: {
             sentence:
-              'The threshold sits $Q^{-1}(\\alpha)$ standard deviations above the $\\mathcal{H}_0$ centre: the budget move of D2, unchanged.',
+              'The threshold sits $Q^{-1}(\\alpha)$ standard deviations above the $\\mathcal{H}_0$ mean, following the false-alarm budget rule of D2.',
             latex:
               '\\gamma_y = \\sigma_y Q^{-1}(\\alpha) + \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{c}_0',
           },
@@ -565,15 +565,15 @@ export const detectionLesson: LessonRecord = {
           after: ['c', 'd'],
           steps: [
             {
-              title: 'Same threshold, other Gaussian',
-              body: 'The $\\mathcal{H}_1$ center is $d_M^2$ further along, and $\\sigma_y = d_M$, so the standardized shift is exactly $d_M$.',
+              title: 'Evaluate the detection tail under H₁',
+              body: 'The $\\mathcal{H}_1$ mean lies $d_M^2$ above the $\\mathcal{H}_0$ mean and $\\sigma_y = d_M$, so the standardized separation is $d_M$.',
               latex:
                 'P_D = Q\\!\\left(\\frac{\\gamma_y - \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{c}_1}{\\sigma_y}\\right) = Q\\!\\left(Q^{-1}(\\alpha) - \\frac{d_M^2}{d_M}\\right) = Q\\!\\left(Q^{-1}(\\alpha) - d_M\\right)',
             },
           ],
           answer: {
             sentence:
-              'The entire receiver quality collapses into one scalar: the ROC is $Q(Q^{-1}(\\alpha) - d_M)$, so more Mahalanobis distance is strictly better.',
+              'The ROC reduces to $Q(Q^{-1}(\\alpha) - d_M)$, so detection probability increases strictly with Mahalanobis distance $d_M$.',
             latex: 'P_D = Q\\!\\left(Q^{-1}(\\alpha) - d_M\\right)',
           },
         },
@@ -585,18 +585,18 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Weigh both ways of being wrong',
-              body: 'Error happens as a false alarm under $\\mathcal{H}_0$ or a miss under $\\mathcal{H}_1$. Use $1 - Q(u) = Q(-u)$ to fold the miss term.',
+              body: 'An error occurs either as a false alarm under $\\mathcal{H}_0$ or as a miss under $\\mathcal{H}_1$. Using $1 - Q(u) = Q(-u)$ simplifies the miss term.',
               latex:
                 'P_e = (1-p)\\,\\alpha + p\\,(1 - P_D) = (1-p)\\,\\alpha + p\\,Q\\!\\left(d_M - Q^{-1}(\\alpha)\\right)',
             },
             {
-              title: 'Push the distance knob',
-              body: 'For fixed $\\alpha$, growing $d_M$ increases the argument of the $Q$ in the miss term, so that $Q(\\cdot)$ strictly decreases, and $P_e$ with it. Separation in the Mahalanobis metric is the only thing the error probability sees.',
+              title: 'Effect of Mahalanobis distance',
+              body: 'At fixed $\\alpha$, increasing $d_M$ increases the argument of $Q$ in the miss term, which strictly reduces $P_e$ for every prior $p \\in (0, 1)$.',
             },
           ],
           answer: {
             sentence:
-              'More Mahalanobis distance means fewer errors, whatever the prior mix.',
+              'Increasing Mahalanobis distance $d_M$ strictly lowers the total error probability $P_e$ for any prior $p \\in (0, 1)$.',
             latex:
               'P_e = (1-p)\\,\\alpha + p\\,Q\\!\\left(d_M - Q^{-1}(\\alpha)\\right)',
           },
@@ -609,26 +609,26 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Write the constrained cost',
-              body: 'Maximize the quadratic form on the unit sphere. This is the walk of P3 along the circle $\\|\\mathbf{a}\\| = 1$, on the terrain of $\\mathbf{C}^{-1}$.',
+              body: 'Maximize the quadratic form on the unit sphere, matching the constrained walk of P3 on the terrain of $\\mathbf{C}^{-1}$.',
               latex:
                 'L(\\mathbf{a}, \\mu) = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{a} - \\mu\\,(\\mathbf{a}^T\\mathbf{a} - 1)',
             },
             {
               title: 'Differentiate and recognize an eigenproblem',
-              body: 'Setting the gradient to zero says the optimal $\\mathbf{a}$ is an eigenvector of $\\mathbf{C}^{-1}$ with eigenvalue $\\mu$. The printed solution calls this multiplier $\\gamma$, the same letter as the threshold.',
+              body: 'Setting the gradient to zero shows that the optimal $\\mathbf{a}$ is an eigenvector of $\\mathbf{C}^{-1}$ with eigenvalue $\\mu$. (The printed solution calls this multiplier $\\gamma$, reusing the threshold letter.)',
               latex:
                 '\\frac{\\partial L}{\\partial \\mathbf{a}} = 2\\mathbf{C}^{-1}\\mathbf{a} - 2\\mu\\mathbf{a} = \\mathbf{0} \\;\\Longrightarrow\\; \\mathbf{C}^{-1}\\mathbf{a}_{op} = \\mu\\,\\mathbf{a}_{op}',
             },
             {
               title: 'Pick which eigenvector by evaluating the cost',
-              body: 'At any candidate the achieved distance is the eigenvalue itself, so take the largest one.',
+              body: 'At any unit eigenvector the achieved squared distance equals its eigenvalue, so maximizing $d_M^2$ selects the largest eigenvalue.',
               latex:
                 'd_M^2 = \\mathbf{a}_{op}^T\\mathbf{C}^{-1}\\mathbf{a}_{op} = \\mu\\,\\|\\mathbf{a}_{op}\\|^2 = \\mu \\;\\Longrightarrow\\; \\mu = \\lambda_{\\max}(\\mathbf{C}^{-1}),\\quad \\mathbf{a}_{op} = \\mathbf{u}_{\\max}(\\mathbf{C}^{-1})',
             },
           ],
           answer: {
             sentence:
-              'The best codeword difference is the principal eigenvector of $\\mathbf{C}^{-1}$, and the best achievable distance is its largest eigenvalue.',
+              'The optimal codeword difference is the principal eigenvector of $\\mathbf{C}^{-1}$, achieving squared distance $\\lambda_{\\max}(\\mathbf{C}^{-1})$.',
             latex:
               '\\mathbf{a}_{op} = \\mathbf{u}_{\\max}(\\mathbf{C}^{-1}), \\qquad d_M^2 = \\lambda_{\\max}(\\mathbf{C}^{-1})',
           },
@@ -641,18 +641,18 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Invert the eigendecomposition',
-              body: '$\\mathbf{C}$ and $\\mathbf{C}^{-1}$ share eigenvectors while eigenvalues invert, so “largest of the inverse” is “smallest of the original”.',
+              body: '$\\mathbf{C}$ and $\\mathbf{C}^{-1}$ share eigenvectors while their eigenvalues invert, so the largest eigenvalue of $\\mathbf{C}^{-1}$ corresponds to the smallest eigenvalue of $\\mathbf{C}$.',
               latex:
                 '\\mathbf{C} = \\mathbf{U}\\boldsymbol{\\Lambda}\\mathbf{U}^H \\;\\Rightarrow\\; \\mathbf{C}^{-1} = \\mathbf{U}\\boldsymbol{\\Lambda}^{-1}\\mathbf{U}^H \\;\\Rightarrow\\; \\mathbf{a}_{op} = \\mathbf{u}_{\\min}(\\mathbf{C}), \\quad d_M^2 = \\frac{1}{\\lambda_{\\min}(\\mathbf{C})}',
             },
             {
-              title: 'Say it in one sentence',
-              body: 'Separate the codewords along the direction where the noise is quietest. The detector $y = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{x}$ then lets through only the component of the noise vector with the least power, in the basis formed by the eigenvectors of $\\mathbf{C}$.',
+              title: 'Interpret the optimal direction',
+              body: 'Place the codeword difference along the direction where the noise has minimum variance. In the eigenbasis of $\\mathbf{C}$, the detector $y = \\mathbf{a}^T\\mathbf{C}^{-1}\\mathbf{x}$ then projects onto that quietest noise component alone.',
             },
           ],
           answer: {
             sentence:
-              'Point the codeword difference down the quietest eigen-direction of the noise. The payoff is one over the smallest noise eigenvalue.',
+              'Align the codeword difference with the smallest-eigenvalue eigenvector of $\\mathbf{C}$, yielding $d_M^2 = 1/\\lambda_{\\min}(\\mathbf{C})$.',
             latex:
               '\\mathbf{a}_{op} = \\mathbf{u}_{\\min}(\\mathbf{C}), \\qquad d_M^2 = \\tfrac{1}{\\lambda_{\\min}(\\mathbf{C})}',
           },
@@ -663,7 +663,7 @@ export const detectionLesson: LessonRecord = {
       id: 'wp-covert',
       source: 'Final, June 19 2026, Ex. 3 (33.3 %)',
       title: 'Covert communications: hiding under the noise floor',
-      why: 'The energy detector of D4 taken seriously: an unknown signal, chi-squared tails, then a shortcut through the central limit theorem. It ends on the square-root law, which lets a transmission stay invisible to a warden and still be read by the receiver it was meant for.',
+      why: 'This problem develops the D4 energy detector from exact chi-squared tails to its large-$N$ Gaussian approximation, ending with the square-root law that keeps a transmission hidden from the warden while remaining decodable by the intended receiver.',
       statement: [
         {
           kind: 'text',
@@ -684,18 +684,18 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Push identical statistics through the test',
-              body: 'If $f(\\mathbf{x}\\mid\\mathcal{H}_0) = f(\\mathbf{x}\\mid\\mathcal{H}_1)$, then any statistic $y = T(\\mathbf{x})$ also has identical distributions under both hypotheses, so $\\Pr(y > \\gamma)$ is the same number under each.',
+              body: 'If $f(\\mathbf{x}\\mid\\mathcal{H}_0) = f(\\mathbf{x}\\mid\\mathcal{H}_1)$, then any statistic $y = T(\\mathbf{x})$ has identical distributions under both hypotheses, so $\\Pr(y > \\gamma)$ takes the same value under each.',
               latex:
                 'P_{FA} = \\Pr(y > \\gamma \\mid \\mathcal{H}_0) = \\Pr(y > \\gamma \\mid \\mathcal{H}_1) = P_D',
             },
             {
               title: 'Rule out the third case',
-              body: '$P_D < P_{FA}$ never makes sense: flipping every decision of such a detector yields a better one with $P_D > P_{FA}$. The diagonal $P_D = P_{FA}$ of the ROC is the floor.',
+              body: 'A detector with $P_D < P_{FA}$ is worse than guessing, since inverting its decisions produces $P_D > P_{FA}$. The ROC diagonal $P_D = P_{FA}$ marks undetectability.',
             },
           ],
           answer: {
             sentence:
-              'Undetectable means living on the diagonal of the ROC, $P_D = P_{FA}$. The warden can do no better than flip a coin with the same bias.',
+              'Undetectability corresponds to the ROC diagonal $P_D = P_{FA}$, where the warden performs no better than random guessing.',
             latex: 'P_D = P_{FA}',
           },
         },
@@ -705,21 +705,21 @@ export const detectionLesson: LessonRecord = {
             'Define the vector model for the $N$ samples and find the likelihoods $f(\\mathbf{x}\\mid\\mathcal{H}_0)$ and $f(\\mathbf{x}\\mid\\mathcal{H}_1)$.',
           steps: [
             {
-              title: 'Notice the signal is invisible in the mean',
-              body: 'To the warden, $s(n)$ is just more zero-mean white Gaussian: the hypotheses differ only in variance, not in mean. That single observation determines the whole problem.',
+              title: 'Identify the variance change',
+              body: 'Because $s(n)$ is unknown zero-mean white Gaussian noise to the warden, both hypotheses share mean $\\mathbf{0}$ and differ only in variance.',
               latex:
                 '\\mathcal{H}_0: \\; \\mathbf{x} \\sim N(\\mathbf{0}, \\sigma_w^2\\mathbf{I}), \\qquad \\mathcal{H}_1: \\; \\mathbf{x} \\sim N(\\mathbf{0}, (P + \\sigma_w^2)\\,\\mathbf{I})',
             },
             {
               title: 'Write both densities',
-              body: 'White covariance makes both densities functions of $\\mathbf{x}^T\\mathbf{x}$ alone.',
+              body: 'With diagonal white covariances, both densities depend on the data only through $\\mathbf{x}^T\\mathbf{x}$.',
               latex:
                 'f(\\mathbf{x}\\mid\\mathcal{H}_0) = \\frac{\\exp\\left(-\\mathbf{x}^T\\mathbf{x} / 2\\sigma_w^2\\right)}{(2\\pi\\sigma_w^2)^{N/2}}, \\qquad f(\\mathbf{x}\\mid\\mathcal{H}_1) = \\frac{\\exp\\left(-\\mathbf{x}^T\\mathbf{x} / 2(\\sigma_w^2{+}P)\\right)}{(2\\pi(\\sigma_w^2{+}P))^{N/2}}',
             },
           ],
           answer: {
             sentence:
-              'Two zero-mean Gaussians that differ only in scale. All the evidence about the transmission lives in the size of the observations.',
+              'Both likelihoods are zero-mean isotropic Gaussians that differ only in variance, so all evidence enters through $\\mathbf{x}^T\\mathbf{x}$.',
             latex:
               '\\mathcal{H}_0: \\; \\mathbf{x} \\sim N(\\mathbf{0}, \\sigma_w^2\\mathbf{I}), \\qquad \\mathcal{H}_1: \\; \\mathbf{x} \\sim N(\\mathbf{0}, (P + \\sigma_w^2)\\,\\mathbf{I})',
           },
@@ -731,16 +731,16 @@ export const detectionLesson: LessonRecord = {
           after: ['b'],
           steps: [
             {
-              title: 'Take the log-ratio. Only the energy survives',
-              body: 'The likelihood ratio depends on the data through $\\mathbf{x}^T\\mathbf{x}$ with a positive coefficient (since $\\sigma_w^2 + P > \\sigma_w^2$), so the monotone simplification leaves the energy alone.',
+              title: 'Simplify the log-likelihood ratio to total energy',
+              body: 'The log-likelihood ratio depends on the data through $\\mathbf{x}^T\\mathbf{x}$ with a positive coefficient (since $\\sigma_w^2 + P > \\sigma_w^2$), so the monotone reduction leaves the total energy.',
               latex:
                 '\\left(\\frac{1}{2\\sigma_w^2} - \\frac{1}{2(\\sigma_w^2 + P)}\\right)\\mathbf{x}^T\\mathbf{x} \\gtrless \\gamma_1 \\;\\Longrightarrow\\; y = T(\\mathbf{x}) = \\mathbf{x}^T\\mathbf{x} \\gtrless \\gamma_y',
-              note: 'Normalized by $N$ it would read as an estimate of the power of the observations: the detector is a power meter.',
+              note: 'Dividing by $N$ yields the sample power estimate, so the test acts as a power meter.',
             },
           ],
           answer: {
             sentence:
-              'The optimal warden measures total energy: with no known waveform to correlate against, variance is the only tell.',
+              'With no known waveform to correlate against, the Neyman-Pearson test compares the total received energy $y = \\mathbf{x}^T\\mathbf{x}$ against a threshold.',
             latex: 'y = \\mathbf{x}^T\\mathbf{x} \\gtrless \\gamma_y',
           },
         },
@@ -752,26 +752,26 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Recognize the chi-squared statistic',
-              body: 'A sum of $N$ squared i.i.d. Gaussians is chi-squared with $N$ degrees of freedom, scaled by the per-sample variance.',
+              body: 'A sum of $N$ squared i.i.d. Gaussians follows a chi-squared distribution with $N$ degrees of freedom, scaled by the per-sample variance.',
               latex:
                 'y\\mid\\mathcal{H}_0 \\sim \\chi^2_{N,\\,\\sigma_w^2}, \\qquad y\\mid\\mathcal{H}_1 \\sim \\chi^2_{N,\\,\\sigma_w^2 + P}',
             },
             {
               title: 'Normalize each tail to unit variance',
-              body: 'Divide the statistic by the per-sample variance of the hypothesis at hand, so both tails use the same normalized function $Q_{\\chi^2_{N,1}}$. Solve the false-alarm equation for the threshold.',
+              body: 'Divide the statistic by the per-sample variance under each hypothesis so both tails use the normalized function $Q_{\\chi^2_{N,1}}$, then solve the false-alarm equation for $\\gamma_y$.',
               latex:
                 'P_{FA} = Q_{\\chi^2_{N,1}}\\!\\left(\\frac{\\gamma_y}{\\sigma_w^2}\\right) \\Rightarrow \\gamma_y = \\sigma_w^2\\,Q^{-1}_{\\chi^2_{N,1}}(P_{FA}), \\qquad P_D = Q_{\\chi^2_{N,1}}\\!\\left(\\frac{\\gamma_y}{\\sigma_w^2 + P}\\right)',
             },
             {
               title: 'Read the ROC and its hiding condition',
-              body: 'The variance ratio compresses the threshold. As $SNR \\to 0$ the compression disappears and $P_D \\to P_{FA}$. Exactly $SNR = 0$ means not transmitting at all, so the prisoners can only approach invisibility.',
+              body: 'The factor $1/(1 + SNR)$ scales the threshold argument. As $SNR \\to 0$ that factor approaches 1 and $P_D \\to P_{FA}$. Because $SNR = 0$ corresponds to zero transmitted power, covert transmission requires making the SNR arbitrarily small.',
               latex:
                 'P_D = Q_{\\chi^2_{N,1}}\\!\\left(\\frac{1}{1 + SNR}\\,Q^{-1}_{\\chi^2_{N,1}}(P_{FA})\\right) \\xrightarrow{\\;SNR \\to 0\\;} P_{FA}',
             },
           ],
           answer: {
             sentence:
-              'The ROC depends on the transmission only through $1/(1+SNR)$: drive the SNR toward zero and the warden slides down to the diagonal.',
+              'The ROC depends on the transmission through $1/(1 + SNR)$, so driving $SNR \\to 0$ pushes $P_D$ down to $P_{FA}$.',
             latex:
               'P_D = Q_{\\chi^2_{N,1}}\\!\\left(\\tfrac{1}{1 + SNR}\\,Q^{-1}_{\\chi^2_{N,1}}(P_{FA})\\right)',
           },
@@ -784,7 +784,7 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Work per sample, then scale by N',
-              body: 'For one squared Gaussian the mean is the variance, and by the fourth-moment rule its variance is twice the square of that. Independent samples then add.',
+              body: 'For one squared Gaussian, the mean is $\\sigma^2$ and the fourth-moment rule gives variance $2\\sigma^4$. Independence adds both moments across the $N$ samples.',
               latex:
                 '\\operatorname{Var}\\{x^2(n)\\} = E\\{x^4(n)\\} - E^2\\{x^2(n)\\} = 3\\sigma^4 - \\sigma^4 = 2\\sigma^4',
             },
@@ -793,12 +793,12 @@ export const detectionLesson: LessonRecord = {
               body: 'Substitute $\\sigma^2 = \\sigma_w^2$ under $\\mathcal{H}_0$ and $\\sigma^2 = \\sigma_w^2 + P$ under $\\mathcal{H}_1$.',
               latex:
                 '\\begin{aligned} y\\mid\\mathcal{H}_0&: \\; E = N\\sigma_w^2, \\; \\operatorname{Var} = 2N\\sigma_w^4 \\\\[2pt] y\\mid\\mathcal{H}_1&: \\; E = N(\\sigma_w^2{+}P), \\; \\operatorname{Var} = 2N(\\sigma_w^2{+}P)^2 \\end{aligned}',
-              note: 'These are the parameters of the Gaussian approximation that the statement hands you for the next part. Now you know where they come from.',
+              note: 'These mean and variance formulas provide the parameters of the Gaussian approximation used in part (f).',
             },
           ],
           answer: {
             sentence:
-              'The mean grows like $N$ and the standard deviation like $\\sqrt{N}$. That mismatch in growth rates is what the whole question of covertness turns on.',
+              'The mean grows as $N$ while the standard deviation grows as $\\sqrt{N}$, which determines the large-$N$ covertness scaling.',
             latex:
               'y\\mid\\mathcal{H}_0: \\; E = N\\sigma_w^2, \\; \\operatorname{Var} = 2N\\sigma_w^4, \\qquad y\\mid\\mathcal{H}_1: \\; E = N(\\sigma_w^2{+}P), \\; \\operatorname{Var} = 2N(\\sigma_w^2{+}P)^2',
           },
@@ -813,20 +813,20 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Solve the false-alarm equation for the threshold',
-              body: 'Standard Gaussian tails now, instead of chi-squared ones.',
+              body: 'Invert the Gaussian false-alarm tail to express the threshold $\\gamma_y$.',
               latex:
                 'P_{FA} = Q\\!\\left(\\frac{\\gamma_y - N\\sigma_w^2}{\\sqrt{2N\\sigma_w^4}}\\right) \\;\\Longrightarrow\\; \\gamma_y = \\sqrt{2N\\sigma_w^4}\\,Q^{-1}(P_{FA}) + N\\sigma_w^2',
             },
             {
               title: 'Standardize under H₁ and simplify',
-              body: 'With $\\sigma_w^2 \\gg P$ (the SNR must be low to stay hidden anyway), replace $\\sigma_w^2 + P \\approx \\sigma_w^2$, except where $P/\\sigma_w^2$ is multiplied by $N$, because $N$ can grow without bound.',
+              body: 'Because $\\sigma_w^2 \\gg P$, replace $\\sigma_w^2 + P$ by $\\sigma_w^2$ in the denominators while retaining the shift term $\\sqrt{N/2}\\,P/\\sigma_w^2$, which grows with $N$.',
               latex:
                 'P_D = Q\\!\\left(\\frac{\\sigma_w^2}{\\sigma_w^2 + P}\\,Q^{-1}(P_{FA}) - \\sqrt{\\frac{N}{2}}\\,\\frac{P}{\\sigma_w^2 + P}\\right) \\approx Q\\!\\left(Q^{-1}(P_{FA}) - \\sqrt{\\tfrac{N}{2}}\\,SNR\\right)',
             },
           ],
           answer: {
             sentence:
-              'Detectability rides on the single product $\\sqrt{N/2} \\cdot SNR$: doubling the observation window buys the warden as much as raising the SNR by $\\sqrt{2}$.',
+              'Under the Gaussian approximation, detectability depends on $\\sqrt{N/2} \\cdot SNR$: doubling the record length is equivalent to raising the SNR by $\\sqrt{2}$.',
             latex:
               'P_D \\approx Q\\!\\left(Q^{-1}(P_{FA}) - \\sqrt{\\tfrac{N}{2}}\\,SNR\\right)',
           },
@@ -839,20 +839,20 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Scale the deflection of the warden',
-              body: 'The argument of the warden shrinks: his detection probability tends to his false-alarm rate, and in the limit the transmission is invisible to him.',
+              body: 'The warden’s deflection shrinks to zero as $N \\to \\infty$, so $P_D^{\\text{warden}}$ converges to $P_{FA}$ and the transmission becomes undetectable.',
               latex:
                 '\\sqrt{\\tfrac{N}{2}}\\,\\frac{P}{\\sigma_w^2} \\propto \\sqrt{N} \\cdot N^{-2/3} = N^{-1/6} \\to 0 \\;\\Longrightarrow\\; P_D^{\\text{warden}} \\to P_{FA}',
             },
             {
               title: 'Scale the deflection of the prisoner',
-              body: 'Knowing the waveform earns a $\\sqrt{NP}$ law instead of $\\sqrt{N}\\,P$: the exponent flips sign and the same power schedule now diverges.',
+              body: 'Knowing the waveform gives deflection $\\sqrt{NP/\\sigma_w^2}$ instead of $\\sqrt{N/2}\\,P/\\sigma_w^2$, so the exponent changes sign and the deflection diverges with $N$.',
               latex:
                 '\\sqrt{\\frac{N P}{\\sigma_w^2}} \\propto \\sqrt{N \\cdot N^{-2/3}} = N^{1/6} \\to \\infty \\;\\Longrightarrow\\; P_D^{\\text{prisoner}} \\to Q(-\\infty) = 1',
             },
           ],
           answer: {
             sentence:
-              'With the power decaying like $N^{-2/3}$, a long enough transmission is at once invisible to the warden and received with certainty by the prisoner. Knowing the waveform is worth a full square root of $N$.',
+              'With $P \\propto N^{-2/3}$, a long transmission drives the warden’s detection probability to $P_{FA}$ while the intended receiver’s detection probability approaches 1.',
             latex:
               'P_D^{\\text{warden}} \\to P_{FA}, \\qquad P_D^{\\text{prisoner}} \\to 1',
           },
@@ -863,7 +863,7 @@ export const detectionLesson: LessonRecord = {
       id: 'wp-pilot-detect',
       source: 'Final, January 7 2026, Ex. 2, parts a–c (of a–k)',
       title: 'Pilot tone on a power line: the matched filter',
-      why: 'The known-signal counterpart to the covert-comms problem: when you know the waveform you correlate against it instead of measuring energy, and the deflection grows like $\\sqrt{2N\\,SNR}$. Complex data, so this is also where the $\\mathcal{CN}$ bookkeeping gets rehearsed.',
+      why: 'This is the known-signal counterpart to the covert-communications problem: correlating with a known waveform produces deflection $\\sqrt{2N\\,SNR}$, and complex data exercise the $\\mathcal{CN}$ rules from P4.',
       statement: [
         {
           kind: 'text',
@@ -898,20 +898,20 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Factor the tone into an amplitude and a steering vector',
-              body: 'The complex exponential across the window is a fixed direction in complex $N$-space. The time index only rotates the scalar in front.',
+              body: 'Across the $N$-sample window, the complex exponential defines a fixed steering vector $\\mathbf{s}$, while the time index $n$ rotates only the scalar factor $A(n)$.',
               latex:
                 'A(n) = A_0\\,e^{j2\\pi f_0 n}, \\qquad \\mathbf{s} = [1, \\; e^{j2\\pi f_0}, \\; \\dots, \\; e^{j2\\pi f_0 (N-1)}]^T',
             },
             {
               title: 'Write the complex Gaussian densities',
-              body: 'Circular complex Gaussian noise: no factor $1/2$ in the exponent and $(\\pi\\sigma^2)^N$ in the normalization.',
+              body: 'Because the noise is circular complex Gaussian, the density omits the factor $1/2$ in the exponent and uses $(\\pi\\sigma^2)^N$ in the denominator.',
               latex:
                 'f(\\mathbf{x}\\mid\\mathcal{H}_0) = \\frac{e^{-\\|\\mathbf{x}\\|^2/\\sigma^2}}{(\\pi\\sigma^2)^N}, \\qquad f(\\mathbf{x}\\mid\\mathcal{H}_1) = \\frac{e^{-\\|\\mathbf{x} - A(n)\\mathbf{s}\\|^2/\\sigma^2}}{(\\pi\\sigma^2)^N}',
             },
           ],
           answer: {
             sentence:
-              'A known complex signal in white complex noise: the cleanest possible mean-shift problem, written in complex space.',
+              'The problem reduces to detecting a known complex mean vector $A(n)\\mathbf{s}$ in white circular complex Gaussian noise.',
             latex:
               'A(n) = A_0\\,e^{j2\\pi f_0 n}, \\qquad \\mathbf{s} = [1, \\; e^{j2\\pi f_0}, \\; \\dots, \\; e^{j2\\pi f_0 (N-1)}]^T',
           },
@@ -924,20 +924,20 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Expand the log-ratio and keep the cross term',
-              body: 'The $\\|\\mathbf{x}\\|^2$ terms cancel. The real part of the inner product with the known signal survives, and the signal-energy term joins the threshold.',
+              body: 'The $\\|\\mathbf{x}\\|^2$ terms cancel, leaving the real part of the inner product with $A(n)\\mathbf{s}$, while the constant signal-energy term moves into the threshold.',
               latex:
                 '\\ln\\frac{f(\\mathbf{x}\\mid\\mathcal{H}_1)}{f(\\mathbf{x}\\mid\\mathcal{H}_0)} = \\frac{2\\operatorname{Re}\\!\\left[A(n)^*\\,\\mathbf{s}^H\\mathbf{x}(n)\\right] - |A_0|^2 N}{\\sigma^2} \\gtrless \\ln\\gamma',
             },
             {
               title: 'Normalize into the printed form',
-              body: 'Divide by $2N/\\sigma^2$ and absorb every constant into the threshold: what remains is a correlator against the known tone.',
+              body: 'Dividing by $2N/\\sigma^2$ and absorbing the constants into the threshold gives a correlator against the known tone.',
               latex:
                 'y = \\frac{1}{N}\\operatorname{Re}\\!\\left[A(n)^*\\,\\mathbf{s}^H\\mathbf{x}(n)\\right] \\;\\gtrless\\; \\frac{\\sigma^2}{2N}\\ln\\gamma + \\frac{|A_0|^2}{2}',
             },
           ],
           answer: {
             sentence:
-              'Correlate the window against a local replica of the tone and take the real part. This is the matched filter, the D3 move for a known signal.',
+              'The matched filter correlates the window against a local replica of the tone and takes the real part, matching the D3 detector for white noise.',
             latex:
               'y = \\tfrac{1}{N}\\operatorname{Re}[A(n)^*\\mathbf{s}^H\\mathbf{x}(n)]',
           },
@@ -950,20 +950,20 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Characterize the statistic under each hypothesis',
-              body: 'The statistic is real and Gaussian. Under $\\mathcal{H}_1$ its mean is the tone power $|A_0|^2$, since $\\mathbf{s}^H\\mathbf{s} = N$. Taking the real part halves the complex variance.',
+              body: 'The statistic is real and Gaussian. Under $\\mathcal{H}_1$ its mean is $|A_0|^2$ since $\\mathbf{s}^H\\mathbf{s} = N$, and taking the real part halves the complex noise variance.',
               latex:
                 'y\\mid\\mathcal{H}_0 \\sim N\\!\\left(0, \\tfrac{|A_0|^2\\sigma^2}{2N}\\right), \\qquad y\\mid\\mathcal{H}_1 \\sim N\\!\\left(|A_0|^2, \\tfrac{|A_0|^2\\sigma^2}{2N}\\right)',
             },
             {
               title: 'Spend the budget, then standardize under H₁',
-              body: 'Solve the false-alarm equation for the threshold and shift by the $\\mathcal{H}_1$ mean. The deflection is the mean over the standard deviation.',
+              body: 'Solve the false-alarm equation for the threshold and standardize under $\\mathcal{H}_1$. The deflection equals the mean divided by the standard deviation.',
               latex:
                 'P_D = Q\\!\\left(Q^{-1}(P_{FA}) - \\frac{|A_0|^2}{\\sqrt{|A_0|^2\\sigma^2/2N}}\\right) = Q\\!\\left(Q^{-1}(P_{FA}) - \\sqrt{2N \\cdot SNR}\\right)',
             },
           ],
           answer: {
             sentence:
-              'A known waveform buys a deflection of $\\sqrt{2N\\,SNR}$. Compare the warden of the covert-communications problem, stuck at $\\sqrt{N/2}\\,SNR$: knowing what you listen for turns the SNR from a factor into a square root.',
+              'Knowing the waveform gives deflection $\\sqrt{2N\\,SNR}$, compared with $\\sqrt{N/2}\\,SNR$ for the energy detector, so at low SNR the matched filter scales with $\\sqrt{SNR}$ instead of $SNR$.',
             latex: 'P_D = Q\\!\\left(Q^{-1}(P_{FA}) - \\sqrt{2N\\,SNR}\\right)',
           },
         },
@@ -973,7 +973,7 @@ export const detectionLesson: LessonRecord = {
       id: 'wp-repeated-bit',
       source: 'Final, June 2025, Ex. 1',
       title: 'A repeated bit on an unreliable disk',
-      why: 'The only problem in the bank with discrete data, and the point is that nothing changes: likelihoods, log-ratio and MAP threshold, all the machinery of D5, run on Bernoulli products exactly as they did on Gaussians. The optimal detector turns out to be something you already believed in, the majority vote.',
+      why: 'This discrete-data problem applies the same likelihood-ratio and MAP threshold rules from D5 to Bernoulli observations, showing that minimum-error detection reduces to a prior-adjusted majority vote.',
       statement: [
         {
           kind: 'text',
@@ -999,14 +999,14 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Multiply independent Bernoulli factors',
-              body: 'Under $\\mathcal{H}_0$ every read one is an error (probability $\\varepsilon$) and every zero is correct. Under $\\mathcal{H}_1$ the roles swap. The whole vector matters only through the count of ones, $\\mathbf{1}^T\\mathbf{y}$.',
+              body: 'Under $\\mathcal{H}_0$, each read 1 is an error (probability $\\varepsilon$) and each 0 is correct, while under $\\mathcal{H}_1$ the probabilities swap. Both distributions depend on $\\mathbf{y}$ only through the count of ones, $\\mathbf{1}^T\\mathbf{y}$.',
               latex:
                 '\\Pr(\\mathbf{y}\\mid\\mathcal{H}_0) = \\varepsilon^{\\mathbf{1}^T\\mathbf{y}}\\,(1-\\varepsilon)^{N - \\mathbf{1}^T\\mathbf{y}}, \\qquad \\Pr(\\mathbf{y}\\mid\\mathcal{H}_1) = (1-\\varepsilon)^{\\mathbf{1}^T\\mathbf{y}}\\,\\varepsilon^{N - \\mathbf{1}^T\\mathbf{y}}',
             },
           ],
           answer: {
             sentence:
-              'Bernoulli products in which the count of ones already announces itself as the sufficient statistic.',
+              'Both conditional probabilities are Bernoulli products that depend on $\\mathbf{y}$ only through the count of ones $\\mathbf{1}^T\\mathbf{y}$.',
             latex:
               '\\Pr(\\mathbf{y}\\mid\\mathcal{H}_0) = \\varepsilon^{\\mathbf{1}^T\\mathbf{y}}\\,(1-\\varepsilon)^{N - \\mathbf{1}^T\\mathbf{y}}, \\qquad \\Pr(\\mathbf{y}\\mid\\mathcal{H}_1) = (1-\\varepsilon)^{\\mathbf{1}^T\\mathbf{y}}\\,\\varepsilon^{N - \\mathbf{1}^T\\mathbf{y}}',
           },
@@ -1019,15 +1019,15 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Take logs and collect the count',
-              body: 'Each read one contributes $+\\log\\frac{1-\\varepsilon}{\\varepsilon}$ of evidence for $\\mathcal{H}_1$ and each zero the same amount against it. Evidence arrives in identical coins.',
+              body: 'Each read 1 adds $+\\log\\frac{1-\\varepsilon}{\\varepsilon}$ to the log-likelihood ratio and each 0 subtracts the same amount, so every copy carries equal weight.',
               latex:
                 '\\log\\frac{\\Pr(\\mathbf{y}\\mid\\mathcal{H}_1)}{\\Pr(\\mathbf{y}\\mid\\mathcal{H}_0)} = \\left(2\\,\\mathbf{1}^T\\mathbf{y} - N\\right)\\log\\frac{1-\\varepsilon}{\\varepsilon}',
-              note: 'Because $\\varepsilon < 0.5$ the value of a coin, $\\log\\frac{1-\\varepsilon}{\\varepsilon}$, is positive. A very noisy disk ($\\varepsilon \\to 0.5$) mints nearly worthless coins.',
+              note: 'Because $\\varepsilon < 0.5$, the weight $\\log\\frac{1-\\varepsilon}{\\varepsilon}$ is positive and approaches zero as $\\varepsilon \\to 0.5$.',
             },
           ],
           answer: {
             sentence:
-              'The log-ratio is linear in the count of ones: reading the disk is counting evidence coins.',
+              'The log-likelihood ratio is affine in the count of ones, scaled by the per-bit log-odds $\\log\\frac{1-\\varepsilon}{\\varepsilon}$.',
             latex:
               '\\log L(\\mathbf{y}) = (2\\,\\mathbf{1}^T\\mathbf{y} - N)\\log\\tfrac{1-\\varepsilon}{\\varepsilon}',
           },
@@ -1040,20 +1040,20 @@ export const detectionLesson: LessonRecord = {
           steps: [
             {
               title: 'Compare the log-ratio against the prior odds',
-              body: 'Minimum error means MAP: decide $\\mathcal{H}_1$ when its posterior probability is the larger one, that is, when the log-likelihood ratio exceeds $\\log\\frac{\\Pr(\\mathcal{H}_0)}{\\Pr(\\mathcal{H}_1)}$.',
+              body: 'Minimum error probability is achieved by MAP: decide $\\mathcal{H}_1$ when the log-likelihood ratio exceeds $\\log\\frac{\\Pr(\\mathcal{H}_0)}{\\Pr(\\mathcal{H}_1)}$.',
               latex:
                 '\\log\\frac{\\Pr(\\mathbf{y}\\mid\\mathcal{H}_1)}{\\Pr(\\mathbf{y}\\mid\\mathcal{H}_0)} > \\log\\frac{1-\\alpha}{\\alpha}',
             },
             {
               title: 'Isolate the count',
-              body: 'Divide by the (positive) coin value and rearrange: the threshold is half the copies, shifted by the prior odds priced in coin units.',
+              body: 'Dividing by the positive factor $\\log\\frac{1-\\varepsilon}{\\varepsilon}$ and rearranging places the threshold at $N/2$, shifted by the prior log-odds divided by twice the per-bit weight.',
               latex:
                 't = \\mathbf{1}^T\\mathbf{y} = \\sum_{i=1}^{N} y_i \\;>\\; \\frac{N}{2} + \\frac{1}{2}\\,\\frac{\\log\\frac{1-\\alpha}{\\alpha}}{\\log\\frac{1-\\varepsilon}{\\varepsilon}} = \\gamma',
             },
           ],
           answer: {
             sentence:
-              'Count the ones and compare against $N/2$ plus a correction for the prior. Rare ones demand extra coins before you believe them, exactly the second step of D5.',
+              'Count the ones and compare against $N/2$ plus a prior-odds shift: rarer ones raise the required count, matching the second step of D5.',
             latex:
               '\\gamma = \\frac{N}{2} + \\frac{1}{2}\\,\\frac{\\log\\frac{1-\\alpha}{\\alpha}}{\\log\\frac{1-\\varepsilon}{\\varepsilon}}',
           },
@@ -1065,15 +1065,15 @@ export const detectionLesson: LessonRecord = {
           after: ['c'],
           steps: [
             {
-              title: 'Kill the prior term',
-              body: 'With $\\alpha = 0.5$ the odds are even, the correction vanishes, and the rule reads: decide the bit was 1 if more than half the read copies are ones.',
+              title: 'Evaluate at equal priors',
+              body: 'With $\\alpha = 0.5$, $\\log\\frac{1-\\alpha}{\\alpha} = 0$, so the shift vanishes and the rule decides 1 whenever more than half of the copies read 1.',
               latex:
                 't = \\mathbf{1}^T\\mathbf{y} > \\frac{N}{2} \\;\\Longrightarrow\\; \\hat{b} = 1',
             },
           ],
           answer: {
             sentence:
-              'The majority vote is not folklore. It is the minimum-error detector, derived. And $\\varepsilon$ dropped out: as long as the disk is better than a coin flip, the rule of the vote is the same.',
+              'For equiprobable bits, the MAP rule reduces to a majority vote, independent of $\\varepsilon$ whenever $\\varepsilon < 0.5$.',
             latex:
               '\\text{majority vote: } \\mathbf{1}^T\\mathbf{y} \\gtrless N/2',
           },

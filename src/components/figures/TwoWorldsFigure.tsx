@@ -147,7 +147,7 @@ const OUTSIDE_PREDICTION: PredictionRecord = {
     { label: 'They stay where they were', correct: false },
   ],
   answer:
-    'Averaging narrows each pile around its own mean, and the anemic mean, 42, is on the healthy side of a cutoff at 30. The narrower the pile, the more of it lies there. More data only helps a rule that cuts between the two means. A rule that cuts outside them only grows more certain of the wrong call.',
+    'Averaging narrows each distribution around its own mean, and the anemic mean (42) lies on the healthy side of a cutoff at 30, so narrowing pushes more anemic readings onto the wrong side. More data reduces errors when the cutoff lies between the two means, and makes a misplaced cutoff more confident in the wrong decision.',
 }
 
 const NEXT: Readonly<Record<Scene, { scene: Scene; label: string } | null>> = {

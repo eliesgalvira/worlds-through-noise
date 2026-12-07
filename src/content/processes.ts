@@ -239,7 +239,7 @@ export const processesLesson: LessonRecord = {
       id: 'wp-sinusoid-predictor',
       source: 'Exercise collection, Topics 4 and 5 (Feb 2026), Ex. 4.8',
       title: 'A sinusoid that predicts itself',
-      why: 'Topic 1 never gets an exam problem of its own. Its moves open the others. This exercise runs both P1 and P2: an ensemble average over the random phase gives the exact $r_x(m)$, then a single recorded realization has to reproduce it by time averages, and you watch the estimate that divides by $N$ fall short.',
+      why: 'Topic 1 rarely appears as a standalone exam problem because its tools open the later topics. This problem combines P1 and P2: an ensemble average over the random phase gives the exact $r_x(m)$, and time averages on a single realization show why dividing by $N$ shrinks the estimate.',
       statement: [
         {
           kind: 'text',
@@ -263,11 +263,11 @@ export const processesLesson: LessonRecord = {
             'Give the expression of the autocorrelation $r_x(m)$ of the process. Starting from the orthogonality principle, derive the equations of the optimal linear predictor of order 2 and solve them for the predictor coefficients.',
           steps: [
             {
-              title: 'Average over the phase, not over time',
-              body: 'The only random thing here is $\\varphi$, so the expectation is an average over the phase deck. Expand the product of cosines. The term carrying $2\\varphi$ averages to zero over a full uniform circle.',
+              title: 'Take the ensemble average over the phase',
+              body: 'Only $\\varphi$ is random, so the expectation averages uniformly over $[-\\pi, \\pi)$. Expanding the product of cosines leaves a term in $2\\varphi$ whose average over a full circle is zero.',
               latex:
                 '\\begin{aligned} r_x(m) &= E\\{x(n+m)\\,x(n)\\} \\\\[2pt] &= \\cos\\!\\left(\\tfrac{\\pi}{2}m\\right) + \\underbrace{E\\left\\{\\cos\\!\\left(\\tfrac{\\pi}{2}(2n+m) + 2\\varphi\\right)\\right\\}}_{=\\,0} \\\\[2pt] &= \\cos\\!\\left(\\tfrac{\\pi}{2}m\\right) \\end{aligned}',
-              note: 'No $n$ survives: the phase average makes the process stationary, exactly the P1 move.',
+              note: 'Since $n$ drops out, the autocorrelation depends only on the lag $m$ and the process is wide-sense stationary.',
             },
             {
               title: 'Impose orthogonality of the error to the data',
@@ -277,14 +277,14 @@ export const processesLesson: LessonRecord = {
             },
             {
               title: 'Insert the three lags and solve',
-              body: 'From step 1: $r_x(0) = 1$, $r_x(1) = \\cos(\\pi/2) = 0$, $r_x(2) = \\cos(\\pi) = -1$. The matrix is diagonal, so the system falls apart into two scalar equations.',
+              body: 'From step 1: $r_x(0) = 1$, $r_x(1) = \\cos(\\pi/2) = 0$, $r_x(2) = \\cos(\\pi) = -1$. The matrix is diagonal, so the system decouples into two scalar equations.',
               latex:
                 '\\begin{bmatrix} 1 & 0 \\\\ 0 & 1 \\end{bmatrix} \\begin{bmatrix} a_1 \\\\ a_2 \\end{bmatrix} = \\begin{bmatrix} 0 \\\\ -1 \\end{bmatrix} \\;\\Longrightarrow\\; a_1 = 0,\\quad a_2 = -1',
             },
           ],
           answer: {
             sentence:
-              'The optimal order-2 predictor is $\\hat{x}(n) = -x(n-2)$: the tone never forgets itself, and two samples back it is exactly its own negative.',
+              'The optimal order-2 predictor is $\\hat{x}(n) = -x(n-2)$: because the period is 4, every sample equals the negative of the sample two steps earlier.',
             latex: 'a_1 = 0, \\qquad a_2 = -1',
           },
         },
@@ -302,12 +302,12 @@ export const processesLesson: LessonRecord = {
             },
             {
               title: 'Read the predictor off the picture',
-              body: 'Every sample is minus the sample two steps before: $x(n) = -x(n-2)$ holds exactly, for every $n$. The sample one step before is useless (it sits on a zero crossing when the current sample peaks), which is why $a_1 = 0$.',
+              body: 'Every sample equals minus the sample two steps earlier: $x(n) = -x(n-2)$ for every $n$. The sample one step earlier is zero whenever $x(n)$ peaks, so $a_1 = 0$.',
             },
           ],
           answer: {
             sentence:
-              'The coefficients just restate the period-4 structure of the wave: $a_2 = -1$ copies the sample from half a period ago with a sign flip, and the prediction error is exactly zero.',
+              'The coefficients reflect the period-4 symmetry: $a_2 = -1$ negates the sample from half a period earlier, giving zero prediction error.',
           },
         },
         {
@@ -330,12 +330,12 @@ export const processesLesson: LessonRecord = {
             },
             {
               title: 'Let the record grow',
-              body: 'At lag $m$ the biased estimator misses exactly $m$ products but still divides by $N$, so it multiplies the true lag by $(N-m)/N$. As $N \\to \\infty$ that triangular taper flattens out and $a_2 \\to -1$: the time average converges to the ensemble answer of part (a), which is ergodicity at work.',
+              body: 'At lag $m$ the biased estimator misses $m$ products while still dividing by $N$, multiplying the true lag by $(N-m)/N$. As $N \\to \\infty$, that triangular taper flattens out and $a_2 \\to -1$: the time average converges to the ensemble answer of part (a), confirming ergodicity.',
             },
           ],
           answer: {
             sentence:
-              'The biased estimate multiplies the lag-2 correlation by $(N-2)/N$, which is $1/2$ at $N=4$ and $3/4$ at $N=8$, and the predictor inherits the shrinkage. Only as $N \\to \\infty$ does $a_2$ reach $-1$.',
+              'The biased estimate multiplies the lag-2 correlation by $(N-2)/N$, which is $1/2$ at $N=4$ and $3/4$ at $N=8$, and the predictor inherits that shrinkage. Only as $N \\to \\infty$ does $a_2$ reach $-1$.',
             latex:
               'a_2 = -\\tfrac{1}{2} \\;(N{=}4), \\qquad a_2 = -\\tfrac{3}{4} \\;(N{=}8), \\qquad a_2 \\to -1 \\;(N \\to \\infty)',
           },
@@ -347,7 +347,7 @@ export const processesLesson: LessonRecord = {
           after: ['a', 'c'],
           steps: [
             {
-              title: 'Divide by the number of products actually summed',
+              title: 'Divide by the number of summed products',
               body: 'The unbiased estimator divides each lag by $N - m$ instead of $N$, which removes the triangular taper.',
               latex:
                 '\\hat{r}_x^{u}(m) = \\frac{1}{N-m} \\sum_{n=0}^{N-1-m} x(n)\\,x(n+m): \\qquad \\hat{r}_x^{u}(0) = 1, \\quad \\hat{r}_x^{u}(1) = 0, \\quad \\hat{r}_x^{u}(2) = -\\tfrac{6}{6} = -1',
@@ -361,12 +361,12 @@ export const processesLesson: LessonRecord = {
             },
             {
               title: 'Solve and compare',
-              body: 'The normal equations now reproduce the exact lags of part (a), so the coefficients come out exact: $a_1 = 0$, $a_2 = -1$. The biased estimator does worse on this signal because its taper $(N-m)/N$ systematically underestimates the memory at long lags, which pulls the predictor toward doing nothing.',
+              body: 'The normal equations now reproduce the exact lags of part (a), giving $a_1 = 0$ and $a_2 = -1$. The biased estimator performs worse here because its taper $(N-m)/N$ underestimates correlation at long lags and shrinks the predictor gain toward zero.',
             },
           ],
           answer: {
             sentence:
-              'The unbiased estimate recovers $a_1 = 0$, $a_2 = -1$ exactly at $N = 8$. The biased version loses because its built-in triangular window shrinks exactly the lag the predictor needs.',
+              'The unbiased estimate recovers $a_1 = 0$, $a_2 = -1$ at $N = 8$. The biased version performs worse because its triangular taper $(N-m)/N$ shrinks the lag-2 correlation the predictor relies on.',
             latex: 'a_1 = 0, \\qquad a_2 = -1',
           },
         },
@@ -375,8 +375,8 @@ export const processesLesson: LessonRecord = {
     {
       id: 'wp-tone-noise',
       source: 'Exercise collection, Topics 4 and 5 (Feb 2026), Ex. 4.9',
-      title: 'Tone in noise: the workhorse autocorrelation',
-      why: 'This is the $r_x(m) = P\\cos(\\omega_1 m) + \\sigma_w^2\\,\\delta(m)$ object that P2 builds and P3 walks on. Part (d) uses the same eigen-argument as the Oct 2025 midterm (Detection workbook, part h), where the best codeword difference is the eigenvector of the noise covariance with the smallest eigenvalue.',
+      title: 'Tone in noise: autocorrelation and eigenvalues',
+      why: 'This problem derives the autocorrelation $r_x(m) = P\\cos(\\omega_1 m) + \\sigma_w^2\\,\\delta(m)$ from P2 and links it to the eigenstructure of P3. Part (d) uses the same eigenvalue argument as the Oct 2025 midterm (Detection workbook, part h), where the optimal codeword difference aligns with the smallest-eigenvalue eigenvector of the noise covariance.',
       statement: [
         {
           kind: 'text',
@@ -391,21 +391,21 @@ export const processesLesson: LessonRecord = {
           steps: [
             {
               title: 'Autocorrelation of the tone alone',
-              body: 'A sinusoid of power $P$ has amplitude $\\sqrt{2P}$. The same phase-averaging as in Ex. 4.8 kills the $2\\varphi$ term and leaves a cosine in the lag.',
+              body: 'A sinusoid of power $P$ has amplitude $\\sqrt{2P}$. Averaging over the uniform phase cancels the $2\\varphi$ term and leaves a cosine in the lag.',
               latex:
                 'r_s(m) = E\\left\\{\\sqrt{2P}\\cos(\\omega_1(n{+}m) + \\varphi)\\cdot\\sqrt{2P}\\cos(\\omega_1 n + \\varphi)\\right\\} = P\\cos(\\omega_1 m)',
             },
             {
               title: 'Independent parts add their autocorrelations',
-              body: 'The statement leaves it implicit, but the solution needs tone and noise independent and zero-mean, so cross terms vanish and the white noise contributes only at zero lag.',
+              body: 'Assuming tone and noise are independent and zero-mean, the cross terms vanish and the white noise contributes only at zero lag.',
               latex:
                 'r_x(m) = r_s(m) + r_w(m) = P\\cos(\\omega_1 m) + \\sigma_w^2\\,\\delta(m)',
-              note: 'Memorize the shape: an everlasting cosine floor plus a spike of noise power at $m = 0$.',
+              note: 'The autocorrelation consists of an undamped cosine from the tone plus a noise-power impulse at $m = 0$.',
             },
           ],
           answer: {
             sentence:
-              'The tone never forgets itself. The noise forgets instantly.',
+              'The tone contributes a persistent cosine across all lags, while the white noise contributes only at $m = 0$.',
             latex: 'r_x(m) = P\\cos(\\omega_1 m) + \\sigma_w^2\\,\\delta(m)',
           },
         },
@@ -426,12 +426,12 @@ export const processesLesson: LessonRecord = {
               body: 'Divide each determinant by $\\Delta = (P+\\sigma_w^2)^2 - (P\\cos\\omega_1)^2$.',
               latex:
                 'h_0 = \\frac{P\\cos\\omega_1\\left[(P + \\sigma_w^2) - P\\cos 2\\omega_1\\right]}{(P+\\sigma_w^2)^2 - (P\\cos\\omega_1)^2}, \\qquad h_1 = \\frac{(P + \\sigma_w^2)P\\cos 2\\omega_1 - (P\\cos\\omega_1)^2}{(P+\\sigma_w^2)^2 - (P\\cos\\omega_1)^2}',
-              note: 'Sanity check the knobs: as $\\sigma_w^2 \\to \\infty$ both coefficients go to zero, so the predictor stops trusting the data. On the way $h_1$ can change sign, so the shrinking is not monotone.',
+              note: 'As $\\sigma_w^2 \\to \\infty$, both coefficients approach zero because unpredictable noise dominates the data. Along the way, $h_1$ can change sign, so the decay is not monotone.',
             },
           ],
           answer: {
             sentence:
-              'The coefficients above interpolate between “trust the cosine memory” and “do nothing” as the noise power dials up.',
+              'As $\\sigma_w^2$ grows from $0$ to $\\infty$, the coefficients move from exact sinusoidal prediction toward zero.',
           },
         },
         {
@@ -442,18 +442,18 @@ export const processesLesson: LessonRecord = {
           steps: [
             {
               title: 'Set the noise to zero and simplify',
-              body: 'With $\\sigma_w^2 = 0$ the fractions collapse under $1 - \\cos 2\\omega_1 = 2\\sin^2\\omega_1$ and $\\cos 2\\omega_1 - \\cos^2\\omega_1 = -\\sin^2\\omega_1$.',
+              body: 'With $\\sigma_w^2 = 0$ the fractions simplify using $1 - \\cos 2\\omega_1 = 2\\sin^2\\omega_1$ and $\\cos 2\\omega_1 - \\cos^2\\omega_1 = -\\sin^2\\omega_1$.',
               latex: 'h_0 = 2\\cos\\omega_1, \\qquad h_1 = -1',
             },
             {
               title: 'Recognize the exact recursion',
-              body: 'These are the coefficients of the trigonometric identity $\\cos(\\omega_1 n) = 2\\cos\\omega_1 \\cos(\\omega_1(n{-}1)) - \\cos(\\omega_1(n{-}2))$: a clean sinusoid satisfies the recursion exactly, so the predictor makes no error at all.',
+              body: 'These are the coefficients of the trigonometric identity $\\cos(\\omega_1 n) = 2\\cos\\omega_1 \\cos(\\omega_1(n{-}1)) - \\cos(\\omega_1(n{-}2))$: a noiseless sinusoid satisfies the recursion exactly, giving zero prediction error.',
               latex: 'E_{\\min} = r_x(0) - h_0 r_x(1) - h_1 r_x(2) = 0',
             },
           ],
           answer: {
             sentence:
-              'A noiseless sinusoid is perfectly predictable from two past samples. All its randomness was in the phase, and two samples pin the phase down.',
+              'A noiseless sinusoid is determined from two past samples: once two samples fix the unknown phase, the recursion predicts every later sample with zero error.',
             latex:
               'h_0 = 2\\cos\\omega_1, \\qquad h_1 = -1, \\qquad E_{\\min} = 0',
           },
@@ -466,21 +466,21 @@ export const processesLesson: LessonRecord = {
           steps: [
             {
               title: 'Split the matrix into tone plus noise floor',
-              body: 'A real sinusoid is two complex exponentials, so for $0 < \\omega_1 < \\pi$ its correlation matrix $\\mathbf{R}_s$ has rank 2 for any size $M \\geq 2$: only two directions in signal space are ever occupied by the tone.',
+              body: 'A real sinusoid is the sum of two complex exponentials, so for $0 < \\omega_1 < \\pi$ its correlation matrix $\\mathbf{R}_s$ has rank 2 for every size $M \\geq 2$: the tone occupies only a two-dimensional subspace.',
               latex:
                 '\\mathbf{R}_x = \\mathbf{R}_s + \\sigma_w^2 \\mathbf{I}, \\qquad \\operatorname{rank}(\\mathbf{R}_s) = 2',
             },
             {
               title: 'Shift the eigenvalues by the noise floor',
-              body: 'Adding $\\sigma_w^2 \\mathbf{I}$ shifts every eigenvalue of $\\mathbf{R}_s$ up by $\\sigma_w^2$ without touching the eigenvectors. For $M \\geq 3$, $\\mathbf{R}_s$ has at least $M - 2$ zero eigenvalues, and $\\mathbf{R}_s$ is positive semidefinite so the other two shifted eigenvalues sit above the floor.',
+              body: 'Adding $\\sigma_w^2 \\mathbf{I}$ shifts every eigenvalue of $\\mathbf{R}_s$ up by $\\sigma_w^2$ without changing the eigenvectors. For $M \\geq 3$, $\\mathbf{R}_s$ has at least $M - 2$ zero eigenvalues, and because $\\mathbf{R}_s$ is positive semidefinite the remaining two shifted eigenvalues sit above $\\sigma_w^2$.',
               latex:
                 '\\lambda_i(\\mathbf{R}_x) = \\lambda_i(\\mathbf{R}_s) + \\sigma_w^2 \\;\\Longrightarrow\\; \\lambda_{\\min}(\\mathbf{R}_x) = \\sigma_w^2 \\quad (M \\geq 3)',
-              note: 'This is the P3 terrain in words: outside the two tone directions, the landscape is a flat noise floor of height $\\sigma_w^2$.',
+              note: 'In the geometry of P3, every direction orthogonal to the two tone components sees a flat noise floor of power $\\sigma_w^2$.',
             },
           ],
           answer: {
             sentence:
-              'For $M \\geq 3$ the smallest eigenvalue of $\\mathbf{R}_x$ equals the noise power, with eigenvectors spanning every direction the tone does not occupy. The exam questions on eigen-design build on this fact.',
+              'For $M \\geq 3$ the smallest eigenvalue of $\\mathbf{R}_x$ equals the noise power $\\sigma_w^2$, with eigenvectors spanning every direction orthogonal to the tone. Eigen-design problems rely on this separation into signal and noise subspaces.',
             latex: '\\lambda_{\\min}(\\mathbf{R}_x) = \\sigma_w^2',
           },
         },
